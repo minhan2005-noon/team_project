@@ -1,0 +1,17 @@
+# Quy tắc nhóm: TUYỆT ĐỐI KHÔNG push 2 folder này
+he_thong_moi_truong/
+tài_liệu_dự_án/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Deps & build
+node_modules/
+.next/
+dist/
+build/
+
+# OS
+.DS_Store
