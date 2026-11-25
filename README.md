@@ -182,10 +182,10 @@ Bốn bảng xác thực do Better Auth quản lý: user (thông tin người d�
 | 6 | Giao diện | Quán ăn và tooltip khu vực | Hoàng Minh Ân | Quán ăn qua Overpass API, chỉ đường tới quán, tooltip hiện đường, hẻm, phường, quận khi rê chuột | Đã xong |
 | 7 | Giao diện | Luồng live trực tiếp | Hoàng Minh Ân | Báo cáo mới, mực nước đổi, lượt xác minh cập nhật liên tục, thanh trực tiếp, thông báo mới | Đã xong (mô phỏng ở giao diện) |
 | 8 | Giao diện | Trang đăng nhập, đăng ký, quên mật khẩu | Hoàng Minh Ân | Nền vũ trụ hạc giấy và lồng đèn, hiệu ứng chuyển trang, âm thanh tùy chọn | Đã xong |
-| 9 | Auth + Backend | Cài đặt Better Auth | Phát | Cấu hình Better Auth, Prisma adapter, session cookie | Đã xong (Phát cần đọc lại code để giải thích khi vấn đáp) |
-| 10 | Auth + Backend | Đăng nhập và đăng ký | Phát | Đăng nhập bằng email và mật khẩu, đăng ký tài khoản mới, báo lỗi khi sai | Đã xong |
-| 11 | Auth + Backend | Quên mật khẩu bằng OTP | Phát | Plugin emailOTP, gửi mã qua Gmail SMTP, 3 bước nhập email, nhập mã, đặt mật khẩu mới | Đã xong (gửi mail thật cần App Password) |
-| 12 | Auth + Backend | Chặn chưa đăng nhập | Phát | Middleware kiểm tra cookie, chưa đăng nhập thì chuyển về trang đăng nhập | Đã xong |
+| 9 | Auth + Backend | Cài đặt Better Auth | Phát | Cấu hình Better Auth, Prisma adapter, session cookie | chưa xong (Phát cần đọc lại code để giải thích khi vấn đáp) |
+| 10 | Auth + Backend | Đăng nhập và đăng ký | Phát | Đăng nhập bằng email và mật khẩu, đăng ký tài khoản mới, báo lỗi khi sai | chưa xong |
+| 11 | Auth + Backend | Quên mật khẩu bằng OTP | Phát | Plugin emailOTP, gửi mã qua Gmail SMTP, 3 bước nhập email, nhập mã, đặt mật khẩu mới | chưa xong (gửi mail thật cần App Password) |
+| 12 | Auth + Backend | Chặn chưa đăng nhập | Phát | Middleware kiểm tra cookie, chưa đăng nhập thì chuyển về trang đăng nhập | chưa xong |
 | 13 | Auth + Backend | CRUD báo cáo điểm ngập (Server Actions) | Phát | Tạo, sửa, xóa báo cáo, kiểm tra đăng nhập bằng requireUser, lọc theo userId, kiểm tra dữ liệu bằng Zod, API trả 401 khi chưa đăng nhập | Chưa làm |
 | 14 | Auth + Backend | CRUD xác minh báo cáo (Server Actions) | Phát | Tạo và hủy xác minh, ràng buộc một người một lượt, tính điểm tin cậy | Chưa làm |
 | 15 | Database | Tạo project Neon và DATABASE_URL | Quân | Tạo project Neon PostgreSQL mới, chạy migration, gửi chuỗi kết nối cho nhóm | Đã tạo project và migration, chưa gửi DATABASE_URL |
