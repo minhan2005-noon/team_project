@@ -87,6 +87,7 @@ export const reportQueryOptionsSchema = z.strictObject(
         error: `minWaterLevelCm cannot exceed ${MAX_WATER_LEVEL_CM}`,
       })
       .optional(),
+    /** When `true`, filters hidden reports (`shouldHide`) in memory after Prisma applies `take: limit`. */
     excludeHidden: z
       .boolean({ error: "excludeHidden must be a boolean" })
       .optional(),
@@ -99,6 +100,10 @@ const userReportQueryOptionsSchema = reportQueryOptionsSchema.omit({
 });
 
 export type BoundingBox = z.infer<typeof boundingBoxSchema>;
+/**
+ * Optional filters for flood-report queries (`orderBy: { createdAt: "desc" }`).
+ * Note: `excludeHidden: true` filters hidden reports in memory after Prisma `take: limit`.
+ */
 export type ReportQueryOptions = z.infer<typeof reportQueryOptionsSchema>;
 
 export interface VerificationSummary {

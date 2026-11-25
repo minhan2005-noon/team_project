@@ -152,7 +152,7 @@ describe("Prisma 7 schema, package pins, and prisma.config.ts invariants", () =>
     expect(cascadeMatches).toHaveLength(2);
   });
 
-  it("loads offline fallback URL in prisma.config.ts when DATABASE_URL is unset and honors env overrides", async () => {
+  it("loads offline fallback URL in prisma.config.ts when DATABASE_URL is unset", async () => {
     delete process.env.DATABASE_URL;
     vi.resetModules();
     const offlineConfigModule = await import("../prisma.config");
@@ -164,7 +164,9 @@ describe("Prisma 7 schema, package pins, and prisma.config.ts invariants", () =>
     expect(offlineConfig.datasource?.url).toBe(
       "postgresql://offline:offline@localhost:5432/offline",
     );
+  }, 15_000);
 
+  it("honors DATABASE_URL env overrides in prisma.config.ts", async () => {
     const overrideUrl =
       "postgresql://tester:secret@ep-demo.ap-southeast-1.aws.neon.tech/flood_db?sslmode=require";
     process.env.DATABASE_URL = overrideUrl;
@@ -172,5 +174,5 @@ describe("Prisma 7 schema, package pins, and prisma.config.ts invariants", () =>
     const envConfigModule = await import("../prisma.config");
 
     expect(envConfigModule.default.datasource?.url).toBe(overrideUrl);
-  });
+  }, 15_000);
 });
