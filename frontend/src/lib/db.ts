@@ -19,6 +19,26 @@ export function createPrismaClient(connectionString?: string): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
+export function createSeedPrismaClient(connectionString?: string): {
+  prisma: PrismaClient;
+  pool: Pool;
+} {
+  const resolvedUrl =
+    connectionString ?? process.env.DATABASE_URL ?? FALLBACK_OFFLINE_URL;
+  const pool = new Pool({
+    connectionString: resolvedUrl,
+    connectionTimeoutMillis: 5000,
+  });
+  pool.on("error", (err) => {
+    console.error("Unexpected PostgreSQL pool error:", err);
+  });
+  const adapter = new PrismaPg(pool);
+  return {
+    prisma: new PrismaClient({ adapter }),
+    pool,
+  };
+}
+
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
