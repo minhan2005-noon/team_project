@@ -13,6 +13,12 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "prisma.config.ts", "../database/prisma/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "prisma.config.ts",
+    "vitest.config.ts",
+    "tests/**/*.ts",
+    "../database/prisma/**/*.ts"
+  ],
   "exclude": ["node_modules", ".next", "dist"]
 }
