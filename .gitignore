@@ -15,3 +15,6 @@ build/
 
 # OS
 .DS_Store
+
+# Prisma generated client
+frontend/src/lib/generated/prisma/
