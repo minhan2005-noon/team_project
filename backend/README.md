@@ -1,6 +1,12 @@
 # Backend bản đồ ngập
 
-Người phụ trách của nhóm là Phát. Dịch vụ Node.js nhận yêu cầu từ Next.js qua đường dẫn cùng origin `/api/reports`. Backend chuyển cookie đến Better Auth để lấy danh tính, đọc và ghi PostgreSQL, sau đó lấy điểm tin cậy từ dịch vụ AI. Yêu cầu có phiên hết hạn trả HTTP 401. Người dùng đã đăng nhập xem được báo cáo cộng đồng và chỉ sửa hoặc xoá báo cáo của chính mình.
+Người phụ trách của nhóm là Phát. Dịch vụ Node.js nhận yêu cầu từ Next.js qua đường dẫn cùng origin `/api/reports`. Backend chuyển cookie đến Better Auth để lấy danh tính, đọc và ghi PostgreSQL, sau đó lấy điểm tin cậy từ dịch vụ AI. Yêu cầu có phiên hết hạn trả HTTP 401. Người dùng đã đăng nhập xem được báo cáo cộng đồng và chỉ sửa hoặc xoá báo cáo của chính mình; quản trị viên (ADMIN) được sửa, xoá, đổi trạng thái và kiểm duyệt báo cáo của người khác (xem mục Phân quyền theo vai trò).
+
+## Phân quyền theo vai trò (M2, 26/11/2026)
+
+Hai vai trò: `MEMBER` (mặc định) và `ADMIN` (quản trị viên). Vai trò lưu ở cột `role` của bảng `user` (`frontend/prisma/migrations/roles.sql`, kiểu `Role`, mặc định `MEMBER`); Better Auth khai báo `role` là `additionalFields` (`input: false`) nên vai trò có trong phiên đăng nhập và không ai tự nâng quyền lúc đăng ký. Muốn cấp quyền quản trị thì chạy SQL trực tiếp: `UPDATE "user" SET "role" = 'ADMIN' WHERE email = '...';` (Neon SQL Editor cho production, Compose tự chạy `roles.sql` sau `auth.sql` cho local).
+
+Kiểm tra quyền làm phía server, không tin client: backend đọc role từ phiên qua `currentUserWithRole` (`services.js`, chỉ tin đúng chuỗi `ADMIN`, còn lại là `MEMBER`), hoặc từ header `x-authenticated-user-role` do frontend chuyển kèm khi đã kiểm tra phiên và giữ `INTERNAL_API_SECRET` (`backendProxy.ts`). `app.js` chuyển cờ `isAdmin` xuống `reports.js`. Quản trị viên được: xem báo cáo bị ẩn (kiểm duyệt), sửa/xoá báo cáo của người khác, đổi trạng thái rút nước không cần đủ 3 phiếu DUNG, xoá bình luận của người khác. Mọi thao tác của admin trên nội dung người khác đều ghi `byAdmin: true` vào `audit_log`. Thành viên thường giữ nguyên quyền cũ (chỉ sửa/xoá của mình, đổi trạng thái cần là tác giả hoặc đủ 3 phiếu DUNG). Kiểm thử admin nằm trong `backend/test/api.test.js` (xem, sửa, resolve/mở lại báo của người khác, xoá bình luận và xoá báo của người khác).
 
 ## Chạy dịch vụ
 
