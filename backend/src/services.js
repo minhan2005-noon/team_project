@@ -1,6 +1,8 @@
 import { HttpError } from "./validation.js";
 
-export async function currentUser(authUrl, cookie) {
+// Vai trò người dùng (M2): MEMBER mặc định, ADMIN quản trị. Chỉ tin đúng chuỗi
+// "ADMIN" trong phiên; mọi giá trị khác (kể cả phiên cũ chưa có role) đều là MEMBER.
+export async function currentUserWithRole(authUrl, cookie) {
   if (!cookie || !authUrl) throw new HttpError(401, "Vui lòng đăng nhập.");
   let response;
   let session;
@@ -26,7 +28,12 @@ export async function currentUser(authUrl, cookie) {
       throw new HttpError(401, "Phiên đăng nhập đã hết hạn.");
     }
   }
-  return session.user.id;
+  return { id: session.user.id, role: session.user.role === "ADMIN" ? "ADMIN" : "MEMBER" };
+}
+
+export async function currentUser(authUrl, cookie) {
+  const { id } = await currentUserWithRole(authUrl, cookie);
+  return id;
 }
 
 function aiHeaders(internalSecret) {

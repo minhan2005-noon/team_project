@@ -41,7 +41,7 @@ const selectReport = `
     ) author_history
     LEFT JOIN report_verification mine ON mine."reportId" = r.id AND mine."userId" = $1`;
 
-const canSee = report => !report.hidden || report.isOwner || report.myVerdict !== null;
+const canSee = (report, isAdmin = false) => isAdmin || !report.hidden || report.isOwner || report.myVerdict !== null;
 const missing = () => new HttpError(404, "Không tìm thấy báo cáo này.");
 
 export async function listReports(
@@ -50,11 +50,12 @@ export async function listReports(
   userId,
   { limit, time, id, status = "ALL", severity = "all", includeDisputed = false, bbox = null },
   internalSecret = "",
+  isAdmin = false,
 ) {
   const params = [userId, time, id, limit + 1];
   const conditions = [`($2::timestamptz IS NULL OR (r."createdAt", r.id) < ($2, $3::text))`];
 
-  if (!includeDisputed) {
+  if (!includeDisputed && !isAdmin) {
     // Filter hidden reports before pagination so cursor pages are never starved by disputed rows.
     conditions.push(`((totals."confirmCount" - totals."disputeCount") > -3 OR r."userId" = $1 OR mine.verdict IS NOT NULL)`);
   }
@@ -83,16 +84,16 @@ export async function listReports(
     : null;
   const scored = await withScores(ai, page, internalSecret, { allowFallback: true });
   return {
-    reports: includeDisputed ? scored : scored.filter(canSee),
+    reports: includeDisputed ? scored : scored.filter(report => canSee(report, isAdmin)),
     nextCursor,
   };
 }
 
-export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false } = {}) {
+export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false, isAdmin = false } = {}) {
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   if (!rows.length) throw missing();
   const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
-  if (!includeDisputed && !canSee(report)) throw missing();
+  if (!includeDisputed && !canSee(report, isAdmin)) throw missing();
   return report;
 }
 
@@ -115,11 +116,11 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
   return created;
 }
 
-export async function changeReport(db, ai, userId, id, method, data, ctx = {}, internalSecret = "") {
+export async function changeReport(db, ai, userId, id, method, data, ctx = {}, internalSecret = "", isAdmin = false) {
   // Serialize votes and edits on the same report.
   const locked = await db.query('SELECT "userId" FROM flood_report WHERE id = $1 FOR UPDATE', [id]);
   if (!locked.rowCount) throw missing();
-  if (locked.rows[0].userId !== userId) throw new HttpError(403, "Chỉ tác giả được sửa hoặc xoá báo cáo.");
+  if (locked.rows[0].userId !== userId && !isAdmin) throw new HttpError(403, "Chỉ tác giả hoặc quản trị viên được sửa hoặc xoá báo cáo.");
   if (method === "DELETE") {
     await db.query("DELETE FROM flood_report WHERE id = $1", [id]);
     await recordAudit(db, {
@@ -128,6 +129,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
       targetType: "flood_report",
       targetId: id,
       ctx,
+      metadata: { byAdmin: isAdmin },
     });
     return;
   }
@@ -143,19 +145,19 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
   assignments.push(`"updatedAt" = now()`);
   await db.query(`UPDATE flood_report SET ${assignments.join(", ")} WHERE id = $1`,
     [id, ...changes.map(([, value]) => value)]);
-  const updated = await findReport(db, ai, userId, id, internalSecret);
+  const updated = await findReport(db, ai, userId, id, internalSecret, { isAdmin });
   await recordAudit(db, {
     actorUserId: userId,
     action: "REPORT_UPDATE",
     targetType: "flood_report",
     targetId: id,
     ctx,
-    metadata: { fields: changes.map(([k]) => k) },
+    metadata: { fields: changes.map(([k]) => k), byAdmin: isAdmin },
   });
   return updated;
 }
 
-export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, internalSecret = "") {
+export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, internalSecret = "", isAdmin = false) {
   const locked = await db.query(
     `SELECT r."userId",
             (SELECT count(*)::int FROM report_verification v WHERE v."reportId" = r.id AND v.verdict = 'DUNG') AS confirms
@@ -165,8 +167,8 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
   if (!locked.rowCount) throw missing();
   const row = locked.rows[0];
   const isAuthor = row.userId === userId;
-  if (!isAuthor && row.confirms < 3) {
-    throw new HttpError(403, "Chỉ tác giả hoặc điểm đã được cộng đồng xác nhận cao mới đổi trạng thái rút nước.");
+  if (!isAuthor && !isAdmin && row.confirms < 3) {
+    throw new HttpError(403, "Chỉ tác giả, quản trị viên hoặc điểm đã được cộng đồng xác nhận cao mới đổi trạng thái rút nước.");
   }
   await db.query(
     `UPDATE flood_report
@@ -176,14 +178,14 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
       WHERE id = $1`,
     [id, nextStatus],
   );
-  const report = await findReport(db, ai, userId, id, internalSecret);
+  const report = await findReport(db, ai, userId, id, internalSecret, { isAdmin });
   await recordAudit(db, {
     actorUserId: userId,
     action: "REPORT_RESOLVE",
     targetType: "flood_report",
     targetId: id,
     ctx,
-    metadata: { status: nextStatus },
+    metadata: { status: nextStatus, byAdmin: isAdmin },
   });
   return report;
 }
@@ -258,13 +260,13 @@ export async function createComment(db, ai, userId, reportId, content, ctx = {},
   return rows[0];
 }
 
-export async function deleteComment(db, userId, reportId, commentId, ctx = {}) {
+export async function deleteComment(db, userId, reportId, commentId, ctx = {}, isAdmin = false) {
   const locked = await db.query(
     'SELECT "userId" FROM report_comment WHERE id = $1 AND "reportId" = $2 FOR UPDATE',
     [commentId, reportId],
   );
   if (!locked.rowCount) throw new HttpError(404, "Không tìm thấy bình luận này.");
-  if (locked.rows[0].userId !== userId) throw new HttpError(403, "Chỉ tác giả được xóa bình luận này.");
+  if (locked.rows[0].userId !== userId && !isAdmin) throw new HttpError(403, "Chỉ tác giả hoặc quản trị viên được xóa bình luận này.");
   await db.query("DELETE FROM report_comment WHERE id = $1", [commentId]);
   await recordAudit(db, {
     actorUserId: userId,
@@ -272,7 +274,7 @@ export async function deleteComment(db, userId, reportId, commentId, ctx = {}) {
     targetType: "report_comment",
     targetId: commentId,
     ctx,
-    metadata: { reportId },
+    metadata: { reportId, byAdmin: isAdmin },
   });
 }
 

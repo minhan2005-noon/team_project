@@ -35,6 +35,14 @@ const trustedOrigins = Array.from(
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   trustedOrigins,
+  // Vai trò người dùng (M2): MEMBER mặc định, ADMIN quản trị. Khai báo ở đây để
+  // Better Auth đưa role vào phiên đăng nhập; input: false để không ai tự nâng
+  // quyền lúc đăng ký — chỉ đổi được bằng SQL trực tiếp trên bảng user.
+  user: {
+    additionalFields: {
+      role: { type: "string", defaultValue: "MEMBER", input: false },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

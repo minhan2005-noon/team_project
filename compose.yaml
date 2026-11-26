@@ -33,10 +33,12 @@ services:
       - ./database/photos.sql:/sql/photos.sql:ro
       - ./database/security_audit.sql:/sql/security_audit.sql:ro
       - ./database/shop.sql:/sql/shop.sql:ro
+      - ./frontend/prisma/migrations/roles.sql:/sql/roles.sql:ro
     command:
       [
         "psql", "-v", "ON_ERROR_STOP=1", "-h", "db", "-U", "flood", "-d", "flood",
         "-f", "/sql/auth.sql",
+        "-f", "/sql/roles.sql",
         "-f", "/sql/reports.sql",
         "-f", "/sql/photos.sql",
         "-f", "/sql/security_audit.sql",
