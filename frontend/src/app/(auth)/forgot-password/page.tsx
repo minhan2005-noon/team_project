@@ -38,13 +38,31 @@ export default function ForgotPasswordPage() {
   async function sendCode(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    const cleanEmail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setError("Email chưa đúng định dạng.");
       return;
     }
     setLoading(true);
-    await authClient.emailOtp.requestPasswordReset({ email });
+    let res;
+    try {
+      res = await authClient.emailOtp.requestPasswordReset({ email: cleanEmail });
+    } catch {
+      setLoading(false);
+      setError("Không kết nối được máy chủ gửi mã.");
+      return;
+    }
     setLoading(false);
+    if (res?.error) {
+      if (res.error.status === 429) {
+        setError("Bạn yêu cầu gửi mã quá nhanh. Vui lòng đợi ít giây rồi thử lại.");
+        return;
+      }
+      if (res.error.status >= 500) {
+        setError("Máy chủ gửi email (SMTP/DB) chưa sẵn sàng. Kiểm tra cấu hình SMTP và DATABASE_URL.");
+        return;
+      }
+    }
     // Không tiết lộ email có tồn tại hay không (chống dò email).
     setNotice("Nếu email này đã đăng ký, mã xác minh đã được gửi. Mã hết hạn sau 5 phút.");
     setStep(2);

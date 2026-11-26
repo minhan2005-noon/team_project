@@ -7,7 +7,7 @@ import { formatDistance, formatDuration, geocode } from "@/lib/routing";
 export type RouteMode = "driving" | "foot";
 
 const MODE_LABEL: Record<RouteMode, string> = {
-  driving: "Xe máy / Ô tô",
+  driving: "Ô tô",
   foot: "Đi bộ",
 };
 
@@ -59,42 +59,51 @@ export default function RoutePanel(props: RoutePanelProps) {
   const [fromSug, setFromSug] = useState<GeoPoint[]>([]);
   const [toSug, setToSug] = useState<GeoPoint[]>([]);
   const [openSug, setOpenSug] = useState<"from" | "to" | null>(null);
-  const fromTimer = useRef<number | null>(null);
-  const toTimer = useRef<number | null>(null);
+  const requestVersion = useRef(0);
+  const [searchStatus, setSearchStatus] = useState("");
 
-  /* Khi diem duoc chon tren ban do (hoac vi tri cua toi), dong bo o nhap. */
   useEffect(() => {
     if (from) setFromQuery(from.label);
   }, [from]);
   useEffect(() => {
     if (to) setToQuery(to.label);
   }, [to]);
+  useEffect(() => () => { requestVersion.current++; }, []);
+
+  function resetSearch() {
+    requestVersion.current++;
+    setOpenSug(null);
+    setSearchStatus("");
+    setFromSug([]);
+    setToSug([]);
+  }
 
   function handleQuery(which: "from" | "to", value: string) {
+    resetSearch();
     if (which === "from") {
       setFromQuery(value);
       if (from) onFromChange(null);
-      setOpenSug("from");
-      if (fromTimer.current) window.clearTimeout(fromTimer.current);
-      fromTimer.current = window.setTimeout(() => {
-        if (value.trim().length < 3) {
-          setFromSug([]);
-          return;
-        }
-        void geocode(value.trim()).then(setFromSug);
-      }, 400);
     } else {
       setToQuery(value);
       if (to) onToChange(null);
-      setOpenSug("to");
-      if (toTimer.current) window.clearTimeout(toTimer.current);
-      toTimer.current = window.setTimeout(() => {
-        if (value.trim().length < 3) {
-          setToSug([]);
-          return;
-        }
-        void geocode(value.trim()).then(setToSug);
-      }, 400);
+    }
+  }
+
+  async function search(which: "from" | "to") {
+    const query = (which === "from" ? fromQuery : toQuery).trim();
+    if (query.length < 3) return;
+    resetSearch();
+    const version = requestVersion.current;
+    setSearchStatus("Đang tìm địa chỉ…");
+    try {
+      const matches = await geocode(query);
+      if (version !== requestVersion.current) return;
+      if (which === "from") setFromSug(matches);
+      else setToSug(matches);
+      setOpenSug(which);
+      setSearchStatus(matches.length ? "" : "Chưa tìm thấy địa chỉ. Bạn có thể chọn điểm trên bản đồ.");
+    } catch {
+      if (version === requestVersion.current) setSearchStatus("Chưa tra được địa chỉ. Bạn có thể chọn điểm trên bản đồ.");
     }
   }
 
@@ -108,10 +117,11 @@ export default function RoutePanel(props: RoutePanelProps) {
       setToQuery(p.label);
       setToSug([]);
     }
-    setOpenSug(null);
+    resetSearch();
   }
 
   function swap() {
+    resetSearch();
     const f = from;
     const t = to;
     onFromChange(t);
@@ -132,13 +142,20 @@ export default function RoutePanel(props: RoutePanelProps) {
           <input
             value={fromQuery}
             onChange={(e) => handleQuery("from", e.target.value)}
-            onFocus={() => setOpenSug("from")}
+            aria-label="Địa chỉ điểm đi"
+            maxLength={240}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search("from"); } }}
             placeholder="Gõ địa chỉ, VD: chợ Bình Tây"
             className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
           />
           <button
+            type="button" aria-label="Tìm địa chỉ điểm đi"
+            onClick={() => void search("from")} disabled={fromQuery.trim().length < 3}
+            className="shrink-0 rounded-lg border border-line bg-white px-2 text-xs font-bold disabled:opacity-50"
+          >Tìm</button>
+          <button
             type="button"
-            onClick={onMyLocation}
+            onClick={() => { resetSearch(); onMyLocation(); }}
             title="Vị trí của tôi"
             aria-label="Vị trí của tôi"
             className="shrink-0 rounded-lg border border-line bg-white px-2 text-xs font-bold hover:bg-bg"
@@ -147,7 +164,7 @@ export default function RoutePanel(props: RoutePanelProps) {
           </button>
           <button
             type="button"
-            onClick={() => onPickRequest("from")}
+            onClick={() => { resetSearch(); onPickRequest("from"); }}
             title="Chọn trên bản đồ"
             aria-label="Chọn điểm đi trên bản đồ"
             className={
@@ -195,13 +212,20 @@ export default function RoutePanel(props: RoutePanelProps) {
           <input
             value={toQuery}
             onChange={(e) => handleQuery("to", e.target.value)}
-            onFocus={() => setOpenSug("to")}
+            aria-label="Địa chỉ điểm đến"
+            maxLength={240}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search("to"); } }}
             placeholder="Gõ địa chỉ, VD: chợ Bến Thành"
             className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
           />
           <button
+            type="button" aria-label="Tìm địa chỉ điểm đến"
+            onClick={() => void search("to")} disabled={toQuery.trim().length < 3}
+            className="shrink-0 rounded-lg border border-line bg-white px-2 text-xs font-bold disabled:opacity-50"
+          >Tìm</button>
+          <button
             type="button"
-            onClick={() => onPickRequest("to")}
+            onClick={() => { resetSearch(); onPickRequest("to"); }}
             title="Chọn trên bản đồ"
             aria-label="Chọn điểm đến trên bản đồ"
             className={
@@ -231,6 +255,7 @@ export default function RoutePanel(props: RoutePanelProps) {
         ) : null}
       </div>
 
+      {searchStatus && <p role="status" className="mt-2 text-xs text-muted">{searchStatus}</p>}
       {picking ? (
         <p className="mt-2 rounded-lg bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800">
           Bấm vào bản đồ để chọn {picking === "from" ? "điểm đi" : "điểm đến"}.
@@ -246,6 +271,12 @@ export default function RoutePanel(props: RoutePanelProps) {
         {loading ? "Đang tìm đường..." : "Tìm đường tránh ngập"}
       </button>
       {error ? <p className="mt-2 text-xs font-medium text-danger">{error}</p> : null}
+
+      <p className="mt-2 text-xs text-muted">
+        © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+        {" · "}<a href="https://routing.openstreetmap.de/about.html">Định tuyến FOSSGIS</a>
+        {" · "}<a href="https://www.openstreetmap.org/fixthemap">Sửa bản đồ</a>
+      </p>
 
       {hasAnyRoute ? (
         <div className="mt-3 space-y-2">
@@ -268,7 +299,7 @@ export default function RoutePanel(props: RoutePanelProps) {
                   <span className="text-sm font-bold">{MODE_LABEL[mode]}</span>
                   {best.crossed.length === 0 ? (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
-                      Tránh được ngập
+                      Chưa ghi nhận điểm ngập trên tuyến
                     </span>
                   ) : (
                     <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
@@ -306,7 +337,7 @@ export default function RoutePanel(props: RoutePanelProps) {
                   }
                 >
                   Đường {i + 1}: {formatDistance(r.distanceM)} · {formatDuration(r.durationS)} ·{" "}
-                  {r.crossed.length === 0 ? "tránh được ngập" : "qua " + r.crossed.length + " điểm ngập"}
+                  {r.crossed.length === 0 ? "chưa ghi nhận điểm ngập" : "qua " + r.crossed.length + " điểm ngập"}
                   {r.isBest ? " (tốt nhất)" : ""}
                 </button>
               ))}

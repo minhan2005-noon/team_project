@@ -1,0 +1,28 @@
+name: Flood map integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check scoring rules
+        run: python3 -m unittest discover -s AI
+      - name: Start a fresh stack
+        run: |
+          sh docker/init-env.sh
+          docker compose config -q
+          docker compose up -d --build --wait --wait-timeout 180
+      - name: Exercise the application
+        run: node docker/smoke.mjs
+      - name: Show service status
+        if: failure()
+        run: docker compose ps -a
+      - name: Stop services
+        if: always()
+        run: docker compose down

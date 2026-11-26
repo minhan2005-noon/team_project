@@ -200,6 +200,11 @@ export type UserWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   sessions?: Prisma.SessionListRelationFilter
   accounts?: Prisma.AccountListRelationFilter
+  reports?: Prisma.FloodReportListRelationFilter
+  reportVotes?: Prisma.ReportVerificationListRelationFilter
+  reportComments?: Prisma.ReportCommentListRelationFilter
+  auditLogs?: Prisma.AuditLogListRelationFilter
+  shopReservations?: Prisma.ShopReservationListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -212,6 +217,11 @@ export type UserOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   sessions?: Prisma.SessionOrderByRelationAggregateInput
   accounts?: Prisma.AccountOrderByRelationAggregateInput
+  reports?: Prisma.FloodReportOrderByRelationAggregateInput
+  reportVotes?: Prisma.ReportVerificationOrderByRelationAggregateInput
+  reportComments?: Prisma.ReportCommentOrderByRelationAggregateInput
+  auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
+  shopReservations?: Prisma.ShopReservationOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -227,6 +237,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   sessions?: Prisma.SessionListRelationFilter
   accounts?: Prisma.AccountListRelationFilter
+  reports?: Prisma.FloodReportListRelationFilter
+  reportVotes?: Prisma.ReportVerificationListRelationFilter
+  reportComments?: Prisma.ReportCommentListRelationFilter
+  auditLogs?: Prisma.AuditLogListRelationFilter
+  shopReservations?: Prisma.ShopReservationListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -265,6 +280,11 @@ export type UserCreateInput = {
   updatedAt: Date | string
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -277,6 +297,11 @@ export type UserUncheckedCreateInput = {
   updatedAt: Date | string
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -289,6 +314,11 @@ export type UserUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -301,6 +331,11 @@ export type UserUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -368,6 +403,11 @@ export type UserScalarRelationFilter = {
   isNot?: Prisma.UserWhereInput
 }
 
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
+}
+
 export type StringFieldUpdateOperationsInput = {
   set?: string
 }
@@ -412,6 +452,78 @@ export type UserUpdateOneRequiredWithoutAccountsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAccountsInput, Prisma.UserUpdateWithoutAccountsInput>, Prisma.UserUncheckedUpdateWithoutAccountsInput>
 }
 
+export type UserCreateNestedOneWithoutReportsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReportsInput, Prisma.UserUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReportsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReportsInput, Prisma.UserUncheckedCreateWithoutReportsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReportsInput
+  upsert?: Prisma.UserUpsertWithoutReportsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReportsInput, Prisma.UserUpdateWithoutReportsInput>, Prisma.UserUncheckedUpdateWithoutReportsInput>
+}
+
+export type UserCreateNestedOneWithoutReportVotesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReportVotesInput, Prisma.UserUncheckedCreateWithoutReportVotesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReportVotesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReportVotesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReportVotesInput, Prisma.UserUncheckedCreateWithoutReportVotesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReportVotesInput
+  upsert?: Prisma.UserUpsertWithoutReportVotesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReportVotesInput, Prisma.UserUpdateWithoutReportVotesInput>, Prisma.UserUncheckedUpdateWithoutReportVotesInput>
+}
+
+export type UserCreateNestedOneWithoutReportCommentsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReportCommentsInput, Prisma.UserUncheckedCreateWithoutReportCommentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReportCommentsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReportCommentsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReportCommentsInput, Prisma.UserUncheckedCreateWithoutReportCommentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReportCommentsInput
+  upsert?: Prisma.UserUpsertWithoutReportCommentsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReportCommentsInput, Prisma.UserUpdateWithoutReportCommentsInput>, Prisma.UserUncheckedUpdateWithoutReportCommentsInput>
+}
+
+export type UserCreateNestedOneWithoutAuditLogsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAuditLogsInput, Prisma.UserUncheckedCreateWithoutAuditLogsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAuditLogsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutAuditLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAuditLogsInput, Prisma.UserUncheckedCreateWithoutAuditLogsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAuditLogsInput
+  upsert?: Prisma.UserUpsertWithoutAuditLogsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuditLogsInput, Prisma.UserUpdateWithoutAuditLogsInput>, Prisma.UserUncheckedUpdateWithoutAuditLogsInput>
+}
+
+export type UserCreateNestedOneWithoutShopReservationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShopReservationsInput, Prisma.UserUncheckedCreateWithoutShopReservationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShopReservationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutShopReservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutShopReservationsInput, Prisma.UserUncheckedCreateWithoutShopReservationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutShopReservationsInput
+  upsert?: Prisma.UserUpsertWithoutShopReservationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutShopReservationsInput, Prisma.UserUpdateWithoutShopReservationsInput>, Prisma.UserUncheckedUpdateWithoutShopReservationsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id: string
   name: string
@@ -421,6 +533,11 @@ export type UserCreateWithoutSessionsInput = {
   createdAt: Date | string
   updatedAt: Date | string
   accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -432,6 +549,11 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   createdAt: Date | string
   updatedAt: Date | string
   accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -459,6 +581,11 @@ export type UserUpdateWithoutSessionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -470,6 +597,11 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -481,6 +613,11 @@ export type UserCreateWithoutAccountsInput = {
   createdAt: Date | string
   updatedAt: Date | string
   sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -492,6 +629,11 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   createdAt: Date | string
   updatedAt: Date | string
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -519,6 +661,11 @@ export type UserUpdateWithoutAccountsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -530,6 +677,411 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutReportsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutReportsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutReportsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReportsInput, Prisma.UserUncheckedCreateWithoutReportsInput>
+}
+
+export type UserUpsertWithoutReportsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReportsInput, Prisma.UserUncheckedUpdateWithoutReportsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReportsInput, Prisma.UserUncheckedCreateWithoutReportsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReportsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReportsInput, Prisma.UserUncheckedUpdateWithoutReportsInput>
+}
+
+export type UserUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutReportVotesInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutReportVotesInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutReportVotesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReportVotesInput, Prisma.UserUncheckedCreateWithoutReportVotesInput>
+}
+
+export type UserUpsertWithoutReportVotesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReportVotesInput, Prisma.UserUncheckedUpdateWithoutReportVotesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReportVotesInput, Prisma.UserUncheckedCreateWithoutReportVotesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReportVotesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReportVotesInput, Prisma.UserUncheckedUpdateWithoutReportVotesInput>
+}
+
+export type UserUpdateWithoutReportVotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReportVotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutReportCommentsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutReportCommentsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutReportCommentsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReportCommentsInput, Prisma.UserUncheckedCreateWithoutReportCommentsInput>
+}
+
+export type UserUpsertWithoutReportCommentsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReportCommentsInput, Prisma.UserUncheckedUpdateWithoutReportCommentsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReportCommentsInput, Prisma.UserUncheckedCreateWithoutReportCommentsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReportCommentsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReportCommentsInput, Prisma.UserUncheckedUpdateWithoutReportCommentsInput>
+}
+
+export type UserUpdateWithoutReportCommentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReportCommentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutAuditLogsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  shopReservations?: Prisma.ShopReservationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAuditLogsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  shopReservations?: Prisma.ShopReservationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAuditLogsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAuditLogsInput, Prisma.UserUncheckedCreateWithoutAuditLogsInput>
+}
+
+export type UserUpsertWithoutAuditLogsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAuditLogsInput, Prisma.UserUncheckedUpdateWithoutAuditLogsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAuditLogsInput, Prisma.UserUncheckedCreateWithoutAuditLogsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAuditLogsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAuditLogsInput, Prisma.UserUncheckedUpdateWithoutAuditLogsInput>
+}
+
+export type UserUpdateWithoutAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  shopReservations?: Prisma.ShopReservationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  shopReservations?: Prisma.ShopReservationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutShopReservationsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+}
+
+export type UserUncheckedCreateWithoutShopReservationsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  image?: string | null
+  createdAt: Date | string
+  updatedAt: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  reports?: Prisma.FloodReportUncheckedCreateNestedManyWithoutUserInput
+  reportVotes?: Prisma.ReportVerificationUncheckedCreateNestedManyWithoutUserInput
+  reportComments?: Prisma.ReportCommentUncheckedCreateNestedManyWithoutUserInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+}
+
+export type UserCreateOrConnectWithoutShopReservationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutShopReservationsInput, Prisma.UserUncheckedCreateWithoutShopReservationsInput>
+}
+
+export type UserUpsertWithoutShopReservationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutShopReservationsInput, Prisma.UserUncheckedUpdateWithoutShopReservationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutShopReservationsInput, Prisma.UserUncheckedCreateWithoutShopReservationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutShopReservationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutShopReservationsInput, Prisma.UserUncheckedUpdateWithoutShopReservationsInput>
+}
+
+export type UserUpdateWithoutShopReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+}
+
+export type UserUncheckedUpdateWithoutShopReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  reports?: Prisma.FloodReportUncheckedUpdateManyWithoutUserNestedInput
+  reportVotes?: Prisma.ReportVerificationUncheckedUpdateManyWithoutUserNestedInput
+  reportComments?: Prisma.ReportCommentUncheckedUpdateManyWithoutUserNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
 }
 
 
@@ -540,11 +1092,21 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
 export type UserCountOutputType = {
   sessions: number
   accounts: number
+  reports: number
+  reportVotes: number
+  reportComments: number
+  auditLogs: number
+  shopReservations: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
   accounts?: boolean | UserCountOutputTypeCountAccountsArgs
+  reports?: boolean | UserCountOutputTypeCountReportsArgs
+  reportVotes?: boolean | UserCountOutputTypeCountReportVotesArgs
+  reportComments?: boolean | UserCountOutputTypeCountReportCommentsArgs
+  auditLogs?: boolean | UserCountOutputTypeCountAuditLogsArgs
+  shopReservations?: boolean | UserCountOutputTypeCountShopReservationsArgs
 }
 
 /**
@@ -571,6 +1133,41 @@ export type UserCountOutputTypeCountAccountsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.AccountWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FloodReportWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReportVotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReportVerificationWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReportCommentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReportCommentWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAuditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AuditLogWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountShopReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ShopReservationWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -582,6 +1179,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
+  reports?: boolean | Prisma.User$reportsArgs<ExtArgs>
+  reportVotes?: boolean | Prisma.User$reportVotesArgs<ExtArgs>
+  reportComments?: boolean | Prisma.User$reportCommentsArgs<ExtArgs>
+  auditLogs?: boolean | Prisma.User$auditLogsArgs<ExtArgs>
+  shopReservations?: boolean | Prisma.User$shopReservationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -619,6 +1221,11 @@ export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = run
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   accounts?: boolean | Prisma.User$accountsArgs<ExtArgs>
+  reports?: boolean | Prisma.User$reportsArgs<ExtArgs>
+  reportVotes?: boolean | Prisma.User$reportVotesArgs<ExtArgs>
+  reportComments?: boolean | Prisma.User$reportCommentsArgs<ExtArgs>
+  auditLogs?: boolean | Prisma.User$auditLogsArgs<ExtArgs>
+  shopReservations?: boolean | Prisma.User$shopReservationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -629,6 +1236,11 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   objects: {
     sessions: Prisma.$SessionPayload<ExtArgs>[]
     accounts: Prisma.$AccountPayload<ExtArgs>[]
+    reports: Prisma.$FloodReportPayload<ExtArgs>[]
+    reportVotes: Prisma.$ReportVerificationPayload<ExtArgs>[]
+    reportComments: Prisma.$ReportCommentPayload<ExtArgs>[]
+    auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
+    shopReservations: Prisma.$ShopReservationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1034,6 +1646,11 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   readonly [Symbol.toStringTag]: "PrismaPromise"
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   accounts<T extends Prisma.User$accountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$accountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reports<T extends Prisma.User$reportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FloodReportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reportVotes<T extends Prisma.User$reportVotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reportVotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReportVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  reportComments<T extends Prisma.User$reportCommentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$reportCommentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReportCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  auditLogs<T extends Prisma.User$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  shopReservations<T extends Prisma.User$shopReservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$shopReservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShopReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1508,6 +2125,126 @@ export type User$accountsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.AccountScalarFieldEnum | Prisma.AccountScalarFieldEnum[]
+}
+
+/**
+ * User.reports
+ */
+export type User$reportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FloodReport
+   */
+  select?: Prisma.FloodReportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FloodReport
+   */
+  omit?: Prisma.FloodReportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FloodReportInclude<ExtArgs> | null
+  where?: Prisma.FloodReportWhereInput
+  orderBy?: Prisma.FloodReportOrderByWithRelationInput | Prisma.FloodReportOrderByWithRelationInput[]
+  cursor?: Prisma.FloodReportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FloodReportScalarFieldEnum | Prisma.FloodReportScalarFieldEnum[]
+}
+
+/**
+ * User.reportVotes
+ */
+export type User$reportVotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReportVerification
+   */
+  select?: Prisma.ReportVerificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReportVerification
+   */
+  omit?: Prisma.ReportVerificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReportVerificationInclude<ExtArgs> | null
+  where?: Prisma.ReportVerificationWhereInput
+  orderBy?: Prisma.ReportVerificationOrderByWithRelationInput | Prisma.ReportVerificationOrderByWithRelationInput[]
+  cursor?: Prisma.ReportVerificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReportVerificationScalarFieldEnum | Prisma.ReportVerificationScalarFieldEnum[]
+}
+
+/**
+ * User.reportComments
+ */
+export type User$reportCommentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReportComment
+   */
+  select?: Prisma.ReportCommentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReportComment
+   */
+  omit?: Prisma.ReportCommentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReportCommentInclude<ExtArgs> | null
+  where?: Prisma.ReportCommentWhereInput
+  orderBy?: Prisma.ReportCommentOrderByWithRelationInput | Prisma.ReportCommentOrderByWithRelationInput[]
+  cursor?: Prisma.ReportCommentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReportCommentScalarFieldEnum | Prisma.ReportCommentScalarFieldEnum[]
+}
+
+/**
+ * User.auditLogs
+ */
+export type User$auditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AuditLog
+   */
+  select?: Prisma.AuditLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AuditLog
+   */
+  omit?: Prisma.AuditLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AuditLogInclude<ExtArgs> | null
+  where?: Prisma.AuditLogWhereInput
+  orderBy?: Prisma.AuditLogOrderByWithRelationInput | Prisma.AuditLogOrderByWithRelationInput[]
+  cursor?: Prisma.AuditLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AuditLogScalarFieldEnum | Prisma.AuditLogScalarFieldEnum[]
+}
+
+/**
+ * User.shopReservations
+ */
+export type User$shopReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShopReservation
+   */
+  select?: Prisma.ShopReservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShopReservation
+   */
+  omit?: Prisma.ShopReservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShopReservationInclude<ExtArgs> | null
+  where?: Prisma.ShopReservationWhereInput
+  orderBy?: Prisma.ShopReservationOrderByWithRelationInput | Prisma.ShopReservationOrderByWithRelationInput[]
+  cursor?: Prisma.ShopReservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ShopReservationScalarFieldEnum | Prisma.ShopReservationScalarFieldEnum[]
 }
 
 /**

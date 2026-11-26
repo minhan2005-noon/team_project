@@ -1,7 +1,5 @@
--- Bảng auth (Better Auth) — chạy trong Neon Console SQL Editor.
--- Máy Mac chặn cổng 5432 nên không chạy được `prisma migrate` từ local;
--- cứ paste toàn bộ file này vào Console và Run là xong.
--- Quân sẽ thêm bảng FloodReport + ReportVerification bằng file SQL riêng sau.
+-- Bảng đăng nhập và OTP của Better Auth. Compose chạy file này trước
+-- database/do.sql và database/photos.sql. Có thể dùng cùng thứ tự trong Neon SQL Editor.
 
 CREATE TABLE IF NOT EXISTS "user" (
   "id" TEXT PRIMARY KEY,

@@ -1,46 +1,35 @@
 "use client";
 
-/* Nút xác minh đúng/sai cho một báo cáo.
-   Bản giao diện: lượt bấm chỉ lưu trong bộ nhớ trang (mỗi báo cáo bấm 1 lần).
-   Bản thật (Phát làm): gọi Server Action, server kiểm tra unique [reportId, userId]
-   để 1 người chỉ xác minh 1 lần cho 1 báo cáo. */
+import type { StoredReport, Verdict } from "@/lib/reports";
 
 interface VerifyButtonsProps {
-  reportId: string;
-  confirmCount: number;
-  disputeCount: number;
-  vote: "confirm" | "dispute" | null;
-  onVote: (reportId: string, vote: "confirm" | "dispute") => void;
+  report: StoredReport;
+  busy: boolean;
+  onVote: (report: StoredReport, verdict: Verdict | null) => void;
 }
 
-export default function VerifyButtons({
-  reportId,
-  confirmCount,
-  disputeCount,
-  vote,
-  onVote,
-}: VerifyButtonsProps) {
-  const confirm = confirmCount + (vote === "confirm" ? 1 : 0);
-  const dispute = disputeCount + (vote === "dispute" ? 1 : 0);
+export default function VerifyButtons({ report, busy, onVote }: VerifyButtonsProps) {
+  if (report.isOwner) {
+    return <p className="text-xs text-muted">Cộng đồng xác minh báo cáo của bạn · {report.confirmCount} đúng · {report.disputeCount} sai</p>;
+  }
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
-        disabled={vote !== null}
-        onClick={() => onVote(reportId, "confirm")}
+        disabled={busy || report.myVerdict === "DUNG"}
+        aria-pressed={report.myVerdict === "DUNG"}
+        onClick={() => onVote(report, "DUNG")}
         className="rounded-full border border-emerald-600 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 disabled:opacity-60"
-      >
-        ✓ Đúng, chỗ này ngập ({confirm})
-      </button>
+      >✓ Đúng, chỗ này ngập ({report.confirmCount})</button>
       <button
         type="button"
-        disabled={vote !== null}
-        onClick={() => onVote(reportId, "dispute")}
+        disabled={busy || report.myVerdict === "SAI"}
+        aria-pressed={report.myVerdict === "SAI"}
+        onClick={() => onVote(report, "SAI")}
         className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-muted disabled:opacity-60"
-      >
-        ✕ Sai, không ngập ({dispute})
-      </button>
-      {vote ? <span className="text-xs text-muted">Đã ghi nhận, cảm ơn bạn.</span> : null}
+      >✕ Sai, không ngập ({report.disputeCount})</button>
+      {report.myVerdict && <button type="button" onClick={() => onVote(report, null)} disabled={busy}
+        className="text-xs font-semibold text-muted underline">Rút xác minh</button>}
     </div>
   );
 }

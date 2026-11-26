@@ -3,7 +3,7 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
-import { VIETNAM_BOUNDS } from "@/lib/mockData";
+import { VIETNAM_BOUNDS } from "@/lib/mapConfig";
 
 /* La bàn trên bản đồ: mũi tên 2 mặt (cyan/tím) xoay 3D liên tục quanh trục Y,
    cả nút nhấp nhô nhẹ. Bấm vào thì bản đồ bay về toàn cảnh Việt Nam. */
@@ -23,7 +23,7 @@ export default function CompassControl() {
       onClick={() => map.flyToBounds(VIETNAM_BOUNDS, { duration: 1 })}
       title="Về toàn cảnh Việt Nam"
       aria-label="Về toàn cảnh Việt Nam"
-      className="compass-3d absolute right-3 top-3 z-[1000] flex h-14 w-14 items-center justify-center rounded-full border border-cyan-200/70 bg-white/85 shadow-lg backdrop-blur"
+      className="compass-3d absolute right-3 top-3 z-[1000] flex h-14 w-14 items-center justify-center rounded-full border border-cyan-400/50 bg-slate-900/80 shadow-lg shadow-cyan-500/20 backdrop-blur"
       style={{ animation: "float-soft 3s ease-in-out infinite" }}
     >
       <span className="compass-3d-inner relative block h-9 w-9">

@@ -1331,9 +1331,11 @@ body {
 
 /* --- 3b. Nút: nén khi bấm + sáng lan + loading rõ ràng --- */
 .btn-neon {
-  position: relative;
   overflow: hidden;
   transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn-neon:not(.absolute) {
+  position: relative;
 }
 .btn-neon:active {
   transform: scale(0.96) translateY(1px);
@@ -1997,6 +1999,445 @@ body {
 @keyframes picked-ping {
   0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35); }
   100% { box-shadow: 0 0 0 16px rgba(239, 68, 68, 0), 0 4px 12px rgba(0, 0, 0, 0.35); }
+}
+
+/* ============================================================
+   BẢN ĐỒ TỐI CAO CẤP — kiểu Location Intelligence (video mẫu)
+   Nền navy sâu, kính tối, phát sáng cyan, vật thể trôi, chữ nền khổng lồ.
+   Phạm vi chỉ trong .map-dark (trang bản đồ) — không đụng trang auth.
+   ============================================================ */
+
+/* Ghi đè token theme chỉ trong trang bản đồ. */
+.map-dark {
+  --color-bg: #0b1a33;
+  --color-ink: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-line: rgba(148, 163, 184, 0.22);
+  --color-brand: #22d3ee;
+  --color-brand-dark: #67e8f9;
+  --color-brand-light: rgba(34, 211, 238, 0.14);
+}
+
+/* Nền trang bản đồ: navy sâu + quầng sáng cyan/tím + lưới mờ. */
+.map-dark-bg {
+  background:
+    radial-gradient(900px 500px at 82% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 8% 0%, rgba(99, 102, 241, 0.18), transparent 60%),
+    radial-gradient(800px 600px at 50% 115%, rgba(34, 211, 238, 0.08), transparent 60%),
+    linear-gradient(180deg, #050b1e 0%, #0a1730 55%, #0b1a33 100%);
+}
+
+/* bg-white trong trang bản đồ thành kính tối. */
+.map-dark .bg-white {
+  background-color: rgba(13, 27, 52, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.map-dark .hover\:bg-white:hover { background-color: rgba(20, 38, 68, 0.94); }
+/* bg-ink (toast + pill nhắc) giữ tối, vì --color-ink đã đổi thành sáng. */
+.map-dark .bg-ink { background-color: #0b1a33; }
+/* Các màu phụ trợ built-in: đổi sang phiên bản tối. */
+.map-dark .bg-cyan-50 { background-color: rgba(34, 211, 238, 0.12); }
+.map-dark .text-cyan-800 { color: #a5f3fc; }
+.map-dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16); }
+.map-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18); }
+.map-dark .text-emerald-700 { color: #6ee7b7; }
+.map-dark .border-emerald-600 { border-color: rgba(16, 185, 129, 0.5); }
+.map-dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.18); }
+.map-dark .text-red-700 { color: #fca5a5; }
+.map-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.16); }
+.map-dark .text-amber-800 { color: #fcd34d; }
+
+/* Khung bản đồ tối: viền cyan phát sáng mạnh hơn. */
+.map-dark .neon-map {
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 211, 238, 0.35),
+    inset 0 0 60px rgba(34, 211, 238, 0.08);
+}
+
+/* Popup / tooltip Leaflet tối. */
+.map-dark .leaflet-popup-content-wrapper {
+  background: rgba(13, 27, 52, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.6), 0 0 20px rgba(34, 211, 238, 0.15);
+}
+.map-dark .leaflet-popup-tip {
+  background: rgba(13, 27, 52, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+}
+.map-dark .leaflet-popup-content { color: #e2e8f0; }
+.map-dark .leaflet-popup-content p { color: #e2e8f0; }
+.map-dark .leaflet-tooltip {
+  background: rgba(13, 27, 52, 0.93);
+  color: #e2e8f0;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55), 0 0 16px rgba(34, 211, 238, 0.12);
+}
+.map-dark .leaflet-tooltip-top::before { border-top-color: rgba(13, 27, 52, 0.93); }
+.map-dark .leaflet-bar a {
+  background: rgba(13, 27, 52, 0.9);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+.map-dark .leaflet-control-attribution {
+  background: rgba(5, 11, 30, 0.7);
+  color: #64748b;
+}
+.map-dark .leaflet-control-attribution a { color: #38bdf8; }
+
+/* Vòng phát sáng trôi (kiểu vòng torus trong video). */
+@keyframes map-ring-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(8deg); }
+}
+.map-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 2px solid rgba(34, 211, 238, 0.35);
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.25), inset 0 0 24px rgba(34, 211, 238, 0.12);
+  animation: map-ring-float 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Hạt sáng trôi (kiểu hạt phát sáng trong video). */
+@keyframes map-particle-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.6; }
+  100% { transform: translate(18px, -70px); opacity: 0; }
+}
+.map-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: #67e8f9;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+  animation: map-particle-drift linear infinite;
+  pointer-events: none;
+}
+
+/* Chữ nền khổng lồ mờ (kiểu chữ Location trong video). */
+.map-word {
+  position: absolute;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   SIDEBAR GIỚI THIỆU — 4 khâu tự chuyển động như dashboard video
+   ============================================================ */
+
+/* Khung sân khấu: kính tối, viền cyan, bóng sâu. */
+.intro-stage {
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.08),
+    0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+/* Hộp visual: cao cố định, căn giữa. */
+.intro-visual-box {
+  position: relative;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Nội dung khâu: trượt lên + mờ dần khi đổi khâu. */
+@keyframes intro-step-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.intro-step-in { animation: intro-step-in 0.5s ease both; }
+
+/* Thanh tiến trình 4s: chạy 0 -> 100%, tạm dừng khi rê chuột. */
+.intro-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+.intro-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #22d3ee, #8b5cf6);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+  animation: intro-progress 4s linear forwards;
+}
+.intro-progress-fill.intro-paused { animation-play-state: paused; }
+@keyframes intro-progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+/* Visual khâu 1: ghim đỏ nhấp nhô + vòng lan tỏa. */
+.intro-pin {
+  width: 30px;
+  height: 30px;
+  background: #ef4444;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  animation: intro-pin-bob 1.6s ease-in-out infinite;
+}
+@keyframes intro-pin-bob {
+  0%, 100% { transform: rotate(-45deg) translate(0, 0); }
+  50% { transform: rotate(-45deg) translate(-4px, -4px); }
+}
+.intro-pin-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2px solid rgba(239, 68, 68, 0.7);
+  animation: intro-ring 1.6s ease-out infinite;
+}
+@keyframes intro-ring {
+  from { transform: translate(-50%, -50%) scale(0.6); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+
+/* Visual khâu 2: radar quét xoay + chấm sáng giữa. */
+.intro-radar {
+  width: 96px;
+  height: 96px;
+  border-radius: 9999px;
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.55), transparent 70%);
+  animation: intro-spin 2s linear infinite;
+}
+@keyframes intro-spin {
+  to { transform: rotate(360deg); }
+}
+.intro-radar-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #22d3ee;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+  transform: translate(-50%, -50%);
+}
+
+/* Visual khâu 3: tick xanh bật ra + X đỏ ở góc. */
+.intro-check {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: #10b981;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+  animation: intro-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes intro-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.intro-cross {
+  position: absolute;
+  left: calc(50% + 30px);
+  top: calc(50% + 22px);
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+  animation: intro-fade-in 0.5s ease 0.25s both;
+}
+@keyframes intro-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Visual khâu 4: đường đi tự vẽ từ A tới B. */
+.intro-route-path {
+  stroke-dasharray: 300;
+  stroke-dashoffset: 300;
+  animation: intro-route-draw 1.2s ease-out forwards;
+}
+@keyframes intro-route-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ============================================================
+   TRANG GIỚI THIỆU (/gioi-thieu) — 6 thẻ quay vòng 3D,
+   cuộn mượt, con trỏ liquid trong suốt
+   ============================================================ */
+
+/* Nền trang: navy sâu như bản đồ tối. Ẩn con trỏ mặc định (chỉ chuột thật). */
+.intro-page {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    radial-gradient(900px 500px at 82% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(700px 420px at 8% 0%, rgba(99, 102, 241, 0.16), transparent 60%),
+    linear-gradient(180deg, #050b1e 0%, #0a1730 55%, #0b1a33 100%);
+  color: #e2e8f0;
+}
+@media (pointer: fine) {
+  .intro-page, .intro-page * { cursor: none; }
+}
+
+/* Sân khấu vòng 3D: perspective + chiều cao đủ cho vòng xoay. */
+.intro-ring-scene {
+  position: relative;
+  height: 420px;
+  margin-top: 2rem;
+  perspective: 1200px;
+  overflow: visible;
+}
+@media (max-width: 640px) {
+  .intro-ring-scene { height: 360px; }
+}
+.intro-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Thẻ trên vòng: xếp theo góc 60 độ, đẩy ra theo bán kính --ring-r. */
+.intro-ring { --ring-r: 300px; }
+@media (max-width: 640px) {
+  .intro-ring { --ring-r: 195px; }
+}
+.intro-ring-card {
+  position: absolute;
+  left: -120px;
+  top: -110px;
+  width: 240px;
+  min-height: 220px;
+  padding: 20px;
+  text-align: left;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(13, 27, 52, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55), 0 0 24px rgba(34, 211, 238, 0.08);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(calc(var(--i) * 60deg)) translateZ(var(--ring-r));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.intro-ring-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55), 0 0 32px var(--accent);
+}
+@media (max-width: 640px) {
+  .intro-ring-card {
+    left: -90px;
+    top: -95px;
+    width: 180px;
+    min-height: 190px;
+    padding: 14px;
+  }
+}
+
+/* Mũi tên cuộn xuống: nhấp nhô nhẹ. */
+@keyframes intro-scroll-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+.intro-scroll-hint { animation: intro-scroll-bob 1.6s ease-in-out infinite; }
+
+/* Section hiện dần khi cuộn tới. */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Con trỏ liquid trong suốt: vòng kính mờ bám theo chuột + vệt mờ đi sau. */
+.liquid-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.1);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.35), inset 0 0 12px rgba(34, 211, 238, 0.15);
+  pointer-events: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  display: none;
+}
+.liquid-cursor-trail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9998;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: rgba(34, 211, 238, 0.18);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.4);
+  pointer-events: none;
+  display: none;
+}
+@media (pointer: fine) {
+  .liquid-cursor, .liquid-cursor-trail { display: block; }
+}
+.liquid-cursor.is-hover {
+  background: rgba(34, 211, 238, 0.28);
+  border-color: rgba(34, 211, 238, 0.9);
+  box-shadow: 0 0 28px rgba(34, 211, 238, 0.6), inset 0 0 18px rgba(34, 211, 238, 0.25);
+}
+
+/* Chuyển trang bản đồ ↔ giới thiệu: trang cũ thu nhỏ + mờ dần, trang mới
+   phóng to dần hiện ra. Dùng chung cho cả 2 chiều (đi và về). */
+@keyframes page-shrink-out {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.92); opacity: 0; }
+}
+@keyframes page-zoom-in {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.page-leaving { animation: page-shrink-out 0.5s ease-in both; }
+.page-entering { animation: page-zoom-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Ẩn con trỏ liquid trong lúc chuyển trang (nó là fixed nên sẽ lệch khi trang scale). */
+.page-leaving .liquid-cursor,
+.page-leaving .liquid-cursor-trail,
+.page-entering .liquid-cursor,
+.page-entering .liquid-cursor-trail {
+  display: none;
 }
 
 

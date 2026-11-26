@@ -144,6 +144,9 @@ export function AuthTransitionProvider({ children }: { children: ReactNode }) {
   }, [leaving]);
 
   function setLeavingWrapped(v: boolean) {
+    // Mở AudioContext ngay trong cử chỉ bấm (click) để trình duyệt cho phát tiếng.
+    // Chỉ dựa vào listener pointerdown thì có lúc trình duyệt chưa kịp mở.
+    ensureAudio();
     if (v) setFirstLoad(false);
     setLeavingState(v);
   }

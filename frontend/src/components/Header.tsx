@@ -6,9 +6,10 @@ interface HeaderProps {
   user: { name: string; email: string } | null;
   onReport: () => void;
   onLogout: () => void;
+  onIntro?: () => void;
 }
 
-export default function Header({ user, onReport, onLogout }: HeaderProps) {
+export default function Header({ user, onReport, onLogout, onIntro }: HeaderProps) {
   return (
     <header className="header-neon flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white px-4">
       <span className="logo-glow flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
@@ -21,6 +22,15 @@ export default function Header({ user, onReport, onLogout }: HeaderProps) {
         <p className="text-xs text-muted">Việt Nam - do người dân báo</p>
       </div>
       <div className="ml-auto flex items-center gap-2">
+        {onIntro ? (
+          <button
+            type="button"
+            onClick={onIntro}
+            className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted hover:bg-bg hover:text-ink sm:inline-flex"
+          >
+            Giới thiệu
+          </button>
+        ) : null}
         <button
           onClick={onReport}
           className="btn-neon rounded-full px-4 py-2 text-sm font-bold shadow"

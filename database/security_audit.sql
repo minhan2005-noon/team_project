@@ -1,0 +1,71 @@
+-- Áp dụng sau database/photos.sql. Mở rộng vòng đời báo cáo, bình luận hiện trường và nhật ký bảo mật.
+BEGIN;
+
+ALTER TABLE flood_report
+  ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE',
+  ADD COLUMN IF NOT EXISTS "resolvedAt" TIMESTAMPTZ(3),
+  ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now();
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'flood_report_status_check'
+  ) THEN
+    ALTER TABLE flood_report
+      ADD CONSTRAINT flood_report_status_check CHECK (status IN ('ACTIVE', 'RESOLVED'));
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS flood_report_status_created_idx
+  ON flood_report (status, "createdAt" DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS report_comment (
+  id TEXT PRIMARY KEY,
+  "reportId" TEXT NOT NULL REFERENCES flood_report(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "userId" TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  content TEXT NOT NULL CHECK (length(trim(content)) BETWEEN 1 AND 500),
+  "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS report_comment_report_created_idx
+  ON report_comment ("reportId", "createdAt" DESC);
+CREATE INDEX IF NOT EXISTS report_comment_user_idx
+  ON report_comment ("userId");
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id TEXT PRIMARY KEY,
+  "actorUserId" TEXT REFERENCES "user"(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  action TEXT NOT NULL CHECK (length(trim(action)) BETWEEN 1 AND 64),
+  "targetType" TEXT NOT NULL CHECK (length(trim("targetType")) BETWEEN 1 AND 64),
+  "targetId" TEXT NOT NULL DEFAULT '',
+  "ipAddress" TEXT NOT NULL DEFAULT '',
+  "userAgent" TEXT NOT NULL DEFAULT '',
+  "requestId" TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'SUCCESS' CHECK (status IN ('SUCCESS', 'BLOCKED', 'ERROR')),
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS audit_log_actor_created_idx
+  ON audit_log ("actorUserId", "createdAt" DESC);
+CREATE INDEX IF NOT EXISTS audit_log_action_created_idx
+  ON audit_log (action, "createdAt" DESC);
+CREATE INDEX IF NOT EXISTS audit_log_created_idx
+  ON audit_log ("createdAt" DESC);
+
+CREATE OR REPLACE FUNCTION prevent_audit_log_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'audit_log is append-only and cannot be modified or deleted';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS audit_log_immutable_trg ON audit_log;
+CREATE TRIGGER audit_log_immutable_trg
+  BEFORE UPDATE OR DELETE ON audit_log
+  FOR EACH ROW
+  EXECUTE FUNCTION prevent_audit_log_mutation();
+
+COMMIT;

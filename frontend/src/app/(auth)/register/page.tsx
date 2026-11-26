@@ -30,11 +30,12 @@ export default function RegisterPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    const cleanEmail = email.trim();
     if (name.trim() === "") {
       setError("Nhập tên của bạn đã.");
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setError("Email chưa đúng định dạng.");
       return;
     }
@@ -43,10 +44,34 @@ export default function RegisterPage() {
       return;
     }
     setLoading(true);
-    const res = await signUp.email({ email, password, name: name.trim() });
+    let res;
+    try {
+      res = await signUp.email({ email: cleanEmail, password, name: name.trim() });
+    } catch {
+      setLoading(false);
+      setError("Không kết nối được máy chủ đăng ký. Hãy kiểm tra bạn đang mở http://localhost:3100.");
+      return;
+    }
     setLoading(false);
     if (res.error) {
-      setError("Email này đã có tài khoản rồi. Thử đăng nhập hoặc dùng email khác.");
+      const code = res.error.code || "";
+      const status = res.error.status;
+      if (status >= 500) {
+        const isDev3000 = typeof window !== "undefined" && window.location.hostname === "localhost" && window.location.port === "3000";
+        setError(
+          isDev3000
+            ? "Cổng 3000 đang thiếu cấu hình DB thật. Hãy chuyển sang http://localhost:3100 của Docker."
+            : "Máy chủ tạm thời chưa kết nối được cơ sở dữ liệu. Vui lòng thử lại sau.",
+        );
+      } else if (status === 429 || code === "TOO_MANY_REQUESTS") {
+        setError("Bạn đăng ký quá nhanh. Vui lòng đợi khoảng 10 giây rồi thử lại.");
+      } else if (code.includes("USER_ALREADY_EXISTS") || (res.error.message || "").toLowerCase().includes("already exist")) {
+        setError("Email này đã có tài khoản rồi. Thử đăng nhập hoặc dùng email khác.");
+      } else if (status === 403 || code === "INVALID_ORIGIN") {
+        setError("Nguồn truy cập chưa hợp lệ (kiểm tra BETTER_AUTH_URL).");
+      } else {
+        setError(res.error.message || "Chưa tạo được tài khoản. Kiểm tra lại thông tin và thử lại.");
+      }
       return;
     }
     // Đăng ký xong: thẻ bay vào cổng vũ trụ (0.55s) rồi mới sang bản đồ;

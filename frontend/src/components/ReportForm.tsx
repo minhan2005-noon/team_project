@@ -2,20 +2,18 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import type { ReportInput, StoredReport } from "@/lib/reports";
+
 interface ReportFormProps {
+  existing: StoredReport | null;
+  busy: boolean;
+  visible: boolean;
   picked: { lat: number; lng: number } | null;
   initialAddress: string | null;
   defaultCenter: [number, number];
   onPickRequest: () => void;
   onClose: () => void;
-  onSubmit: (data: {
-    address: string;
-    waterLevelCm: number;
-    photoUrl: string;
-    description: string;
-    latitude: number;
-    longitude: number;
-  }) => void;
+  onSubmit: (data: ReportInput) => Promise<void>;
 }
 
 const LEVEL_PRESETS = [
@@ -25,6 +23,7 @@ const LEVEL_PRESETS = [
 ];
 
 export default function ReportForm({
+  existing, busy, visible,
   picked,
   initialAddress,
   defaultCenter,
@@ -32,22 +31,25 @@ export default function ReportForm({
   onClose,
   onSubmit,
 }: ReportFormProps) {
-  const [address, setAddress] = useState("");
-  const [level, setLevel] = useState(15);
-  const [photoUrl, setPhotoUrl] = useState("");
-  const [description, setDescription] = useState("");
-  const [lat, setLat] = useState(defaultCenter[0]);
-  const [lng, setLng] = useState(defaultCenter[1]);
+  const [address, setAddress] = useState(existing?.address ?? "");
+  const [level, setLevel] = useState(existing?.waterLevelCm ?? 15);
+  const [photoUrl, setPhotoUrl] = useState(existing?.photoUrl?.startsWith("/") ? "" : (existing?.photoUrl ?? ""));
+  const [file, setFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState("");
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [reading, setReading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!file) { setFilePreview(""); return; }
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const photoPreview = file ? filePreview : photoChanged ? photoUrl : existing?.photoUrl;
+  const [description, setDescription] = useState(existing?.description ?? "");
   const [error, setError] = useState("");
   /* Nguoi dung da tu go dia chi thi dia chi tu dong dien khong ghi de len. */
   const userEditedAddressRef = useRef(false);
-
-  useEffect(() => {
-    if (picked) {
-      setLat(picked.lat);
-      setLng(picked.lng);
-    }
-  }, [picked]);
 
   /* Dia chi lay tu toa do vua bam (reverse geocode) ve sau vai tram ms: tu
      dien vao o dia chi neu nguoi dung chua go gi. */
@@ -55,7 +57,7 @@ export default function ReportForm({
     if (initialAddress && !userEditedAddressRef.current) setAddress(initialAddress);
   }, [initialAddress]);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!picked) {
       setError("Chọn vị trí trên bản đồ trước đã — bấm nút Chọn trên bản đồ rồi bấm vào điểm ngập.");
@@ -65,30 +67,54 @@ export default function ReportForm({
       setError("Nhập tên đường / địa điểm bị ngập.");
       return;
     }
-    onSubmit({
-      address: address.trim(),
-      waterLevelCm: level,
-      photoUrl: photoUrl.trim(),
-      description: description.trim(),
-      latitude: lat,
-      longitude: lng,
-    });
+    setError("");
+    setReading(true);
+    try {
+      let photo: Pick<ReportInput, "photoUrl" | "photoData"> = {};
+      if (file) {
+        const photoData = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh."));
+          reader.readAsDataURL(file);
+        });
+        photo = { photoData };
+      } else if (photoChanged) {
+        photo = { photoUrl: photoUrl.trim() };
+      }
+      await onSubmit({
+        address: address.trim(),
+        waterLevelCm: level,
+        ...photo,
+        description: description.trim(),
+        latitude: picked.lat,
+        longitude: picked.lng,
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Chưa lưu được báo cáo.");
+    } finally {
+      setReading(false);
+    }
   }
 
+  if (!visible) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <form
         onSubmit={submit}
+        aria-label={existing ? "Sửa báo cáo" : "Báo điểm ngập"}
+        aria-busy={busy}
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-lg font-bold">Báo điểm ngập</h2>
+            <h2 className="text-lg font-bold">{existing ? "Sửa báo cáo" : "Báo điểm ngập"}</h2>
             <p className="text-sm text-muted">Người đi đường báo để người khác biết mà tránh.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            disabled={busy || reading}
             className="rounded-full px-2 py-1 text-lg text-muted hover:bg-bg"
             aria-label="Đóng"
           >
@@ -96,8 +122,9 @@ export default function ReportForm({
           </button>
         </div>
 
-        <label className="mt-4 block text-sm font-semibold">Tên đường / địa điểm *</label>
+        <label htmlFor="report-address" className="mt-4 block text-sm font-semibold">Tên đường / địa điểm *</label>
         <input
+          id="report-address"
           value={address}
           onChange={(e) => {
             userEditedAddressRef.current = true;
@@ -110,25 +137,27 @@ export default function ReportForm({
         <label className="mt-4 block text-sm font-semibold">Vị trí trên bản đồ</label>
         <div className="mt-1 flex items-center gap-2">
           <span className="flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-muted">
-            {lat.toFixed(5)}, {lng.toFixed(5)}{" "}
+            {(picked?.lat ?? defaultCenter[0]).toFixed(5)}, {(picked?.lng ?? defaultCenter[1]).toFixed(5)}{" "}
             {picked ? "(đã chọn trên bản đồ)" : "(mặc định giữa Việt Nam)"}
           </span>
           <button
             type="button"
             onClick={onPickRequest}
+            disabled={busy || reading}
             className="shrink-0 rounded-lg bg-brand px-3 py-2 text-xs font-bold text-white hover:bg-brand-dark"
           >
             Chọn trên bản đồ
           </button>
         </div>
 
-        <label className="mt-4 block text-sm font-semibold">
+        <label htmlFor="report-depth" className="mt-4 block text-sm font-semibold">
           Mức nước ước lượng: {level} cm
         </label>
         <input
+          id="report-depth"
           type="range"
           min={0}
-          max={80}
+          max={Math.max(80, existing?.waterLevelCm ?? 0)}
           value={level}
           onChange={(e) => setLevel(Number(e.target.value))}
           className="mt-1 w-full accent-brand"
@@ -150,19 +179,51 @@ export default function ReportForm({
           ))}
         </div>
 
-        <label className="mt-4 block text-sm font-semibold">Ảnh (dán link ảnh)</label>
+        <label htmlFor="report-file" className="mt-4 block text-sm font-semibold">Ảnh hiện trường</label>
+        <input id="report-file" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp"
+          aria-describedby="report-file-help" className="mt-1 block w-full text-sm"
+          onChange={(e) => {
+            const chosen = e.target.files?.[0];
+            if (!chosen) return;
+            if (!["image/jpeg", "image/png", "image/webp"].includes(chosen.type) || chosen.size > 2 * 1024 * 1024) {
+              e.target.value = "";
+              setError("Chọn ảnh JPEG, PNG hoặc WebP có dung lượng tối đa 2 MiB.");
+              return;
+            }
+            setFile(chosen);
+            setPhotoUrl("");
+            setPhotoChanged(true);
+            setError("");
+          }} />
+        <p id="report-file-help" className="mt-1 text-xs text-muted">JPEG, PNG hoặc WebP · Tối đa 2 MiB</p>
+        <label htmlFor="report-photo" className="mt-2 block text-xs text-muted">Hoặc dán đường dẫn ảnh</label>
         <input
+          id="report-photo"
+          type="url"
           value={photoUrl}
-          onChange={(e) => setPhotoUrl(e.target.value)}
-          placeholder="https://… (để trống nếu không có ảnh)"
+          onChange={(e) => {
+            setPhotoUrl(e.target.value);
+            setFile(null);
+            if (fileInput.current) fileInput.current.value = "";
+            setPhotoChanged(true);
+          }}
+          placeholder="https://…"
           className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
         />
-        {photoUrl ? (
-          <img src={photoUrl} alt="Ảnh xem trước" className="mt-2 h-32 w-full rounded-xl object-cover" />
-        ) : null}
+        {photoPreview && /^(?:https?:\/\/|blob:|\/api\/reports\/)/i.test(photoPreview) && (
+          <div>
+            <img src={photoPreview} alt="Ảnh xem trước" className="mt-2 h-32 w-full rounded-xl object-cover" />
+            <button type="button" className="mt-1 text-xs underline" onClick={() => {
+              setFile(null); setPhotoUrl(""); setPhotoChanged(true);
+              if (fileInput.current) fileInput.current.value = "";
+            }}>Bỏ ảnh</button>
+          </div>
+        )}
+        {existing?.duplicatePhoto && !photoChanged && <p className="mt-1 text-xs text-amber-400">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
 
-        <label className="mt-4 block text-sm font-semibold">Mô tả thêm</label>
+        <label htmlFor="report-description" className="mt-4 block text-sm font-semibold">Mô tả thêm</label>
         <textarea
+          id="report-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
@@ -174,14 +235,12 @@ export default function ReportForm({
 
         <button
           type="submit"
+          disabled={busy || reading}
           className="btn-neon mt-5 w-full rounded-xl py-3 text-sm font-bold"
         >
-          Gửi báo cáo
+          {busy || reading ? "Đang lưu…" : existing ? "Lưu thay đổi" : "Gửi báo cáo"}
         </button>
-        <p className="mt-2 text-center text-xs text-muted">
-          Bản giao diện: báo cáo sẽ hiện ngay lên bản đồ và danh sách. Khi backend xong, nút này sẽ gọi
-          API thật.
-        </p>
+
       </form>
     </div>
   );

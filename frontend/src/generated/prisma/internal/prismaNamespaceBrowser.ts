@@ -54,7 +54,15 @@ export const ModelName = {
   User: 'User',
   Session: 'Session',
   Account: 'Account',
-  Verification: 'Verification'
+  Verification: 'Verification',
+  FloodReport: 'FloodReport',
+  ReportVerification: 'ReportVerification',
+  ReportPhoto: 'ReportPhoto',
+  ReportComment: 'ReportComment',
+  AuditLog: 'AuditLog',
+  PickupPoint: 'PickupPoint',
+  ShopProduct: 'ShopProduct',
+  ShopReservation: 'ShopReservation'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -131,12 +139,132 @@ export const VerificationScalarFieldEnum = {
 export type VerificationScalarFieldEnum = (typeof VerificationScalarFieldEnum)[keyof typeof VerificationScalarFieldEnum]
 
 
+export const FloodReportScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  latitude: 'latitude',
+  longitude: 'longitude',
+  address: 'address',
+  waterLevelCm: 'waterLevelCm',
+  photoUrl: 'photoUrl',
+  description: 'description',
+  status: 'status',
+  resolvedAt: 'resolvedAt',
+  updatedAt: 'updatedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type FloodReportScalarFieldEnum = (typeof FloodReportScalarFieldEnum)[keyof typeof FloodReportScalarFieldEnum]
+
+
+export const ReportVerificationScalarFieldEnum = {
+  reportId: 'reportId',
+  userId: 'userId',
+  verdict: 'verdict',
+  createdAt: 'createdAt'
+} as const
+
+export type ReportVerificationScalarFieldEnum = (typeof ReportVerificationScalarFieldEnum)[keyof typeof ReportVerificationScalarFieldEnum]
+
+
+export const ReportPhotoScalarFieldEnum = {
+  reportId: 'reportId',
+  data: 'data',
+  mime: 'mime',
+  hash: 'hash'
+} as const
+
+export type ReportPhotoScalarFieldEnum = (typeof ReportPhotoScalarFieldEnum)[keyof typeof ReportPhotoScalarFieldEnum]
+
+
+export const ReportCommentScalarFieldEnum = {
+  id: 'id',
+  reportId: 'reportId',
+  userId: 'userId',
+  content: 'content',
+  createdAt: 'createdAt'
+} as const
+
+export type ReportCommentScalarFieldEnum = (typeof ReportCommentScalarFieldEnum)[keyof typeof ReportCommentScalarFieldEnum]
+
+
+export const AuditLogScalarFieldEnum = {
+  id: 'id',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  targetType: 'targetType',
+  targetId: 'targetId',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
+  requestId: 'requestId',
+  status: 'status',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const PickupPointScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  address: 'address',
+  latitude: 'latitude',
+  longitude: 'longitude',
+  hours: 'hours',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
+} as const
+
+export type PickupPointScalarFieldEnum = (typeof PickupPointScalarFieldEnum)[keyof typeof PickupPointScalarFieldEnum]
+
+
+export const ShopProductScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  description: 'description',
+  priceVnd: 'priceVnd',
+  imageUrl: 'imageUrl',
+  imageSource: 'imageSource',
+  pickupPointId: 'pickupPointId',
+  stock: 'stock',
+  tag: 'tag',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
+} as const
+
+export type ShopProductScalarFieldEnum = (typeof ShopProductScalarFieldEnum)[keyof typeof ShopProductScalarFieldEnum]
+
+
+export const ShopReservationScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  userId: 'userId',
+  productId: 'productId',
+  pickupPointId: 'pickupPointId',
+  quantity: 'quantity',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ShopReservationScalarFieldEnum = (typeof ShopReservationScalarFieldEnum)[keyof typeof ShopReservationScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -153,4 +281,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 

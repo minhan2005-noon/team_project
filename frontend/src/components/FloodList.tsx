@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { FloodReport } from "@/lib/types";
+import type { StoredReport } from "@/lib/reports";
 import { ageOpacity, severityOf } from "@/lib/flood";
 import type { CSSProperties } from "react";
 import TimeAgo from "./TimeAgo";
 
 interface FloodListProps {
-  reports: FloodReport[];
+  reports: StoredReport[];
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
@@ -18,7 +18,7 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
-    <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
+    <div>
       {reports.length === 0 ? (
         <p className="p-4 text-sm text-muted">Chưa có điểm ngập nào khớp bộ lọc.</p>
       ) : null}
@@ -42,7 +42,7 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{r.address}</span>
               <span className="mt-0.5 block text-xs text-muted">
-                {sev.label} · {r.waterLevelCm} cm
+                {r.hidden ? "Đã ẩn trên bản đồ · " : ""}{sev.label} · {r.waterLevelCm} cm
                 <TimeAgo date={r.createdAt} prefix=" · " />
               </span>
               <span className="mt-1 block text-xs">

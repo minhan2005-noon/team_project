@@ -25,38 +25,19 @@ export interface RouteResult {
   isBest: boolean;
 }
 
-const OSRM_BASE = "https://router.project-osrm.org/route/v1";
-const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
-
-/* Go dia chi -> goi y (gioi han Viet Nam, tieng Viet). */
+/* Search is explicitly submitted. Provider throttling and caching are shared on the server. */
 export async function geocode(query: string): Promise<GeoPoint[]> {
-  const url =
-    NOMINATIM_BASE +
-    "/search?format=json&addressdetails=1&countrycodes=vn&limit=5&accept-language=vi&q=" +
-    encodeURIComponent(query);
-  const res = await fetch(url, { headers: { Accept: "application/json" } });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return (data as { lat: string; lon: string; display_name: string }[]).map((d) => ({
-    lat: Number(d.lat),
-    lng: Number(d.lon),
-    label: d.display_name,
-  }));
+  const res = await fetch("/api/map/search?" + new URLSearchParams({ q: query }), {
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) throw new Error("Chưa tra được địa chỉ. Bạn có thể chọn điểm trên bản đồ.");
+  const data: { lat: string; lon: string; display_name: string }[] = await res.json();
+  return data.map(d => ({ lat: Number(d.lat), lng: Number(d.lon), label: d.display_name }));
 }
 
-/* Toa do -> ten dia diem (de hien khi bam chon tren ban do). */
 export async function reverseGeocode(lat: number, lng: number): Promise<string> {
-  try {
-    const url =
-      NOMINATIM_BASE +
-      "/reverse?format=json&lat=" + lat + "&lon=" + lng + "&zoom=18&accept-language=vi";
-    const res = await fetch(url);
-    if (!res.ok) return lat.toFixed(5) + ", " + lng.toFixed(5);
-    const data = await res.json();
-    return data.display_name ?? lat.toFixed(5) + ", " + lng.toFixed(5);
-  } catch {
-    return lat.toFixed(5) + ", " + lng.toFixed(5);
-  }
+  const detail = await reverseGeocodeDetail(lat, lng);
+  return detail?.displayName || lat.toFixed(5) + ", " + lng.toFixed(5);
 }
 
 /* Thong tin khu vuc day du cua 1 toa do: duong, hem/khu pho, phuong, quan,
@@ -75,10 +56,8 @@ export interface AreaDetail {
 
 export async function reverseGeocodeDetail(lat: number, lng: number): Promise<AreaDetail | null> {
   try {
-    const url =
-      NOMINATIM_BASE +
-      "/reverse?format=json&lat=" + lat + "&lon=" + lng + "&zoom=18&accept-language=vi&addressdetails=1";
-    const res = await fetch(url);
+    const params = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+    const res = await fetch("/api/map/reverse?" + params, { signal: AbortSignal.timeout(12_000) });
     if (!res.ok) return null;
     const data = await res.json();
     const a = data.address ?? {};
@@ -103,12 +82,10 @@ export async function getRoutes(
   to: GeoPoint,
   profile: "driving" | "foot" = "driving",
 ): Promise<Omit<RouteResult, "crossed" | "isBest">[]> {
-  const coords = from.lng + "," + from.lat + ";" + to.lng + "," + to.lat;
-  const url =
-    OSRM_BASE +
-    "/" + profile + "/" + coords +
-    "?overview=full&geometries=geojson&alternatives=true&steps=false";
-  const res = await fetch(url);
+  const params = new URLSearchParams({
+    profile, fromLng: String(from.lng), fromLat: String(from.lat), toLng: String(to.lng), toLat: String(to.lat),
+  });
+  const res = await fetch("/api/map/route?" + params, { signal: AbortSignal.timeout(12_000) });
   if (!res.ok) throw new Error("Không lấy được đường đi, thử lại sau.");
   const data = await res.json();
   if (!data.routes || data.routes.length === 0) throw new Error("Không tìm thấy đường đi.");

@@ -29,7 +29,8 @@ export default function LoginPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    const cleanEmail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setError("Email chưa đúng định dạng.");
       return;
     }
@@ -38,10 +39,30 @@ export default function LoginPage() {
       return;
     }
     setLoading(true);
-    const res = await signIn.email({ email, password });
+    let res;
+    try {
+      res = await signIn.email({ email: cleanEmail, password });
+    } catch {
+      setLoading(false);
+      setError("Không kết nối được máy chủ đăng nhập. Hãy kiểm tra http://localhost:3100.");
+      return;
+    }
     setLoading(false);
     if (res.error) {
-      setError("Email hoặc mật khẩu chưa đúng. Kiểm tra lại rồi thử lại.");
+      if (res.error.status >= 500) {
+        const isDev3000 = typeof window !== "undefined" && window.location.hostname === "localhost" && window.location.port === "3000";
+        setError(
+          isDev3000
+            ? "Cổng 3000 đang thiếu cấu hình DB thật. Hãy chuyển sang http://localhost:3100 của Docker."
+            : "Máy chủ đăng nhập tạm thời chưa kết nối được cơ sở dữ liệu.",
+        );
+      } else if (res.error.status === 429 || res.error.code === "TOO_MANY_REQUESTS") {
+        setError("Bạn thử đăng nhập quá nhanh. Vui lòng đợi vài giây rồi thử lại.");
+      } else if (res.error.status === 403 || res.error.code === "INVALID_ORIGIN") {
+        setError("Nguồn truy cập chưa hợp lệ (kiểm tra BETTER_AUTH_URL).");
+      } else {
+        setError("Email hoặc mật khẩu chưa đúng. Kiểm tra lại rồi thử lại.");
+      }
       return;
     }
     // Đăng nhập xong: thẻ bay vào cổng vũ trụ (0.55s) rồi mới sang bản đồ;

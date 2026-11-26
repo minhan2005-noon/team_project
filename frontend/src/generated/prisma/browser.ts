@@ -37,3 +37,43 @@ export type Account = Prisma.AccountModel
  * 
  */
 export type Verification = Prisma.VerificationModel
+/**
+ * Model FloodReport
+ * 
+ */
+export type FloodReport = Prisma.FloodReportModel
+/**
+ * Model ReportVerification
+ * 
+ */
+export type ReportVerification = Prisma.ReportVerificationModel
+/**
+ * Model ReportPhoto
+ * 
+ */
+export type ReportPhoto = Prisma.ReportPhotoModel
+/**
+ * Model ReportComment
+ * 
+ */
+export type ReportComment = Prisma.ReportCommentModel
+/**
+ * Model AuditLog
+ * 
+ */
+export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model PickupPoint
+ * 
+ */
+export type PickupPoint = Prisma.PickupPointModel
+/**
+ * Model ShopProduct
+ * 
+ */
+export type ShopProduct = Prisma.ShopProductModel
+/**
+ * Model ShopReservation
+ * 
+ */
+export type ShopReservation = Prisma.ShopReservationModel

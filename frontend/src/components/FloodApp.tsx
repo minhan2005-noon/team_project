@@ -5,15 +5,30 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "./Header";
 import FloodList from "./FloodList";
+import InsightsPanel from "./InsightsPanel";
 import ReportForm from "./ReportForm";
 import RoutePanel, { type RouteMode } from "./RoutePanel";
+import ShopPanel from "./ShopPanel";
 import VerifyButtons from "./VerifyButtons";
 import TimeAgo from "./TimeAgo";
-import { MAP_CENTER, MOCK_REPORTS } from "@/lib/mockData";
+import ChatbotPanel from "./ChatbotPanel";
+import { MAP_CENTER } from "@/lib/mapConfig";
+import { PICKUP_POINTS, type PickupPoint } from "@/lib/shop";
 import { getRoutes, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
 import { fetchEateries, type Eatery } from "@/lib/eateries";
-import { applyLiveEvent, randomLiveEvent } from "@/lib/liveFeed";
-import type { FloodReport, Severity } from "@/lib/types";
+import { useReports } from "@/lib/useReports";
+import {
+  fetchComments,
+  postComment,
+  removeComment,
+  type ConfidenceLevel,
+  type FloodHotspot,
+  type ReportComment,
+  type ReportInput,
+  type StoredReport,
+  type Verdict,
+} from "@/lib/reports";
+import type { Severity } from "@/lib/types";
 import { severityOf } from "@/lib/flood";
 import { signOut, useSession } from "@/lib/auth-client";
 
@@ -34,10 +49,28 @@ const FILTERS: { key: "all" | Severity; label: string }[] = [
   { key: "nang", label: "Nặng" },
 ];
 
+const CONFIDENCE_BADGE: Record<ConfidenceLevel, { label: string; cls: string }> = {
+  HIGH: { label: "Tin cậy cao", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
+  MEDIUM: { label: "Trung bình", cls: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" },
+  LOW: { label: "Cần thêm xác minh", cls: "bg-slate-500/20 text-slate-300 border-slate-500/40" },
+  SUSPICIOUS: { label: "Cảnh báo bất thường", cls: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
+};
+
+const RISK_FLAG_LABEL: Record<string, string> = {
+  DUPLICATE_PHOTO: "Ảnh trùng SHA-256",
+  EXTREME_WATER_LEVEL: "Mức nước cao bất thường",
+  HIGH_DISPUTE_RATIO: "Nhiều phản đối",
+  RESOLVED: "Đã rút nước",
+};
+
 export default function FloodApp() {
   const router = useRouter();
   const { data: session } = useSession();
-  const [reports, setReports] = useState<FloodReport[]>(MOCK_REPORTS);
+  const [liveOn, setLiveOn] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "RESOLVED" | "DISPUTED">("ALL");
+  const { reports, lastSync, loadError, saving, refresh, change } = useReports(liveOn, statusFilter === "DISPUTED");
+  const visibleReports = useMemo(() => reports.filter((r) => !r.hidden && r.status !== "RESOLVED"), [reports]);
+  const [editing, setEditing] = useState<StoredReport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -45,14 +78,17 @@ export default function FloodApp() {
   const [focus, setFocus] = useState<[number, number] | null>(null);
   const [severityFilter, setSeverityFilter] = useState<"all" | Severity>("all");
   const [query, setQuery] = useState("");
-  const [votes, setVotes] = useState<Record<string, "confirm" | "dispute">>({});
   const [routeFrom, setRouteFrom] = useState<GeoPoint | null>(null);
   const [routeTo, setRouteTo] = useState<GeoPoint | null>(null);
   const [routePicking, setRoutePicking] = useState<"from" | "to" | null>(null);
-  const [routeModes, setRouteModes] = useState<Record<RouteMode, RouteResult[] | null>>({
+  const [routeOptions, setRouteOptions] = useState<Record<RouteMode, Omit<RouteResult, "crossed" | "isBest">[] | null>>({
     driving: null,
     foot: null,
   });
+  const routeModes = useMemo(() => ({
+    driving: routeOptions.driving && rankRoutes(routeOptions.driving, visibleReports),
+    foot: routeOptions.foot && rankRoutes(routeOptions.foot, visibleReports),
+  }), [routeOptions, visibleReports]);
   const [routeModeIdx, setRouteModeIdx] = useState<Record<RouteMode, number>>({
     driving: 0,
     foot: 0,
@@ -60,22 +96,63 @@ export default function FloodApp() {
   const [activeRouteMode, setActiveRouteMode] = useState<RouteMode>("driving");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
-  const [sidebarTab, setSidebarTab] = useState<"list" | "route">("list");
+  const [sidebarTab, setSidebarTab] = useState<"list" | "route" | "shop" | "ai">("list");
   const [showEateries, setShowEateries] = useState(false);
   const [eateries, setEateries] = useState<Eatery[]>([]);
   const [mapBounds, setMapBounds] = useState<[[number, number], [number, number]] | null>(null);
   const [reportAreas, setReportAreas] = useState<Record<string, AreaDetail>>({});
-  const fetchedAreasRef = useRef<Set<string>>(new Set());
   const [pickedAddress, setPickedAddress] = useState<string | null>(null);
-  /* Luong truc tiep (giong Google Maps): ban do tu cap nhat lien tuc. */
-  const [liveOn, setLiveOn] = useState(true);
-  const [lastLiveAt, setLastLiveAt] = useState<number | null>(null);
   const [liveToast, setLiveToast] = useState("");
-  const reportsRef = useRef(reports);
+  const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>(PICKUP_POINTS);
+  const [hotspots, setHotspots] = useState<FloodHotspot[]>([]);
+  const [showHotspots, setShowHotspots] = useState(true);
+  const [comments, setComments] = useState<ReportComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [commentBusy, setCommentBusy] = useState(false);
+  const pickRequest = useRef(0);
 
   /* Vừa đăng nhập xong: lớp phủ vũ trụ mờ dần để bản đồ mở ra từ thế giới auth. */
   const [showCosmic, setShowCosmic] = useState(false);
+  /* Chuyển trang sang giới thiệu: trang bản đồ thu nhỏ + mờ dần rồi mới
+     chuyển; quay lại từ giới thiệu thì bản đồ phóng to dần hiện ra. */
+  const [pageLeaving, setPageLeaving] = useState(false);
+  const [pageEntering, setPageEntering] = useState(false);
+  /* Ref chống StrictMode gọi effect 2 lần lúc mount: lần 1 đã đọc + xóa cờ
+     và đặt timeout, lần 2 chạy lại thì không còn cờ nên state kẹt true mãi. */
+  const enteringHandledRef = useRef(false);
   useEffect(() => {
+    if (enteringHandledRef.current) return;
+    enteringHandledRef.current = true;
+    let flag = false;
+    try {
+      flag = window.sessionStorage.getItem("pageEnter") === "zoom-in";
+      window.sessionStorage.removeItem("pageEnter");
+    } catch {
+      flag = false;
+    }
+    if (!flag) return;
+    setPageEntering(true);
+    window.setTimeout(() => setPageEntering(false), 600);
+  }, []);
+  function goToIntro() {
+    if (pageLeaving) return;
+    setPageLeaving(true);
+    try {
+      window.sessionStorage.setItem("pageEnter", "zoom-in");
+    } catch {
+      /* bỏ qua nếu không ghi được sessionStorage */
+    }
+    window.setTimeout(() => {
+      router.push("/gioi-thieu");
+    }, 500);
+  }
+  /* Chống StrictMode gọi effect 2 lần: lần 1 đã đọc + xóa cờ và đặt timeout,
+     lần 2 chạy lại thì không còn cờ nên state kẹt true mãi. */
+  const cosmicHandledRef = useRef(false);
+  useEffect(() => {
+    if (cosmicHandledRef.current) return;
+    cosmicHandledRef.current = true;
     let flag = false;
     try {
       flag = window.sessionStorage.getItem("justLoggedIn") === "1";
@@ -85,8 +162,7 @@ export default function FloodApp() {
     }
     if (!flag) return;
     setShowCosmic(true);
-    const t = window.setTimeout(() => setShowCosmic(false), 950);
-    return () => window.clearTimeout(t);
+    window.setTimeout(() => setShowCosmic(false), 950);
   }, []);
 
   /* Quán ăn: bật thì tải quán trong khung bản đồ đang hiện; kéo/zoom bản đồ
@@ -100,62 +176,6 @@ export default function FloodApp() {
     }, 600);
     return () => window.clearTimeout(t);
   }, [showEateries, mapBounds]);
-
-  /* Thông tin khu vực (đường, hẻm/khu phố, phường, quận, thành phố) cho từng
-     điểm ngập, lấy bằng reverse geocode để tooltip khi rê chuột hiện đầy
-     đủ về vùng đó. Gọi cách nhau 1,1s theo đúng giới hạn 1 req/giây của
-     Nominatim; điểm nào chưa tải xong thì tooltip dùng tạm địa chỉ báo cáo. */
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      const pending = reports.filter((r) => !fetchedAreasRef.current.has(r.id));
-      for (let i = 0; i < pending.length; i++) {
-        const r = pending[i];
-        fetchedAreasRef.current.add(r.id);
-        try {
-          const detail = await reverseGeocodeDetail(r.latitude, r.longitude);
-          if (cancelled) return;
-          if (detail) setReportAreas((prev) => ({ ...prev, [r.id]: detail }));
-        } catch {
-          /* Nominatim lỗi thì tooltip dùng địa chỉ báo cáo, không chặn app. */
-        }
-        if (i < pending.length - 1) await new Promise((res) => setTimeout(res, 1100));
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [reports]);
-
-  /* Luong truc tiep: cu 8-16 giay lai co 1 su kien moi (bao cao moi / muc
-     nuoc doi / them luot xac minh) — ban do tu cap nhat ma khong can tai
-     lai trang, giong Google Maps. reportsRef giu danh sach moi nhat de
-     ham tick doc duoc ma khong bi closure cu. */
-  useEffect(() => {
-    reportsRef.current = reports;
-  }, [reports]);
-
-  useEffect(() => {
-    if (!liveOn) return;
-    let stopped = false;
-    let timer = 0;
-    const tick = () => {
-      if (stopped) return;
-      const ev = randomLiveEvent(reportsRef.current);
-      setReports((prev) => applyLiveEvent(prev, ev));
-      setLastLiveAt(Date.now());
-      if (ev.type === "new") {
-        setLiveToast("Báo cáo mới: " + ev.report.address + " — " + ev.report.waterLevelCm + " cm");
-      }
-      timer = window.setTimeout(tick, 8000 + Math.random() * 8000);
-    };
-    timer = window.setTimeout(tick, 6000);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-    };
-  }, [liveOn]);
 
   /* Toast bao cao moi tu bien mat sau 5 giay. */
   useEffect(() => {
@@ -184,6 +204,26 @@ export default function FloodApp() {
     if (routeFrom) void findRoute(routeFrom, point);
   }
 
+  /* Bấm "Chỉ đường tới lấy" ở tab Mua nhanh: đặt điểm lấy đồ làm điểm đến,
+     chuyển sang tab Tìm đường; nếu đã có điểm đi thì tìm đường luôn. */
+  function handleRouteToPickup(point_: PickupPoint) {
+    const point: GeoPoint = { lat: point_.lat, lng: point_.lng, label: point_.name };
+    setRouteTo(point);
+    setSidebarTab("route");
+    if (routeFrom) void findRoute(routeFrom, point);
+  }
+
+  function handleChatFocus(id: string) {
+    handleSelect(id);
+  }
+
+  function handleChatRoute(from: GeoPoint, to: GeoPoint) {
+    setRouteFrom(from);
+    setRouteTo(to);
+    setSidebarTab("route");
+    void findRoute(from, to);
+  }
+
   const selected = reports.find((r) => r.id === selectedId) ?? null;
   const selectedSev = selected ? severityOf(selected.waterLevelCm) : null;
   const activeRouteList = routeModes[activeRouteMode];
@@ -192,6 +232,11 @@ export default function FloodApp() {
 
   const filtered = useMemo(() => {
     return reports
+      .filter((r) => {
+        if (statusFilter === "DISPUTED") return r.hidden;
+        if (r.hidden && !r.isOwner && r.myVerdict === null) return false;
+        return statusFilter === "ALL" ? true : (r.status ?? "ACTIVE") === statusFilter;
+      })
       .filter((r) =>
         severityFilter === "all" ? true : severityOf(r.waterLevelCm).key === severityFilter,
       )
@@ -201,40 +246,146 @@ export default function FloodApp() {
           : r.address.toLowerCase().includes(query.trim().toLowerCase()),
       )
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  }, [reports, severityFilter, query]);
+  }, [reports, statusFilter, severityFilter, query]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setComments([]);
+      return;
+    }
+    let active = true;
+    setCommentsLoading(true);
+    void fetchComments(selectedId)
+      .then((res) => {
+        if (active) setComments(res.comments);
+      })
+      .catch(() => {
+        if (active) setComments([]);
+      })
+      .finally(() => {
+        if (active) setCommentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedId]);
+
+  async function handleToggleResolve(report: StoredReport) {
+    const nextStatus = report.status === "RESOLVED" ? "ACTIVE" : "RESOLVED";
+    try {
+      await change(`/${report.id}/resolve`, "PATCH", { status: nextStatus });
+      setLiveToast(nextStatus === "RESOLVED" ? "Đã đánh dấu điểm ngập đã rút nước." : "Đã mở lại cảnh báo điểm ngập.");
+    } catch (error) {
+      setLiveToast(error instanceof Error ? error.message : "Chưa cập nhật được trạng thái.");
+    }
+  }
+
+  async function handlePostComment(reportId: string) {
+    const trimmed = commentText.trim();
+    if (!trimmed || commentBusy) return;
+    setCommentBusy(true);
+    try {
+      const { comment } = await postComment(reportId, trimmed);
+      setComments((prev) => [comment, ...prev]);
+      setCommentText("");
+      setLiveToast("Đã gửi cập nhật hiện trường.");
+    } catch (error) {
+      setLiveToast(error instanceof Error ? error.message : "Chưa gửi được bình luận.");
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
+  async function handleDeleteComment(reportId: string, commentId: string) {
+    if (commentBusy) return;
+    setCommentBusy(true);
+    try {
+      await removeComment(reportId, commentId);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      setLiveToast("Đã xóa bình luận.");
+    } catch (error) {
+      setLiveToast(error instanceof Error ? error.message : "Chưa xóa được bình luận.");
+    } finally {
+      setCommentBusy(false);
+    }
+  }
+
+  /* Số liệu live cho dải thống kê kiểu dashboard: tổng điểm, điểm nặng, mới nhất. */
+  const statTotal = visibleReports.length;
+  const statSevere = visibleReports.filter((r) => severityOf(r.waterLevelCm).key === "nang").length;
+  const statLatest = useMemo(() => {
+    if (visibleReports.length === 0) return null;
+    let latest = visibleReports[0];
+    for (const r of visibleReports) {
+      if (+new Date(r.createdAt) > +new Date(latest.createdAt)) latest = r;
+    }
+    return latest.createdAt;
+  }, [visibleReports]);
 
   function handleSelect(id: string) {
     const r = reports.find((x) => x.id === id);
     setSelectedId(id);
-    if (r) setFocus([r.latitude, r.longitude]);
+    if (!r) return;
+    setFocus([r.latitude, r.longitude]);
+    const key = r.latitude + "," + r.longitude;
+    if (!reportAreas[key]) {
+      void reverseGeocodeDetail(r.latitude, r.longitude).then(detail => {
+        if (detail) setReportAreas(previous => ({ ...previous, [key]: detail }));
+      });
+    }
   }
 
-  function handleVote(reportId: string, vote: "confirm" | "dispute") {
-    setVotes((prev) => ({ ...prev, [reportId]: vote }));
+  async function handleVote(report: StoredReport, verdict: Verdict | null) {
+    try {
+      const path = "/" + report.id + "/verification";
+      await change(path, verdict ? (report.myVerdict ? "PATCH" : "POST") : "DELETE", verdict ? { verdict } : undefined);
+      setLiveToast(verdict ? "Đã lưu xác minh." : "Đã rút xác minh.");
+    } catch (error) {
+      setLiveToast(error instanceof Error ? error.message : "Chưa lưu được xác minh.");
+      void refresh();
+    }
   }
 
-  function handleSubmit(data: {
-    address: string;
-    waterLevelCm: number;
-    photoUrl: string;
-    description: string;
-    latitude: number;
-    longitude: number;
-  }) {
-    const report: FloodReport = {
-      id: `local-${Date.now()}`,
-      ...data,
-      createdAt: new Date().toISOString(),
-      authorName: "Bạn",
-      confirmCount: 0,
-      disputeCount: 0,
-    };
-    setReports((prev) => [report, ...prev]);
+  function startReport() {
+    ++pickRequest.current;
+    setEditing(null);
+    setFormOpen(false);
+    setPicked(null);
+    setPickedAddress(null);
+    setRoutePicking(null);
+    setPicking(true);
+  }
+
+  function editReport(report: StoredReport) {
+    ++pickRequest.current;
+    setEditing(report);
+    setPicked({ lat: report.latitude, lng: report.longitude });
+    setPickedAddress(null);
+    setFormOpen(true);
+  }
+
+  async function deleteReport(report: StoredReport) {
+    if (!window.confirm("Xóa báo cáo tại " + report.address + " và các xác minh liên quan?")) return;
+    try {
+      await change("/" + report.id, "DELETE");
+      setSelectedId(null);
+      setLiveToast("Đã xóa báo cáo.");
+    } catch (error) {
+      setLiveToast(error instanceof Error ? error.message : "Chưa xóa được báo cáo.");
+    }
+  }
+
+  async function handleSubmit(data: ReportInput) {
+    const report = await change(editing ? "/" + editing.id : "", editing ? "PATCH" : "POST", data);
+    if (!report) return;
     setSelectedId(report.id);
     setFocus([report.latitude, report.longitude]);
     setPicked(null);
     setPickedAddress(null);
     setFormOpen(false);
+    setEditing(null);
+    setSidebarTab("list");
+    setLiveToast("Đã lưu báo cáo.");
   }
 
   /* Bam 1 diem tren ban do khi dang chon vi tri bao ngap: ghim dung diem do,
@@ -245,7 +396,10 @@ export default function FloodApp() {
     setPicking(false);
     setFormOpen(true);
     setPickedAddress(null);
-    void reverseGeocode(lat, lng).then((label) => setPickedAddress(label));
+    const request = ++pickRequest.current;
+    void reverseGeocode(lat, lng).then((label) => {
+      if (request === pickRequest.current) setPickedAddress(label);
+    });
   }
 
   /* Tìm đường: bấm chọn điểm đi/điểm đến trên bản đồ. */
@@ -284,9 +438,9 @@ export default function FloodApp() {
       getRoutes(from, to, "driving"),
       getRoutes(from, to, "foot"),
     ]);
-    const next: Record<RouteMode, RouteResult[] | null> = { driving: null, foot: null };
-    if (drivingRes.status === "fulfilled") next.driving = rankRoutes(drivingRes.value, reports);
-    if (footRes.status === "fulfilled") next.foot = rankRoutes(footRes.value, reports);
+    const next: typeof routeOptions = { driving: null, foot: null };
+    if (drivingRes.status === "fulfilled") next.driving = drivingRes.value;
+    if (footRes.status === "fulfilled") next.foot = footRes.value;
     if (!next.driving && !next.foot) {
       setRouteError(
         drivingRes.status === "rejected" && drivingRes.reason instanceof Error
@@ -294,7 +448,7 @@ export default function FloodApp() {
           : "Không tìm được đường đi.",
       );
     }
-    setRouteModes(next);
+    setRouteOptions(next);
     setRouteModeIdx({ driving: 0, foot: 0 });
     setRouteLoading(false);
   }
@@ -305,35 +459,39 @@ export default function FloodApp() {
   }
 
   function handleClearRoute() {
-    setRouteModes({ driving: null, foot: null });
+    setRouteOptions({ driving: null, foot: null });
     setRouteModeIdx({ driving: 0, foot: 0 });
     setRouteError("");
   }
 
   async function handleLogout() {
     await signOut();
+    router.replace("/login");
     router.refresh();
   }
 
   return (
-    <div className="neon-bg flex h-screen flex-col bg-bg font-sans text-ink">
+    <div
+      className={
+        "map-dark map-dark-bg flex h-dvh flex-col font-sans text-ink" +
+        (pageLeaving ? " page-leaving" : "") +
+        (pageEntering ? " page-entering" : "")
+      }
+    >
       <Header
         user={session?.user ? { name: session.user.name, email: session.user.email } : null}
-        onReport={() => {
-          setPicked(null);
-          setPickedAddress(null);
-          setPicking(true);
-        }}
+        onReport={startReport}
         onLogout={handleLogout}
+        onIntro={goToIntro}
       />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="order-2 flex min-h-0 w-full flex-col border-t border-line bg-white lg:order-1 lg:w-[380px] lg:shrink-0 lg:border-r lg:border-t-0">
+        <aside className="order-2 flex min-h-0 w-full flex-1 flex-col border-t border-line bg-white lg:order-1 lg:w-[380px] lg:flex-none lg:shrink-0 lg:border-r lg:border-t-0">
           <div className="flex shrink-0 border-b border-line">
             <button
               type="button"
               onClick={() => setSidebarTab("list")}
               className={
-                "flex-1 px-4 py-3 text-sm font-bold " +
+                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
                 (sidebarTab === "list"
                   ? "-mb-px border-b-2 border-brand text-brand"
                   : "text-muted hover:text-ink")
@@ -345,7 +503,7 @@ export default function FloodApp() {
               type="button"
               onClick={() => setSidebarTab("route")}
               className={
-                "flex-1 px-4 py-3 text-sm font-bold " +
+                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
                 (sidebarTab === "route"
                   ? "-mb-px border-b-2 border-brand text-brand"
                   : "text-muted hover:text-ink")
@@ -354,12 +512,52 @@ export default function FloodApp() {
               Tìm đường
               {hasRoute ? <span className="ml-1 inline-block h-2 w-2 rounded-full bg-brand" /> : null}
             </button>
+            <button
+              type="button"
+              onClick={() => setSidebarTab("shop")}
+              className={
+                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
+                (sidebarTab === "shop"
+                  ? "-mb-px border-b-2 border-brand text-brand"
+                  : "text-muted hover:text-ink")
+              }
+            >
+              Mua nhanh
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarTab("ai")}
+              className={
+                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
+                (sidebarTab === "ai"
+                  ? "-mb-px border-b-2 border-brand text-brand"
+                  : "text-muted hover:text-ink")
+              }
+            >
+              AI &amp; An ninh
+            </button>
           </div>
           {sidebarTab === "list" ? (
-            <>
+            <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
+              <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-line px-4 py-3">
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Điểm ngập</p>
+                  <p className="mt-0.5 text-xl font-extrabold text-cyan-300">{statTotal}</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Nặng</p>
+                  <p className="mt-0.5 text-xl font-extrabold text-red-400">{statSevere}</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Mới nhất</p>
+                  <p className="mt-0.5 truncate text-sm font-bold">
+                    {statLatest ? <TimeAgo date={statLatest} /> : "—"}
+                  </p>
+                </div>
+              </div>
               <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  {liveOn ? (
+                  {liveOn && !loadError && lastSync ? (
                     <>
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
@@ -368,13 +566,13 @@ export default function FloodApp() {
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-300" />
                   )}
                 </span>
-                <span className={"text-xs font-bold " + (liveOn ? "text-emerald-700" : "text-muted")}>
-                  {liveOn ? "Trực tiếp" : "Đã tạm dừng"}
+                <span className={"text-xs font-bold " + (liveOn && !loadError && lastSync ? "text-emerald-700" : "text-muted")}>
+                  {!liveOn ? "Đã tạm dừng" : loadError ? "Mất kết nối" : lastSync ? "Trực tiếp" : "Đang tải"}
                 </span>
                 <span className="text-xs text-muted">
-                  {lastLiveAt
-                    ? "Cập nhật lúc " + new Date(lastLiveAt).toLocaleTimeString("vi-VN")
-                    : "Đang theo dõi bản đồ…"}
+                  {lastSync
+                    ? "Cập nhật lúc " + new Date(lastSync).toLocaleTimeString("vi-VN")
+                    : ""}
                 </span>
                 <button
                   type="button"
@@ -384,6 +582,10 @@ export default function FloodApp() {
                   {liveOn ? "Tạm dừng" : "Bật lại"}
                 </button>
               </div>
+              {loadError && <div role="alert" className="border-b border-line px-4 py-2 text-xs text-amber-400">
+                {loadError} <button className="font-bold underline" onClick={() => void refresh()}>Thử lại</button>
+                {" · "}<a className="underline" href="/login">Đăng nhập</a>
+              </div>}
               <div className="border-b border-line p-4">
             <input
               value={query}
@@ -403,6 +605,27 @@ export default function FloodApp() {
                   }`}
                 >
                   {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {([
+                { key: "ALL", label: "Mọi trạng thái" },
+                { key: "ACTIVE", label: "Đang ngập" },
+                { key: "RESOLVED", label: "Đã rút" },
+                { key: "DISPUTED", label: "Tranh cãi (bị ẩn)" },
+              ] as const).map((st) => (
+                <button
+                  key={st.key}
+                  type="button"
+                  onClick={() => setStatusFilter(st.key)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                    statusFilter === st.key
+                      ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200"
+                      : "border-line bg-bg text-muted hover:text-ink"
+                  }`}
+                >
+                  {st.label}
                 </button>
               ))}
             </div>
@@ -449,21 +672,109 @@ export default function FloodApp() {
                 <p className="mt-2 text-sm">{selected.description}</p>
               ) : null}
               <div className="mt-3">
-                <VerifyButtons
-                  reportId={selected.id}
-                  confirmCount={selected.confirmCount}
-                  disputeCount={selected.disputeCount}
-                  vote={votes[selected.id] ?? null}
-                  onVote={handleVote}
-                />
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-semibold text-muted">
+                    Điểm AI {selected.trustScore.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} · {selected.hidden ? "Đã ẩn" : selected.status === "RESOLVED" ? "Đã rút nước" : "Đang hiển thị"}
+                  </span>
+                  {selected.confidenceLevel ? (
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${CONFIDENCE_BADGE[selected.confidenceLevel].cls}`}>
+                      {CONFIDENCE_BADGE[selected.confidenceLevel].label}
+                    </span>
+                  ) : null}
+                </div>
+                {selected.aiReason ? (
+                  <p className="mb-2 text-[11px] text-muted">{selected.aiReason}</p>
+                ) : null}
+                {selected.riskFlags && selected.riskFlags.length > 0 ? (
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {selected.riskFlags.map((flag) => (
+                      <span key={flag} className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                        {RISK_FLAG_LABEL[flag] || flag}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+                {selected.duplicatePhoto && <p className="mb-2 text-xs text-amber-400">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
+                <VerifyButtons report={selected} busy={saving} onVote={handleVote} />
+                {(selected.isOwner || selected.confirmCount >= 3) ? (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleToggleResolve(selected)}
+                    className="mt-2 rounded-full border border-emerald-500/50 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    {selected.status === "RESOLVED" ? "Mở lại cảnh báo ngập" : "Đánh dấu đã rút nước"}
+                  </button>
+                ) : null}
+                {selected.isOwner && <div className="mt-2 flex gap-4 text-xs font-bold">
+                  <button disabled={saving} className="text-brand underline" onClick={() => editReport(selected)}>Sửa báo cáo</button>
+                  <button disabled={saving} className="text-red-400 underline" onClick={() => void deleteReport(selected)}>Xóa báo cáo</button>
+                </div>}
+
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="text-xs font-bold text-ink">
+                    Cập nhật hiện trường ({comments.length})
+                  </p>
+                  <div className="mt-2 flex gap-1.5">
+                    <input
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void handlePostComment(selected.id);
+                        }
+                      }}
+                      maxLength={500}
+                      placeholder="VD: Nước đã rút bớt, xe máy đi được…"
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs outline-none focus:border-brand"
+                    />
+                    <button
+                      type="button"
+                      disabled={commentBusy || !commentText.trim()}
+                      onClick={() => void handlePostComment(selected.id)}
+                      className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-slate-950 disabled:opacity-50"
+                    >
+                      Gửi
+                    </button>
+                  </div>
+                  {commentsLoading ? (
+                    <p className="mt-2 text-[11px] text-muted">Đang tải bình luận…</p>
+                  ) : comments.length > 0 ? (
+                    <ul className="mt-2 max-h-36 space-y-1.5 overflow-y-auto">
+                      {comments.map((c) => (
+                        <li key={c.id} className="rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-cyan-300">{c.authorName}</span>
+                            <span className="text-[10px] text-muted">
+                              <TimeAgo date={c.createdAt} />
+                              {c.isOwner ? (
+                                <button
+                                  type="button"
+                                  disabled={commentBusy}
+                                  onClick={() => void handleDeleteComment(selected.id, c.id)}
+                                  className="ml-2 text-red-400 underline"
+                                >
+                                  Xóa
+                                </button>
+                              ) : null}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-ink">{c.content}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
               </div>
             </div>
           ) : null}
 
-              <FloodList reports={filtered} selectedId={selectedId} onSelect={handleSelect} />
-            </>
-          ) : (
+              {(lastSync || reports.length > 0) && <FloodList reports={filtered} selectedId={selectedId} onSelect={handleSelect} />}
+            </div>
+          ) : sidebarTab === "route" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              {(!lastSync || loadError) && <p className="mb-2 text-xs text-amber-400">Dữ liệu ngập chưa đồng bộ. Kiểm tra điều kiện thực tế trước khi đi.</p>}
               <RoutePanel
                 from={routeFrom}
                 to={routeTo}
@@ -483,18 +794,31 @@ export default function FloodApp() {
                 onClear={handleClearRoute}
               />
             </div>
+          ) : sidebarTab === "shop" ? (
+            <ShopPanel
+              onRouteToPickup={handleRouteToPickup}
+              onPickupPointsLoaded={setPickupPoints}
+              onToast={setLiveToast}
+            />
+          ) : (
+            <InsightsPanel
+              showHotspots={showHotspots}
+              onToggleHotspots={() => setShowHotspots((v) => !v)}
+              onHotspotsChange={setHotspots}
+              onFocusHotspot={(lat, lng) => setFocus([lat, lng])}
+            />
           )}
         </aside>
 
-        <main className="relative order-1 h-[55vh] min-w-0 flex-1 lg:order-2 lg:h-auto">
+        <main className="relative isolate order-1 h-[44dvh] min-w-0 shrink-0 overflow-hidden lg:order-2 lg:h-auto lg:flex-1">
           <FloodMap
-            reports={filtered}
+            reports={filtered.filter((r) => !r.hidden)}
             selectedId={selectedId}
             onSelect={handleSelect}
             focus={focus}
             picking={picking}
             onPick={handlePick}
-            votes={votes}
+            saving={saving}
             onVote={handleVote}
             routeGeometry={activeRoute ? activeRoute.geometry : null}
             routeCrossed={activeRoute ? activeRoute.crossed : []}
@@ -505,9 +829,23 @@ export default function FloodApp() {
             eateries={eateries}
             onBoundsChange={handleBoundsChange}
             onRouteToEatery={handleRouteToEatery}
+            pickupPoints={pickupPoints}
+            showPickupPoints={sidebarTab === "shop"}
+            onRouteToPickup={handleRouteToPickup}
             reportAreas={reportAreas}
             picked={picked}
+            hotspots={hotspots}
+            showHotspots={showHotspots}
           />
+          <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
+            <span className="map-word bottom-2 left-4 text-[64px] lg:text-[110px]">NGẬP</span>
+            <span className="map-ring right-24 top-20 h-20 w-20" />
+            <span className="map-ring bottom-24 right-12 h-12 w-12" style={{ animationDelay: "-3s" }} />
+            <span className="map-particle left-[15%] top-[20%] h-1.5 w-1.5" style={{ animationDuration: "9s" }} />
+            <span className="map-particle left-[30%] top-[65%] h-2 w-2" style={{ animationDuration: "12s", animationDelay: "-4s" }} />
+            <span className="map-particle right-[20%] top-[35%] h-1.5 w-1.5" style={{ animationDuration: "10s", animationDelay: "-2s" }} />
+            <span className="map-particle right-[35%] bottom-[15%] h-2 w-2" style={{ animationDuration: "13s", animationDelay: "-6s" }} />
+          </div>
           {picking ? (
             <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg">
               Bấm vào bản đồ để chọn vị trí ngập
@@ -519,11 +857,7 @@ export default function FloodApp() {
             </div>
           ) : null}
           <button
-            onClick={() => {
-              setPicked(null);
-              setPickedAddress(null);
-              setPicking(true);
-            }}
+            onClick={startReport}
             className="btn-neon absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
           >
             + Báo điểm ngập
@@ -533,14 +867,17 @@ export default function FloodApp() {
 
       {formOpen ? (
         <ReportForm
+          existing={editing}
+          busy={saving}
+          visible={!picking}
           picked={picked}
           initialAddress={pickedAddress}
           defaultCenter={MAP_CENTER}
           onPickRequest={() => {
-            setFormOpen(false);
             setPicking(true);
           }}
           onClose={() => {
+            setEditing(null);
             setFormOpen(false);
             setPicking(false);
             setPicked(null);
@@ -550,11 +887,17 @@ export default function FloodApp() {
         />
       ) : null}
       {liveToast ? (
-        <div className="fixed bottom-4 left-4 z-[60] max-w-sm animate-fade-up rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
+        <div role="status" className="fixed bottom-4 left-4 z-[60] max-w-sm animate-fade-up rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
           {liveToast}
         </div>
       ) : null}
       {showCosmic ? <div className="map-cosmic-entrance" /> : null}
+      <ChatbotPanel
+        reports={reports}
+        visibleReports={visibleReports}
+        onFocusReport={(id) => handleChatFocus(id)}
+        onLoadRoute={handleChatRoute}
+      />
     </div>
   );
 }
