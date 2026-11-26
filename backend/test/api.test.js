@@ -170,6 +170,68 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const catalogAfter = await request("GET", "/api/shop", "reader", undefined, 200);
   assert.equal(catalogAfter.products.find(p => p.id === firstProduct.id).stock, firstProduct.stock);
 
+  await t.test("Giữ hàng đồng thời, hết hạn và hoàn kho đúng một lần", async () => {
+    const reservePath = "/api/shop/reservations";
+    const productId = firstProduct.id;
+    const getStock = async () => (await pool.query("SELECT stock FROM shop_product WHERE id = $1", [productId])).rows[0].stock;
+    const getStatus = async id => (await pool.query("SELECT status FROM shop_reservation WHERE id = $1", [id])).rows[0].status;
+    const markExpired = id => pool.query(
+      'UPDATE shop_reservation SET "expiresAt" = now() - interval \'1 second\' WHERE id = $1', [id],
+    );
+
+    await pool.query("UPDATE shop_product SET stock = 1 WHERE id = $1", [productId]);
+    await pool.query('UPDATE pickup_point SET "isActive" = false WHERE id = $1', [firstProduct.pickupPointId]);
+    await request("POST", reservePath, "reader", { productId }, 404);
+    assert.equal(await getStock(), 1);
+    await pool.query('UPDATE pickup_point SET "isActive" = true WHERE id = $1', [firstProduct.pickupPointId]);
+
+    const buyers = ["reader", "voter1"];
+    const results = await Promise.all(buyers.map(async user => {
+      const res = await fetch(api + reservePath, {
+        method: "POST",
+        headers: { cookie: "id=" + user, "Content-Type": "application/json" },
+        body: JSON.stringify({ productId }),
+      });
+      return { user, status: res.status, body: await res.json() };
+    }));
+    assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
+    const winner = results.find(result => result.status === 201);
+    const winnerPath = reservePath + "/" + winner.body.reservation.id;
+    const otherBuyer = buyers.find(user => user !== winner.user);
+    assert.equal(await getStock(), 0);
+    await request("DELETE", winnerPath, otherBuyer, undefined, 403);
+    assert.equal(await getStock(), 0);
+
+    await markExpired(winner.body.reservation.id);
+    await request("DELETE", winnerPath, winner.user, undefined, 409);
+    assert.equal(await getStatus(winner.body.reservation.id), "EXPIRED");
+    assert.equal(await getStock(), 1);
+
+    const { reservation: racing } = await request("POST", reservePath, winner.user, { productId }, 201);
+    await markExpired(racing.id);
+    const [, catalog] = await Promise.all([
+      request("DELETE", reservePath + "/" + racing.id, winner.user, undefined, 409),
+      request("GET", "/api/shop", winner.user, undefined, 200),
+    ]);
+    assert.equal(catalog.reservations.find(row => row.id === racing.id).status, "EXPIRED");
+    assert.equal(await getStatus(racing.id), "EXPIRED");
+    assert.equal(await getStock(), 1);
+
+    const { reservation: stale } = await request("POST", reservePath, winner.user, { productId }, 201);
+    await markExpired(stale.id);
+    const { reservation: renewed } = await request("POST", reservePath, winner.user, { productId }, 201);
+    assert.equal(await getStatus(stale.id), "EXPIRED");
+    assert.equal(await getStatus(renewed.id), "ACTIVE");
+    assert.equal(await getStock(), 0);
+
+    await pool.query("UPDATE shop_product SET stock = 1 WHERE id = $1", [productId]);
+    const { reservation: other } = await request("POST", reservePath, otherBuyer, { productId }, 201);
+    await markExpired(other.id);
+    await request("POST", reservePath, winner.user, { productId }, 409);
+    assert.equal(await getStatus(other.id), "EXPIRED");
+    assert.equal(await getStock(), 1);
+  });
+
   // AI insights & personal audit log
   const insights = await request("GET", `${list}/insights`, "reader", undefined, 200);
   assert.equal(insights.totalActive, 3);

@@ -45,6 +45,12 @@ Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`.
 
 Trong `backend/`, chạy `npm test`. Đặt `TEST_DATABASE_URL` trỏ đến PostgreSQL kiểm thử để chạy bộ tích hợp. Bộ này tự tạo một schema riêng, áp dụng SQL, mô phỏng phản hồi Better Auth và AI, rồi kiểm tra CRUD, phân trang, bỏ phiếu đồng thời, ngưỡng ẩn, ảnh, rollback và cascade qua HTTP. Schema tạm được xoá cuối bài kiểm tra. Nếu thiếu URL kiểm thử, bài tích hợp hiển thị trạng thái bỏ qua.
 
+## Giữ hàng và hoàn tồn kho — Phát Nguyễn
+
+- Tạo phiếu giữ hàng trả HTTP 404 khi sản phẩm hoặc điểm lấy đồ đã ngừng hoạt động. Nếu hai người giữ món cuối cùng, một người nhận HTTP 201 và người còn lại nhận HTTP 409.
+- Hủy một phiếu còn hạn trả HTTP 204. Nếu phiếu đã quá 30 phút, yêu cầu hủy trả HTTP 409 và phiếu được ghi là `EXPIRED`. Khi hủy, đọc danh mục hoặc giữ hàng đồng thời, PostgreSQL chỉ hoàn kho một lần cho mỗi phiếu.
+- Bộ kiểm thử PostgreSQL chạy các tình huống trên qua HTTP, gồm giữ lại sản phẩm sau khi phiếu trước đó hết hạn. Giao diện Mua nhanh tiếp tục dùng các đường dẫn và định dạng phản hồi hiện có.
+
 ## Bảo mật sâu + nối tín hiệu AI mới (26/11/2026)
 
 - **Fail-closed ở cả hai đầu:** backend đã fail-closed từ trước (thiếu `INTERNAL_API_SECRET` thì mọi gọi nội bộ trả 503); nay AI cũng fail-closed — thiếu secret thì `POST /score` và `/insights` trả 401, chỉ `GET /health` còn mở và báo `authProtected: false`. Trong Compose secret là biến bắt buộc nên không ảnh hưởng chạy Docker; chạy `python3 server.py` tay mà không đặt secret thì chấm điểm sẽ bị từ chối.
