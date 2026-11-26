@@ -161,11 +161,14 @@ export function createApi({
             throw new HttpError(429, "Bạn giữ hàng quá nhanh. Vui lòng đợi một lát.");
           }
           const { productId } = await readBody(req, reservationSchema);
-          const reservation = await transaction(pool, db => createReservation(db, userId, productId, ctx));
+          const { reservation, conflict } = await transaction(pool, db => createReservation(db, userId, productId, ctx));
+          // An HTTP conflict can still commit expiry and restock.
+          if (conflict) throw new HttpError(409, conflict);
           return json(res, 201, { reservation });
         }
         if (reservationId && method === "DELETE") {
-          await transaction(pool, db => cancelReservation(db, userId, reservationId, ctx));
+          const cancelled = await transaction(pool, db => cancelReservation(db, userId, reservationId, ctx));
+          if (!cancelled) throw new HttpError(409, "Phiếu giữ hàng đã hết hạn hoặc đã hủy trước đó.");
           res.writeHead(204, SECURITY_HEADERS);
           return res.end();
         }
