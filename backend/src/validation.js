@@ -77,11 +77,11 @@ function parseOptionalCoord(query, key, limit) {
   return val;
 }
 
-export function pagination(query) {
-  const raw = query.get("limit") ?? "100";
+function readPage(query, defaultLimit, maxLimit, itemName) {
+  const raw = query.get("limit") ?? String(defaultLimit);
   const limit = Number(raw);
-  if (!/^\d{1,3}$/.test(raw) || limit < 1 || limit > 250) {
-    throw new HttpError(400, "Mỗi trang có từ 1 đến 250 báo cáo.");
+  if (!/^\d{1,3}$/.test(raw) || limit < 1 || limit > maxLimit) {
+    throw new HttpError(400, `Mỗi trang có từ 1 đến ${maxLimit} ${itemName}.`);
   }
   const cursor = query.get("cursor");
   let time = null;
@@ -98,7 +98,15 @@ export function pagination(query) {
       throw new HttpError(400, "Con trỏ phân trang không hợp lệ.");
     }
   }
+  return { limit, time, id };
+}
 
+export function commentPagination(query) {
+  return readPage(query, 50, 50, "bình luận");
+}
+
+export function pagination(query) {
+  const page = readPage(query, 100, 250, "báo cáo");
   const statusRaw = query.get("status") ?? "ALL";
   if (!["ALL", "ACTIVE", "RESOLVED"].includes(statusRaw)) {
     throw new HttpError(400, "Trạng thái lọc phải là ALL, ACTIVE hoặc RESOLVED.");
@@ -122,9 +130,7 @@ export function pagination(query) {
   }
 
   return {
-    limit,
-    time,
-    id,
+    ...page,
     status: statusRaw,
     severity: severityRaw,
     includeDisputed: query.get("includeDisputed") === "true",

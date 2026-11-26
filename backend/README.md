@@ -19,8 +19,9 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 | --- | --- |
 | `GET /api/reports/insights` | Gọi AI gom cụm điểm nóng ngập (bán kính 650m) và đánh giá mức rủi ro toàn mạng |
 | `PATCH /api/reports/:id/resolve` | Đổi trạng thái báo cáo (`ACTIVE` / `RESOLVED` đã rút nước) |
-| `GET /api/reports/:id/comments` | Lấy danh sách cập nhật hiện trường của báo cáo |
+| `GET /api/reports/:id/comments?limit=50&cursor=…` | Lấy `{comments, nextCursor}`, mới nhất trước |
 | `POST /api/reports/:id/comments` | Gửi bình luận cập nhật hiện trường (tối đa 500 ký tự) |
+| `PATCH /api/reports/:id/comments/:commentId` | Tác giả sửa bình luận của mình, trả `{comment}` |
 | `DELETE /api/reports/:id/comments/:commentId` | Tác giả xoá bình luận của chính mình |
 | `GET /api/shop` | Lấy danh sách điểm lấy đồ, sản phẩm, tồn kho thực và phiếu giữ hàng 30 phút của người dùng |
 | `POST /api/shop/reservations` | Giữ hàng 30 phút nguyên tử với khoá `FOR UPDATE` (trả mã `RSV-XXXXXX`) |
@@ -40,6 +41,12 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 Khi tạo báo cáo, gửi `latitude`, `longitude`, `address`, `waterLevelCm` và các trường tuỳ chọn `description`, `photoUrl` hoặc `photoData`. Mức nước là số nguyên từ 0 đến 500 cm. Tên địa điểm tối đa 300 ký tự và mô tả tối đa 2.000 ký tự. Máy chủ kiểm tra dữ liệu bằng Zod. Trường `photoData` nhận data URL base64 của tệp JPEG, PNG hoặc WebP tối đa 2 MiB. Nếu sửa báo cáo, gửi `photoData: null` để gỡ ảnh file hoặc gửi `photoUrl` để thay bằng liên kết.
 
 Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`. Báo cáo trả về có lượt xác nhận/phản đối, `myVerdict`, `isOwner`, `trustScore`, `hidden` và `duplicatePhoto`. Tác giả và người đã xác minh vẫn đọc được báo cáo bị ẩn để có thể điều chỉnh. Mỗi người có một phiếu cho mỗi báo cáo, tạo trùng trả HTTP 409. Backend đặt khoá theo báo cáo, chấm điểm trong giao dịch và hoàn tác khi dịch vụ chấm điểm gặp lỗi. Endpoint lỗi trả JSON `{"error":"…"}`.
+
+## Cập nhật hiện trường — Phát Nguyễn
+
+Mỗi trang bình luận trả từ 1 đến 50 mục, mặc định 50. Dùng `nextCursor` để tải tiếp bình luận cũ. Giá trị `null` báo đã hết danh sách. Thứ tự ổn định khi nhiều bình luận có cùng thời điểm tạo.
+
+Gửi `{"content":"…"}` khi tạo hoặc sửa. Backend kiểm tra tác giả khi sửa hoặc xoá và ghi `COMMENT_UPDATE` khi nội dung thay đổi. Giao diện chi tiết điểm ngập cho phép sửa bình luận của mình và tải thêm bình luận cũ. Kiểm thử PostgreSQL bao phủ quyền sở hữu, dữ liệu không hợp lệ, phân trang trùng thời điểm và nhật ký sửa.
 
 ## Kiểm thử
 

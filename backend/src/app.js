@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import {
   HttpError,
+  commentPagination,
   commentSchema,
   createSchema,
   pagination,
@@ -12,11 +13,11 @@ import {
 } from "./validation.js";
 import { currentUser } from "./services.js";
 import {
+  changeComment,
   changeReport,
   changeVote,
   createComment,
   createReport,
-  deleteComment,
   findReport,
   getReportInsights,
   listComments,
@@ -171,12 +172,14 @@ export function createApi({
         methodNotAllowed(res, reservationId ? "DELETE" : "POST");
       }
 
-      // Comment delete route: /api/reports/:id/comments/:commentId
+      // Individual comment route: /api/reports/:id/comments/:commentId
       const commentItemRoute = /^\/api\/reports\/([a-zA-Z0-9_-]{1,128})\/comments\/([a-zA-Z0-9_-]{1,128})\/?$/.exec(url.pathname);
       if (commentItemRoute) {
-        if (method !== "DELETE") methodNotAllowed(res, "DELETE");
+        if (method !== "PATCH" && method !== "DELETE") methodNotAllowed(res, "PATCH, DELETE");
         const [, reportId, commentId] = commentItemRoute;
-        await transaction(pool, db => deleteComment(db, userId, reportId, commentId, ctx));
+        const content = method === "PATCH" ? (await readBody(req, commentSchema)).content : undefined;
+        const comment = await transaction(pool, db => changeComment(db, userId, reportId, commentId, method, content, ctx));
+        if (method === "PATCH") return json(res, 200, { comment });
         res.writeHead(204, SECURITY_HEADERS);
         return res.end();
       }
@@ -207,8 +210,8 @@ export function createApi({
 
       if (child === "comments") {
         if (method === "GET") {
-          const comments = await listComments(pool, aiUrl, userId, id, internalSecret);
-          return json(res, 200, { comments });
+          const page = await listComments(pool, aiUrl, userId, id, commentPagination(url.searchParams), internalSecret);
+          return json(res, 200, page);
         }
         if (method === "POST") {
           const cRate = limiter.consume("commentCreate", userId);
