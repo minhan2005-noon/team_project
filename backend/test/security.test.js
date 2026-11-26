@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SlidingRateLimiter,
+  extractContext,
   isSafeExternalUrl,
   sanitizeText,
   verifyInternalSecret,
@@ -62,6 +63,26 @@ test("SlidingRateLimiter enforces per-policy limits and reports resetSeconds", (
   assert.ok(blocked.resetSeconds >= 1);
   // Different user is unaffected
   assert.equal(limiter.consume("reportCreate", "user-2").allowed, true);
+});
+
+test("extractContext only trusts X-Forwarded-For from loopback or private proxy addresses", () => {
+  const viaProxy = extractContext({
+    headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.5" },
+    socket: { remoteAddress: "172.18.0.3" },
+  });
+  assert.equal(viaProxy.ipAddress, "203.0.113.9");
+  const viaLoopback = extractContext({
+    headers: { "x-forwarded-for": "203.0.113.9" },
+    socket: { remoteAddress: "::ffff:127.0.0.1" },
+  });
+  assert.equal(viaLoopback.ipAddress, "203.0.113.9");
+  // Direct public client: a spoofed X-Forwarded-For must be ignored so the
+  // pre-auth rate limiter keys on the real peer address.
+  const spoofed = extractContext({
+    headers: { "x-forwarded-for": "1.2.3.4" },
+    socket: { remoteAddress: "203.0.113.77" },
+  });
+  assert.equal(spoofed.ipAddress, "203.0.113.77");
 });
 
 test("decodePhoto rejects PNG polyglot containing embedded <script> or <svg> anywhere in buffer", () => {

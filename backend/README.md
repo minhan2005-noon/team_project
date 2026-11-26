@@ -44,3 +44,11 @@ Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`.
 ## Kiểm thử
 
 Trong `backend/`, chạy `npm test`. Đặt `TEST_DATABASE_URL` trỏ đến PostgreSQL kiểm thử để chạy bộ tích hợp. Bộ này tự tạo một schema riêng, áp dụng SQL, mô phỏng phản hồi Better Auth và AI, rồi kiểm tra CRUD, phân trang, bỏ phiếu đồng thời, ngưỡng ẩn, ảnh, rollback và cascade qua HTTP. Schema tạm được xoá cuối bài kiểm tra. Nếu thiếu URL kiểm thử, bài tích hợp hiển thị trạng thái bỏ qua.
+
+## Bảo mật sâu + nối tín hiệu AI mới (26/11/2026)
+
+- **Fail-closed ở cả hai đầu:** backend đã fail-closed từ trước (thiếu `INTERNAL_API_SECRET` thì mọi gọi nội bộ trả 503); nay AI cũng fail-closed — thiếu secret thì `POST /score` và `/insights` trả 401, chỉ `GET /health` còn mở và báo `authProtected: false`. Trong Compose secret là biến bắt buộc nên không ảnh hưởng chạy Docker; chạy `python3 server.py` tay mà không đặt secret thì chấm điểm sẽ bị từ chối.
+- **Chống giả IP:** `extractContext` chỉ tin `X-Forwarded-For` khi peer trực tiếp là proxy của mình (loopback hoặc IP private trong mạng Docker). Client nối thẳng tới backend không giả được IP để né rate limit pre-auth.
+- **Kiểm tra session hết hạn:** `currentUser` kiểm tra thêm `session.expiresAt` từ Better Auth, không chỉ tin có user object.
+- **Audit trail thật:** `GET /api/audit` không còn ghi cứng `immutableAuditTrail: true` mà kiểm tra trigger `audit_log_immutable_trg` trong DB.
+- **Tín hiệu AI mới:** `selectReport` gửi thêm cho AI tọa độ, phiếu 6 giờ gần nhất (`confirmRecent`/`disputeRecent`) và lịch sử tác giả (`authorPriorConfirm`/`authorPriorDispute`, tính trên các báo cáo khác của cùng tác giả). `withScores` chuyển tiếp các trường này và trả thêm `nearbyCount`, `authorReputation` cho frontend. Khi AI chết, `localScoreReports` trong `services.js` tính dự phòng bằng đúng luật scoring v2 (bản sao tay, tham chiếu là test trong `AI/test_scoring.py`).

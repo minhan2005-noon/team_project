@@ -30,8 +30,11 @@ class ScoringHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def is_authorized(self):
+        # Fail closed: without a configured secret, scoring endpoints refuse
+        # every request instead of serving unauthenticated. /health stays public
+        # so orchestration can still see the service is up (and that auth is off).
         if not INTERNAL_SECRET:
-            return True
+            return False
         provided = self.headers.get("X-Internal-Auth", "")
         return hmac.compare_digest(provided.encode("utf-8"), INTERNAL_SECRET.encode("utf-8"))
 
@@ -78,6 +81,8 @@ class ScoringHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8000"))
+    if not INTERNAL_SECRET:
+        print("[AI] WARNING: INTERNAL_API_SECRET is empty; /score and /insights will reject every request (fail-closed).", flush=True)
     with ThreadingHTTPServer((host, port), ScoringHandler) as server:
         print(f"Scoring service listening on {host}:{server.server_port}", flush=True)
         server.serve_forever()

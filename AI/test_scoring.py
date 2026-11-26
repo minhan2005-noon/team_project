@@ -18,6 +18,9 @@ class ScoringTests(unittest.TestCase):
         report = {**REPORT, **changes}
         return score_reports({"reports": [report]}, now=NOW)["results"][0]
 
+    def score_many(self, reports):
+        return score_reports({"reports": reports}, now=NOW)["results"]
+
     def test_freshness_uses_elapsed_time(self):
         self.assertEqual(self.score()["trustScore"], 2.5)
         self.assertEqual(self.score(createdAt="2026-11-25T12:00:00Z")["trustScore"], 2)
@@ -99,8 +102,96 @@ class ScoringTests(unittest.TestCase):
             {"disputeCount": -1},
             {"confirmCount": 1.5},
             {"id": " "},
+            {"latitude": 100},
+            {"authorPriorConfirm": -1},
+            {"confirmRecent": 3},
         ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.score(**changes)
         with self.assertRaises(ValueError):
             score_reports({"reports": [REPORT] * 1001}, now=NOW)
+
+    # ---- Scoring v2: corroboration, consistency, reputation, recency ----
+
+    def _cluster(self, main_changes, neighbour_count=2):
+        base = {
+            "latitude": 10.7475,
+            "longitude": 106.6413,
+            "waterLevelCm": 30,
+            "confirmCount": 1,
+            "disputeCount": 0,
+            "createdAt": "2026-11-26T12:00:00Z",
+        }
+        main = {"id": "main", **base, **main_changes}
+        neighbours = []
+        for i in range(neighbour_count):
+            neighbours.append(
+                {
+                    "id": f"nb-{i}",
+                    **base,
+                    "latitude": 10.7475 + 0.0004 * (i + 1),
+                    "longitude": 106.6413 + 0.0004 * (i + 1),
+                    "createdAt": "2026-11-26T11:40:00Z",
+                }
+            )
+        return self.score_many([main, *neighbours])
+
+    def test_corroboration_boosts_trust_and_relaxes_hide_threshold(self):
+        alone = self.score(confirmCount=2, disputeCount=0)
+        self.assertEqual(alone["nearbyCount"], 0)
+        self.assertEqual(alone["trustScore"], 2.5)
+
+        clustered = self._cluster({"confirmCount": 2, "disputeCount": 0})
+        main = clustered[0]
+        self.assertEqual(main["nearbyCount"], 2)
+        self.assertIn("CORROBORATED", main["riskFlags"])
+        # balance 2 + freshness 1.0 (just created) + 0.5 corroboration + 0.5 burst
+        self.assertEqual(main["trustScore"], 4.0)
+
+        # Balance -3 hides a lone report, but not one backed by 2 neighbours.
+        self.assertTrue(self.score(confirmCount=1, disputeCount=4)["hidden"])
+        backed = self._cluster({"confirmCount": 1, "disputeCount": 4})[0]
+        self.assertFalse(backed["hidden"])
+        # Balance -5 still hides even a corroborated report.
+        self.assertTrue(self._cluster({"confirmCount": 0, "disputeCount": 5})[0]["hidden"])
+
+    def test_inconsistent_water_level_flagged_and_penalised(self):
+        clustered = self._cluster(
+            {"waterLevelCm": 90, "confirmCount": 1, "disputeCount": 0}, neighbour_count=3
+        )
+        main = clustered[0]
+        self.assertIn("INCONSISTENT_WATER_LEVEL", main["riskFlags"])
+        # trust = balance 1 + freshness 1.0 + 1.0 corroboration - 0.5 inconsistency
+        self.assertEqual(main["trustScore"], 2.5)
+        # Neighbours at 30 cm stay consistent (median of their neighbours is 30).
+        self.assertNotIn("INCONSISTENT_WATER_LEVEL", clustered[1]["riskFlags"])
+
+    def test_author_reputation_adjusts_trust(self):
+        trusted = self.score(authorPriorConfirm=6, authorPriorDispute=0)
+        self.assertEqual(trusted["authorReputation"], "TRUSTED")
+        self.assertEqual(trusted["trustScore"], 3.0)
+
+        unreliable = self.score(authorPriorConfirm=1, authorPriorDispute=5)
+        self.assertEqual(unreliable["authorReputation"], "UNRELIABLE")
+        self.assertEqual(unreliable["trustScore"], 2.0)
+        self.assertIn("UNRELIABLE_AUTHOR", unreliable["riskFlags"])
+
+        new_author = self.score(authorPriorConfirm=1, authorPriorDispute=1)
+        self.assertEqual(new_author["authorReputation"], "NEW")
+        self.assertEqual(new_author["trustScore"], 2.5)
+
+    def test_recent_votes_weigh_more_than_old_votes(self):
+        # 4 old disputes weigh only half: weighted balance -2 -> visible.
+        old_disputes = self.score(confirmCount=0, disputeCount=4, confirmRecent=0, disputeRecent=0)
+        self.assertFalse(old_disputes["hidden"])
+        self.assertEqual(old_disputes["trustScore"], -1.5)
+        # Same 4 disputes, all recent: weighted balance -4 -> hidden.
+        fresh_disputes = self.score(confirmCount=0, disputeCount=4, confirmRecent=0, disputeRecent=4)
+        self.assertTrue(fresh_disputes["hidden"])
+        # New confirms can rescue an old-disputed report.
+        rescued = self.score(confirmCount=2, disputeCount=4, confirmRecent=2, disputeRecent=0)
+        self.assertFalse(rescued["hidden"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -80,15 +80,32 @@ export function sanitizeText(value) {
   return value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "").trim();
 }
 
+export function isTrustedProxyAddress(ip) {
+  if (!ip) return false;
+  let clean = String(ip).toLowerCase();
+  if (clean.startsWith("[")) clean = clean.slice(1);
+  if (clean.endsWith("]")) clean = clean.slice(0, -1);
+  if (clean === "::1" || clean === "::" || clean === "127.0.0.1") return true;
+  if (clean.startsWith("::ffff:")) return isTrustedProxyAddress(clean.slice(7));
+  const version = isIP(clean);
+  if (version === 4) return isPrivateIpv4(clean);
+  if (version === 6) return isPrivateIpv6(clean);
+  return false;
+}
+
 export function extractContext(req) {
   const rawReqId = req.headers["x-request-id"];
   const requestId = typeof rawReqId === "string" && /^[a-zA-Z0-9_-]{8,64}$/.test(rawReqId)
     ? rawReqId
     : randomUUID();
+  // X-Forwarded-For is only trusted when the direct peer is our own proxy
+  // (loopback or a private container address). A client connecting directly
+  // must not be able to spoof its IP to dodge the pre-auth rate limiter.
+  const remoteAddress = req.socket?.remoteAddress ?? "";
   const forwarded = req.headers["x-forwarded-for"];
-  const ipRaw = typeof forwarded === "string"
+  const ipRaw = typeof forwarded === "string" && isTrustedProxyAddress(remoteAddress)
     ? forwarded.split(",")[0].trim()
-    : req.socket?.remoteAddress ?? "";
+    : remoteAddress;
   const ipAddress = sanitizeText(ipRaw).slice(0, 64);
   const uaRaw = req.headers["user-agent"] ?? "";
   const userAgent = sanitizeText(String(uaRaw)).slice(0, 240);

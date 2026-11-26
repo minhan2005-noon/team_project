@@ -17,6 +17,8 @@ export interface StoredReport extends FloodReport {
   confidenceLevel?: ConfidenceLevel;
   riskFlags?: string[];
   aiReason?: string;
+  nearbyCount?: number;
+  authorReputation?: "NEW" | "TRUSTED" | "MIXED" | "UNRELIABLE";
 }
 
 export interface ReportComment {
