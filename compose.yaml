@@ -1,0 +1,137 @@
+name: flood-map
+services:
+  db:
+    image: postgres:16-alpine
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: flood
+      POSTGRES_USER: flood
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chay sh docker/init-env.sh}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "flood", "-d", "flood"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: postgres:16-alpine
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Chay sh docker/init-env.sh}
+    volumes:
+      - ./frontend/prisma/migrations/auth.sql:/sql/auth.sql:ro
+      - ./database/do.sql:/sql/reports.sql:ro
+      - ./database/photos.sql:/sql/photos.sql:ro
+      - ./database/security_audit.sql:/sql/security_audit.sql:ro
+      - ./database/shop.sql:/sql/shop.sql:ro
+    command:
+      [
+        "psql", "-v", "ON_ERROR_STOP=1", "-h", "db", "-U", "flood", "-d", "flood",
+        "-f", "/sql/auth.sql",
+        "-f", "/sql/reports.sql",
+        "-f", "/sql/photos.sql",
+        "-f", "/sql/security_audit.sql",
+        "-f", "/sql/shop.sql"
+      ]
+    restart: "no"
+
+  ai:
+    build: ./AI
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 64
+    environment:
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?Chay sh docker/init-env.sh}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  backend:
+    build: ./backend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 128
+    environment:
+      PORT: "4000"
+      AUTH_BASE_URL: http://frontend:3000
+      AI_SERVICE_URL: http://ai:8000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?Chay sh docker/init-env.sh}
+      DATABASE_URL: postgresql://flood:${POSTGRES_PASSWORD:?Chay sh docker/init-env.sh}@db:5432/flood
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      ai:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+  frontend:
+    build: ./frontend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    ports:
+      - "127.0.0.1:${APP_PORT:-3100}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      BACKEND_URL: http://backend:4000
+      DATABASE_URL: postgresql://flood:${POSTGRES_PASSWORD:?Chay sh docker/init-env.sh}@db:5432/flood
+      BETTER_AUTH_URL: http://localhost:${APP_PORT:-3100}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Chay sh docker/init-env.sh}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?Chay sh docker/init-env.sh}
+      SMTP_HOST: ${SMTP_HOST-mailpit}
+      SMTP_PORT: "${SMTP_PORT:-1025}"
+      SMTP_FROM: "${SMTP_FROM:-Ban do diem ngap <noreply@flood.test>}"
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASS: ${EMAIL_PASS:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  pgdata:

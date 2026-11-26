@@ -1,27 +1,214 @@
-# Frontend — Người phụ trách: Tuấn
+# Frontend — Bản đồ điểm ngập do người dân báo
 
-## Mục tiêu
+**Người phụ trách: Ân.** Stack: Next.js 16 + React 19 + Tailwind v4 + Leaflet (react-leaflet) + OpenStreetMap (miễn phí, không cần API key) + Better Auth 1.7 + Prisma 7 (PostgreSQL Neon).
 
-Giao diện web của bản đồ điểm ngập: bản đồ, form báo cáo, xác minh, đăng nhập.
+## Chạy ứng dụng
 
-## Việc phải làm cho M2
+Từ thư mục gốc, chạy `sh docker/init-env.sh` rồi `docker compose up --build -d`. Địa chỉ mặc định là `http://localhost:3100`. Đăng ký tại `/register`, đăng nhập tại `/login` và xem email đặt lại mật khẩu trong Mailpit theo hướng dẫn Docker.
 
-1. Bản đồ Leaflet + OpenStreetMap (miễn phí, không cần key) hiển thị các điểm ngập; điểm cũ mờ dần theo thời gian (mới < 1h đậm nhất, > 24h mờ hẳn).
-2. Form báo cáo điểm ngập: bấm chọn vị trí trên bản đồ, nhập mức nước ước lượng (cm), ảnh (dán URL trước), mô tả, tên đường.
-3. Danh sách điểm ngập + lọc (theo quận/đường, theo mức nước, theo thời gian).
-4. Nút xác minh đúng/sai trên từng báo cáo (gọi API của backend).
-5. Trang login/register (giao diện, logic đăng nhập nằm ở backend).
+Khi phát triển frontend riêng, dùng Node 24. Trong `frontend/`, sao chép `.env.example` thành `.env` nếu chưa có cấu hình, điền biến môi trường, rồi chạy `npm ci`, `npx prisma generate` và `npm run dev`. Backend, PostgreSQL và dịch vụ AI phải đang chạy. `BETTER_AUTH_URL` là origin hiển thị trong trình duyệt. `BACKEND_URL` là địa chỉ máy chủ Next dùng gọi API nội bộ.
 
-## 5 PR gợi ý
+## Cấu trúc thư mục
 
-1. Scaffold Next.js trong `frontend/` + cài Leaflet.
-2. Bản đồ + hiển thị điểm ngập.
-3. Form báo cáo điểm ngập.
-4. Danh sách + lọc + nút xác minh.
-5. Login/register UI + sửa lỗi giao diện.
+```
+frontend/
+├── package.json, tsconfig.json, next.config.ts, postcss.config.mjs, prisma.config.ts
+├── prisma/
+│   ├── schema.prisma          # Bảng auth (User, Session, Account, Verification) — gồm cả FloodReport, ReportVerification và ReportPhoto
+│   └── migrations/auth.sql    # SQL tạo 4 bảng auth, chạy trong Neon Console
+├── public/                    # Ảnh, icon, font (Next.js phục vụ từ /) — hiện đang trống
+├── src/
+│   ├── proxy.ts          # Chưa đăng nhập thì mở app bị chuyển về /login (chỉ kiểm tra cookie session, không gọi DB)
+│   ├── app/                   # Trang: page.tsx (bản đồ), gioi-thieu/page.tsx (trang giới thiệu), layout.tsx, globals.css, (auth)/login/, (auth)/register/, (auth)/forgot-password/, api/auth/
+│   ├── components/            # Từng phần giao diện (mỗi file = 1 phần, xem bên dưới)
+│   │   ├── FloodApp.tsx, FloodMap.tsx, FloodList.tsx, ReportForm.tsx,
+│   │   ├── RoutePanel.tsx, ShopPanel.tsx, VerifyButtons.tsx, Header.tsx, CompassControl.tsx, AuthBackdrop.tsx,
+│   │   ├── PaperCrane.tsx, LanternCage.tsx, AuthTransitionContext.tsx, TimeAgo.tsx, ChatbotPanel.tsx
+│   └── lib/                   # Dữ liệu + hàm dùng chung
+│       ├── types.ts, mockData.ts, flood.ts, routing.ts, eateries.ts, liveFeed.ts, shop.ts, chatbot.ts
+│       ├── sound.ts           # Âm thanh tổng hợp bằng Web Audio (không cần file)
+│       ├── auth.ts            # Cấu hình Better Auth + plugin emailOTP
+│       ├── auth-client.ts     # Client auth (signIn, signUp, signOut, useSession, emailOtp)
+│       ├── email.ts           # Gửi mail OTP qua SMTP/Mailpit hoặc Gmail
+│       └── prisma.ts          # Prisma Client (Neon Postgres)
+```
 
-## Sau khi xong code thì bổ sung vào file này
+Lưu ý: 9 thư mục tên tiếng Việt trong `frontend/` (bố_cục, thành_phần, trang…) đã xóa ngày 24/11/2026 vì trùng với cấu trúc chuẩn của Next.js; chỗ để ảnh/icon/font bây giờ là `public/`.
 
-- Làm gì, chức năng gì, vì sao làm như vậy.
-- Kiểm thử giao diện xem có bể không, nếu có thì mô tả ra.
-- Khi sai hay thiếu thì ghi ra: thiếu cái gì, cần bổ sung như nào.
+## Hệ màu và font — bản đồ tối cao cấp (25/11/2026) + auth vũ trụ riêng
+
+- Font: **Be Vietnam Pro** (Google Fonts, hỗ trợ tiếng Việt tốt), fallback system sans.
+- **Trang bản đồ (tối, kiểu Location Intelligence, 25/11/2026):** nền navy sâu `#050B1E` → `#0A1730` → `#0B1A33` + quầng sáng cyan/tím (class `.map-dark-bg` trong `globals.css`); toàn trang dùng class `.map-dark` ghi đè token theme chỉ trong phạm vi bản đồ (không đụng trang auth): nền panel `#0B1A33`, chữ sáng `#E2E8F0`, chữ phụ `#94A3B8`, viền mờ `rgba(148,163,184,0.22)`, brand cyan sáng `#22D3EE`. Thẻ/panel trong trang bản đồ: `bg-white` thành kính tối `rgba(13,27,52,0.92)` + backdrop blur (ghi đè trong `.map-dark`); các màu phụ (emerald/red/amber/cyan) đổi sang phiên bản tối. Trang auth giữ theme vũ trụ hạc giấy riêng (xem mục 6), không dùng `.map-dark`.
+- Nút hành động chính (Báo điểm ngập, Gửi báo cáo): gradient neon cyan → tím (`#06B6D4` → `#8B5CF6`), phát sáng dịu theo nhịp (class `.btn-neon` trong `globals.css`) — thay cho nút cam `#EA580C` cũ.
+- **Mức ngập (dùng ở mọi nơi: marker, badge, nút lọc) — tông tối trong suốt (25/11/2026):** Nhẹ < 15 cm = cyan sáng `#22D3EE` trên nền `rgba(34,211,238,0.16)`; Vừa 15–30 cm = vàng `#FBBF24` trên nền `rgba(245,158,11,0.16)`; Nặng > 30 cm = đỏ `#F87171` trên nền `rgba(239,68,68,0.16)`. Mức càng sâu màu càng nóng, nhìn là biết đường nào nguy hiểm.
+- **Độ mờ theo thời gian (điểm cũ tự mờ dần):** dưới 1 giờ = đậm 100%; 1–6 giờ = 80%; 6–24 giờ = 55%; trên 24 giờ = 35%. Áp dụng cho marker trên bản đồ và hàng trong danh sách (danh sách giữ tối thiểu 55% để còn đọc được).
+- **Animation (tất cả trong `src/app/globals.css`):** la bàn xoay 3D (`spin-3d`, 6 giây/vòng, di chuột vào quay nhanh hơn); vòng pulse lan ra quanh marker ngập (`ping-soft`, điểm Nặng nhanh nhất 1,6 giây, Nhẹ chậm nhất 2,8 giây); nút CTA phát sáng theo nhịp (`glow-pulse`); hàng danh sách trượt lên nhẹ, trễ dần theo thứ tự; thẻ chi tiết hiện dần (`fade-in-soft` + `slide-up-soft`); tiêu đề header là chữ gradient cyan → tím → hồng chạy nhẹ (`gradient-shift`); khung bản đồ có viền phát sáng cyan dịu (`.neon-map`); trang auth: thẻ bay vào từ dưới + rồng canvas bay lượn + uốn éo liên tục rồi từ trên trời bay xuống đậu lại (`AuthDragon.tsx`); bấm chuyển trang thì rồng bay vút lên trời kéo thẻ đi theo rồi trang mới bay lên từ dưới; thêm lưới trôi + tia quét + cực quang + hạt bay + 3 khối 3D + 2 vành quỹ đạo + pixel + dãy núi + mây trôi kiểu Tu Tiên (`AuthBackdrop.tsx`).
+
+## Bố trí tổng thể
+
+- Header cao 56px: logo giọt nước + tên app + nút neon "Báo điểm ngập" + link Đăng nhập (kính tối, xem mục 7).
+- Desktop: sidebar trái 380px (kính tối) có 4 mục — 3 tab "Điểm ngập" (tìm kiếm + lọc + thẻ chi tiết + danh sách), "Tìm đường" (khung tìm đường tránh ngập) và "Mua nhanh" (đồ đi mưa + điểm lấy đồ, xem mục Mua nhanh), cộng nút "Giới thiệu" bấm vào thì sang trang giới thiệu `/gioi-thieu` (xem mục Trang giới thiệu); bấm tab nào thì sidebar hiện phần đó, bản đồ luôn trống để xem. Mobile: bản đồ ở trên (44% chiều cao màn hình), sidebar cuộn ở dưới.
+- Nút neon tròn "+ Báo điểm ngập" nổi ở góc dưới phải bản đồ. Form báo cáo là modal giữa màn hình (kính tối).
+
+## 1. Bản đồ — `src/components/FloodMap.tsx` + `src/components/CompassControl.tsx`
+
+- **Chức năng:** Leaflet + tile tối Esri World Dark Gray (miễn phí, không cần key — `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, thay cho tile CartoDB Dark Matter cũ ngày 25/11/2026 vì CARTO giờ bắt API key nên tile chỉ hiện chữ "API KEY REQUIRED" — đã kiểm chứng bằng curl: tile Carto trả về ảnh placeholder 2,5KB, tile Esri trả về JPEG thật 256x256. Lưu ý thứ tự Esri là `{z}/{y}/{x}`, khác OSM/Carto là `{z}/{x}/{y}`), bao quát cả Việt Nam: tâm giữa nước (15.0, 108.0), zoom 6, khung bao `VIETNAM_BOUNDS` [[8.5, 102.0], [23.5, 110.0]] (Móng Cái → Cà Mau) nên vừa khung trên mọi màn hình. Mỗi điểm ngập là một vòng tròn: bán kính to dần theo mức nước, màu theo mức ngập, độ mờ theo thời gian (xem hệ màu). Bấm marker mở popup chi tiết + nút xác minh. Bấm vào mục trong danh sách, bản đồ bay tới điểm đó (flyTo, zoom 16). Khi đang chọn vị trí báo ngập, bấm vào bản đồ sẽ chốt tọa độ. Khi đang chọn điểm đi/điểm đến cho tìm đường, bấm vào bản đồ sẽ chốt điểm đó. Đường đi tìm được vẽ bằng Polyline cyan sáng `#22D3EE` (có lớp tối `#164E63` bên dưới); điểm ngập mà đường đi qua được khoanh tròn đỏ đứt nét (bán kính = vùng đệm theo mức ngập).
+- **La bàn xoay 3D (`CompassControl.tsx`):** nút tròn kính tối ở góc trên phải bản đồ (nền `bg-slate-900/80`, viền cyan, bóng cyan), mũi tên 2 mặt (mặt trước cyan, mặt sau tím) xoay 3D liên tục quanh trục Y, cả nút nhấp nhô nhẹ; di chuột vào quay nhanh hơn. Bấm vào thì bản đồ bay về toàn cảnh Việt Nam (`flyToBounds(VIETNAM_BOUNDS)`). Nút đã chặn Leaflet coi bấm/kéo trên nút là kéo bản đồ (`L.DomEvent.disableClickPropagation`).
+- **Vòng pulse quanh marker:** mỗi điểm ngập có thêm một vòng tròn lan ra rồi mờ dần (divIcon của Leaflet, `interactive: false` để bấm xuyên qua được tới marker bên dưới); màu vòng = màu mức ngập, điểm Nặng pulse nhanh nhất.
+- **Màu sắc (tối, 25/11/2026):** nền bản đồ tile tối Esri World Dark Gray (đổi từ CartoDB Dark Matter ngày 25/11/2026 vì CARTO bắt API key); vòng tròn viền đậm, tô cùng màu mức ngập (tông tối trong suốt, xem hệ màu); điểm đang chọn có viền đậm dày hơn; khung bản đồ có viền phát sáng cyan (`.neon-map`, ghi đè trong `.map-dark` cho mạnh hơn); popup/tooltip Leaflet tối (nền `rgba(13,27,52,0.96)`, viền cyan, chữ sáng — ghi đè trong `.map-dark`); thanh công cụ Leaflet (zoom, attribution) tối theo.
+- **Lớp trang trí kiểu Location Intelligence (25/11/2026):** trên bản đồ có lớp phủ `pointer-events-none` (không chặn bấm): chữ nền khổng lồ mờ "NGẬP" góc dưới trái (`.map-word`, opacity 0.05), 2 vòng phát sáng trôi (`.map-ring`, keyframes `map-ring-float` 7s) và 4 hạt sáng trôi (`.map-particle`, keyframes `map-particle-drift` 9–13s) — lấy chất từ video mẫu Location Intelligence nhưng làm theo kiểu của riêng app.
+- **Bố trí:** lấp đầy khung phải, `z-index: 0` để modal luôn nổi lên trên. Popup bo góc 12px.
+- **Sửa bản đồ trống sau hiệu ứng phóng to (25/11/2026):** khi vào trang từ giới thiệu, trang bản đồ phóng to dần (scale 0.92 → 1) trong 0.6s; Leaflet khởi tạo lúc bản đồ còn đang bị scale nên tile có thể lệch hoặc trống. `MapSizeFixer` trong `FloodMap.tsx` gọi `map.invalidateSize()` sau 700ms để ép Leaflet tính lại kích thước sau khi hiệu ứng xong.
+- **Đặc tả:** client component, load bằng `next/dynamic` với `ssr: false` (Leaflet cần `window`). Props: `reports`, `selectedId`, `onSelect`, `focus`, `picking`, `onPick`, `saving`, `onVote`, `routeGeometry`, `routeCrossed`, `routeFrom`, `routeTo`, `routePicking`, `onRoutePick`. Dùng `CircleMarker` (không dùng icon mặc định của Leaflet để khỏi lỗi đường dẫn ảnh). Danh sách lấy từ API có xác thực.
+
+## 2. Danh sách + lọc — `src/components/FloodList.tsx` (+ bộ lọc + dải thống kê trong `FloodApp.tsx`)
+
+- **Chức năng:** liệt kê các điểm ngập mới nhất lên đầu. Mỗi hàng: chấm màu mức ngập, tên đường, mức + thời gian ("20 phút trước"), số lượt xác nhận đúng/sai, ảnh thu nhỏ. Tìm kiếm theo tên đường; lọc theo mức (Tất cả / Nhẹ / Vừa / Nặng). Bấm hàng nào thì bản đồ bay tới điểm đó và thẻ chi tiết hiện lên.
+- **Dải thống kê live kiểu dashboard (25/11/2026):** đầu tab Điểm ngập có 3 thẻ kính hiện số liệu cập nhật theo dữ liệu live — Tổng điểm ngập (cyan), số điểm Nặng (đỏ), và báo cáo mới nhất (dùng `TimeAgo`, cập nhật khi có báo cáo mới). Tính từ `reports` trong `FloodApp` (`statTotal`, `statSevere`, `statLatest`).
+- **Màu sắc (tối, 25/11/2026):** hàng kính tối (ghi đè `.bg-white` trong `.map-dark`), hàng đang chọn nền cyan trong suốt `rgba(34,211,238,0.14)`; chấm màu theo mức ngập, có hào quang cùng màu (`box-shadow`); số "đúng" màu xanh lá sáng, số "sai" màu xám sáng.
+- **Animation:** hàng trượt lên nhẹ khi hiện, trễ dần 45ms theo thứ tự (tối đa 8 hàng đầu); di chuột vào hàng thì viền trái chuyển cyan + hào quang nhẹ (`.row-neon`).
+- **Bố trí:** nằm trong sidebar, cuộn dọc riêng (thanh cuộn mảnh 6px), phần tìm kiếm + lọc cố định ở đầu sidebar.
+- **Đặc tả:** props `reports` (đã lọc + sắp xếp ở `FloodApp`), `selectedId`, `onSelect`. Sắp xếp mặc định: mới nhất trước. Bộ lọc và tìm kiếm cũng lọc luôn các marker trên bản đồ (map và list đồng bộ).
+
+## 3. Thẻ chi tiết điểm đã chọn — trong `src/components/FloodApp.tsx`
+
+- **Chức năng:** khi chọn một điểm (từ bản đồ hoặc danh sách), thẻ này hiện ngay trên đầu danh sách: ảnh lớn, tên đường, badge mức ngập (màu theo mức), thời gian + người báo, mô tả, và nút xác minh đúng/sai.
+- **Màu sắc:** badge nền tối trong suốt theo mức ngập (cyan / vàng / đỏ, xem hệ màu), chữ sáng cùng tông.
+- **Animation:** thẻ hiện dần + trượt lên nhẹ khi chọn điểm mới (`.animate-fade-up`).
+- **Bố trí:** nằm giữa phần lọc và danh sách, ảnh cao 144px bo góc 12px.
+- **Đặc tả:** state `selectedId` giữ ở `FloodApp`; chọn từ list hay map đều cập nhật cùng một state nên hai chỗ luôn đồng bộ.
+
+## 4. Form báo điểm ngập — `src/components/ReportForm.tsx`
+
+- **Chức năng:** modal nhập: tên đường/địa điểm (bắt buộc), vị trí trên bản đồ, mức nước ước lượng, link ảnh, mô tả thêm. Vị trí: bấm "Chọn trên bản đồ" thì modal đóng lại, bấm vào bản đồ để chốt tọa độ rồi form mở lại với tọa độ đã điền; chọn vị trí trước khi gửi. Mức nước: thanh trượt 0–80 cm + 3 nút nhanh (Mắt cá chân ~10 cm, Đầu gối ~25 cm, Thắt lưng ~45 cm). Dán link ảnh sẽ hiện ảnh xem trước. Gửi xong, điểm mới hiện ngay lên bản đồ và danh sách.
+- **Màu sắc (tối, 25/11/2026):** modal kính tối bo góc 16px (ghi đè `.bg-white` trong `.map-dark`), nền mờ đen 50%; ô nhập nền navy `#0B1A33`, chữ sáng; nút gửi gradient neon cyan → tím full chiều rộng (`.btn-neon`); nút mức nhanh đang chọn có viền cyan + nền cyan trong suốt; lỗi hiển thị đỏ `#EF4444`.
+- **Bố trí:** giữa màn hình (mobile: sát đáy), cao tối đa 90% màn hình, cuộn trong modal nếu dài.
+- **Đặc tả:** props `picked`, `defaultCenter`, `onPickRequest`, `onClose`, `onSubmit`. Form tạo và sửa báo cáo bằng API. Tệp JPEG, PNG và WebP tối đa 2 MiB được gửi kèm dữ liệu. Có thể dùng đường dẫn ảnh hoặc bỏ ảnh đã lưu.
+
+## 5. Xác minh đúng/sai — `src/components/VerifyButtons.tsx`
+
+- **Chức năng:** 2 nút cho mỗi báo cáo: "✓ Đúng, chỗ này ngập (số lượt)" và "✕ Sai, không ngập (số lượt)". Mỗi người có một phiếu cho mỗi báo cáo của người khác và có thể đổi hoặc rút phiếu. Xuất hiện cả trong popup bản đồ và thẻ chi tiết — hai chỗ đồng bộ vì lượt bấm lưu ở state chung của `FloodApp`.
+- **Màu sắc (tối, 25/11/2026):** nút Đúng viền xanh lá + nền xanh lá trong suốt; nút Sai viền mờ + nền kính tối (ghi đè `.bg-white` trong `.map-dark`).
+- **Bố trí:** hàng ngang, bo tròn, chữ nhỏ (12px), đặt dưới mô tả của báo cáo.
+- **Đặc tả:** props `reportId`, `confirmCount`, `disputeCount`, `vote`, `onVote`. Backend lưu một phiếu cho mỗi người trên từng báo cáo và trả về số lượt xác minh cùng điểm từ dịch vụ AI.
+
+## Mua nhanh — đồ đi mưa + điểm lấy đồ trực tiếp (`src/components/ShopPanel.tsx` + `src/lib/shop.ts`, 25/11/2026)
+
+- **Chức năng:** tab "Mua nhanh" trong sidebar — đồ đi mưa cho người đang đi đường gặp mưa: áo mưa bộ, ô gấp, ủng đi mưa cao cổ, túi khô chống nước 10L, áo mưa cánh dơi xe máy, túi chống nước điện thoại. **Ảnh sản phẩm là ảnh thật** lấy từ trang bán hàng (Tiki/Shopee), đã kiểm chứng tải được ngày 25/11/2026; giá là giá tham khảo lúc ghi.
+- **Lấy nhanh, tránh đợi:** mỗi sản phẩm hiện sẵn số lượng còn tại điểm lấy ("Còn 12 cái"); bấm **"Giữ hàng 30 phút"** thì giữ 1 cái cho bạn trong 30 phút (state local, số lượng hiện giảm 1) — tới điểm lấy đọc tên là lấy ngay, không cần xếp hàng; bấm **"Chỉ đường tới lấy"** thì đặt điểm lấy làm điểm đến, chuyển sang tab Tìm đường và tìm đường tránh ngập tới đó (dùng lại luồng tìm đường 2 chế độ, `handleRouteToPickup` trong `FloodApp.tsx`).
+- **Điểm lấy đồ trên bản đồ:** 3 điểm — chợ Bình Tây (Quận 6, TP.HCM), ngã tư Sở (Hà Nội), cầu Rồng (Đà Nẵng), đều mở cửa 6:00–22:00. Marker tròn xanh lá chữ M, **chỉ hiện khi đang mở tab Mua nhanh** (tránh rối bản đồ, `showPickupPoints = sidebarTab === "shop"`); bấm marker mở popup (tên, địa chỉ, giờ mở cửa, danh sách đồ có sẵn, nút "Chỉ đường tới lấy").
+- **Đặc tả:** `shop.ts` giữ `SHOP_PRODUCTS` (tên, mô tả, giá VND, ảnh thật + nguồn ảnh, điểm lấy, số lượng) và `PICKUP_POINTS` (tên, địa chỉ, tọa độ, giờ mở cửa); `ShopPanel.tsx` render danh sách + giữ hàng (state `reserved` local); `FloodMap.tsx` vẽ marker điểm lấy (`pickupPoints`/`showPickupPoints`/`onRouteToPickup`); `FloodApp.tsx` thêm tab `"shop"` vào `sidebarTab`. Dữ liệu điểm lấy + giá là mẫu demo để test luồng; khi có cửa hàng thật thì thay bằng giá và kho thật của cửa hàng đó.
+
+## 6. Đăng nhập / Đăng ký — `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx` (ĐÃ NỐI AUTH THẬT)
+
+- **Chức năng:** login (email + mật khẩu), register (thêm tên hiển thị). Gọi thẳng Better Auth (`signIn.email` / `signUp.email`); mật khẩu được hash + salt phía server trước khi lưu, session lưu bằng cookie HttpOnly. Đăng nhập/đăng ký xong tự về trang bản đồ. Sai email/mật khẩu hoặc email đã tồn tại thì hiện lỗi tiếng Việt. Trang login có link "Quên mật khẩu?".
+- **Chặn chưa đăng nhập (`src/proxy.ts`, 25/11/2026):** mở app mà chưa có cookie session thì tự chuyển về `/login`, không vào được bản đồ. Middleware chỉ kiểm tra cookie có tồn tại hay không (không gọi DB) nên chạy được cả khi `DATABASE_URL` còn là placeholder; `/login`, `/register`, `/forgot-password` và `/api/auth/*` vẫn mở được. Bảo vệ thật nằm ở Server Actions (`requireUser`) — middleware chỉ là cổng chặn ở trang.
+- **Màu sắc (vũ trụ hạc giấy, 25/11/2026):** nền tối xanh navy `#0B1026` → `#1E1B4B` (`.auth-bg-cosmic`, thay cho nền sáng `#EEF4FB` cũ) + 36 sao nhấp nháy + chân trời hành tinh phát sáng xanh ở đáy trang + vòng hào quang xoay chậm sau thẻ (rộng 780px để thẻ đăng ký nằm gọn trong viền) + 5 tinh cầu bay quanh viền tròn + sao băng từ góc trên phải bắn xuống (5 vệt mỗi 5s) + 5 hạc giấy origami trắng bay dọc đường chấm nối (mỗi con một tốc độ + nhịp vỗ + nhịp nhấp nhô riêng) + parallax nhiều lớp theo chuột (mobile tự trôi nhẹ) + chu kỳ các lớp lệch nhau (tia quét 9.7s, hào quang 61.3s, lõi đèn 4.3s) + điểm nhấn riêng từng trang (đăng ký: viền + tia quét tím, quên mật khẩu: viền + tia quét vàng) bay theo đường chấm nối (cánh vỗ liên tục, `PaperCrane.tsx`) + lồng đèn phát sáng góc dưới trái (`LanternCage.tsx`, mái ngói 2 tầng + lõi sáng vàng rồi búng ra xanh, chu kỳ 4s) + 3 đám mây trôi + 4 đám mây vùng dưới + 9 hoa đăng đỏ-vàng bay lên từ dưới + lưới neon trôi + tia sáng quét + 2 cực quang cyan/tím + 3 quầng sáng + 18 hạt sáng bay lên + 3 khối 3D lộn nhào + 2 vành quỹ đạo có chấm sáng chạy quanh + 16 pixel nhấp nháy + 8 pixel rơi (`AuthBackdrop.tsx`, khung backdrop đặt `perspective: 900px` cho hiệu ứng 3D); thẻ kính trắng mờ viền gradient neon cyan → tím → hồng (`.auth-card`, nổi bật trên nền tối); logo giọt nước gradient phát sáng; tiêu đề gradient chạy (`.title-gradient`); ô nhập focus viền cyan + hào quang (`.auth-input`); nút chính gradient neon (`.btn-neon`), lỗi đỏ, link cyan.
+- **Chuyển trang kiểu lồng đèn (`AuthTransitionContext.tsx` + keyframes `card-collect`/`card-release` + lớp phủ tối `.auth-darken`):** bấm link chuyển trang (Đăng nhập ↔ Đăng ký ↔ Quên mật khẩu) thì lồng đèn thu thẻ lại — thẻ bay về góc dưới trái, nhỏ dần rồi tắt, lồng đèn phát sáng mạnh hơn, mọi thứ tối đi (0.7s); đúng lúc tối nhất thì chuyển trang thật (hàm `go()` trong mỗi page, dùng `router.push` sau `setTimeout` 700ms); sang trang mới lồng đèn nhả thẻ ra — thẻ từ góc lồng đèn bay về giữa, to dần lên, mọi thứ sáng trở lại (0.7s). Tổng 1.4s. **Vật lý:** lúc thu thẻ bắt đầu chậm (tăng tốc từ trạng thái nghỉ), tăng tốc dần, lực cản giữ ở tốc độ tối đa rồi làm chậm lại khi chui đúng vào lõi lồng đèn (quỹ đạo tính từ vị trí thực: biến `--cdx/--cdy` từ kích thước + vị trí lồng đèn, không còn -43vw/35vh cố định, thu nhỏ còn 0.05, keyframes `card-collect` nhiều mốc, 0.7s, có motion blur + giãn theo hướng bay ở đoạn nhanh); lúc nhả thẻ là khoảnh khắc ultimate 3 giai đoạn (cờ `blast` trong `AuthTransitionContext.tsx`: launch 0ms → impact + hitstop 400ms → hết hitstop 520ms → hết blast 1600ms; `busy = leaving || blast !== null` chặn bấm liên tiếp): **(1) tích năng lượng** lúc thu thẻ — ánh sáng bị hút về lõi đèn (`.auth-charge-glow` sáng dần), các vật thể hơi nghiêng về lõi (`charge-pull`, kéo về 28% lực đẩy ngược), vòng hào quang siết lại + sáng hơn (`halo-tighten`, scale 0.9); **(2) phóng** — lõi đèn bùng sáng, lồng đèn giật lùi (`lantern-recoil`), camera giật ngược một nhịp (`camera-kick` trên `.auth-shell`), thẻ lao đi để lại vệt năng lượng (`.auth-flight-trail`), hạc chao mạnh (`crane-bank`, nghiêng 22°) + quỹ đạo bị ép méo (`orbit-squeeze`) rồi bật lại; **(3) va chạm** — thẻ tới trung tâm thì hit stop cực ngắn (thẻ nén lại scale 0.9×0.94, giữ ở 62–68% keyframe `card-release` 0.7s; toàn cảnh khựng 120ms bằng `animation-play-state: paused`), ánh sáng co về tâm thẻ (`.auth-impact-converge`), rồi chính thẻ nổ xung kích thứ hai lớn hơn: 3 vòng dư chấn (`.auth-impact-ring-1/2/3`, scale →9, lệch 0/0.12/0.24s, mép sắc), chớp sáng tràn rìa màn hình (`.auth-impact-flash`), lớp khúc xạ (`.auth-impact-refract`, backdrop-filter blur + scale 1.03), camera rung mạnh rồi giảm nhanh (`camera-shake` 0.7s), thẻ bật vượt tâm rồi dội lại khóa vào vị trí, viền thẻ cháy sáng rồi hạ dần (transition box-shadow: chớp vào 0.08s, hạ về 1.2s). **Lực đẩy tính theo khoảng cách thật:** hàm `pushVars(x, y, weight)` trong `AuthBackdrop.tsx` (tâm nổ phase 2 = lõi đèn, phase 3 = giữa thẻ; càng gần càng mạnh, càng xa phản ứng càng chậm — độ trễ = khoảng cách × 0.0022s; weight riêng: hạt 1.6, hoa đăng 1.3, mây 1.2, hạc 1.0, khối 0.9, tinh cầu 0.8, quỹ đạo 0.7; lồng đèn/hành tinh/đường chấm nối hardcode biến trong CSS). Lực đẩy chạy bằng **Web Animations API** (`useEffect` theo `leaving`/`blast`, animate trực tiếp `translate`/`rotate`/`scale`) — KHÔNG dùng CSS `animation` cho lực đẩy, vì CSS animation sẽ thay thế hiệu ứng nền (bay, rơi, xoay) làm vật thể biến mất rồi đột ngột xuất hiện (lỗi gặp 25/11, đã sửa). Hồi phục bằng lò xo có dư chấn (keyframes lò xo trong JS, vượt tâm rồi dội lại). Hit stop 80ms. Blur lớp khúc xạ 2px để bớt giật. **prefers-reduced-motion:** tắt hết rung/biến dạng/đẩy, chỉ giữ chớp sáng ngắn 0.5s. **Mở trang lần đầu:** nền sáng dần (`.auth-backdrop`, 1s) + tia sáng quét chéo (`.auth-entrance-sweep`) + lồng đèn phản ứng khi tia quét đi qua (`.auth-lantern-flare`, chớp sáng 1.1s ở 0.7s) + thẻ xuất hiện bằng 3D có quán tính (`.is-first-load .auth-card`, keyframes `card-first-in`, nghiêng + rơi + dội lại, 0.9s). **Thẻ kiểu game cao cấp:** nền kính gradient theo hướng sáng (sáng trên-trái, tối dưới-phải) + viền kim loại (highlight trong trên/trái, tối dưới/phải) + bóng đổ sâu. **Lỗi validation:** dòng lỗi trượt vào + rung nhẹ (`error-in`), ô nhập viền đỏ khi form có lỗi. **OTP:** bước đã xong phát sáng (`.auth-step-done`), bước hiện tại thở (`.auth-step-current`, pulse 1.6s). **Focus/nút:** focus ô nhập thì viền sáng chạy quanh ô (`input-focus-run`) + nhãn sáng lên tức thì (`label:has(+ .auth-input:focus)`); bấm nút thì nút nén lại (`:active` scale 0.96) + sáng lan ra, đang xử lý thì có spinner + shimmer (`.btn-neon:disabled`). **Background không reset khi chuyển trang:** backdrop chỉ mount 1 lần trong layout dùng chung `src/app/(auth)/layout.tsx` (route group nên URL vẫn là `/login`, `/register`, `/forgot-password`), cờ `leaving` dùng chung qua `AuthTransitionContext.tsx` (layout tự hạ cờ trước khi vẽ trang mới bằng `useLayoutEffect` theo pathname) — sao, hạc, hoa đăng, mây… tiếp tục chuyển động từ đúng chỗ đang chạy.
+- **Ánh sáng phản ứng theo xung kích (25/11/2026):** sóng ánh sáng đi trước sóng đẩy (nhanh gần gấp đôi, độ trễ = độ trễ đẩy × 0.55) — hạc, mây, hoa đăng, hạt, lồng đèn sáng lên (brightness 1.9, lồng đèn 2.2) rồi tối lại theo khoảng cách, chạy bằng Web Animations API (`flashAll` trong `AuthBackdrop.tsx`, đọc filter gốc từng vật để giữ blur của mây). Viền thẻ sáng dần khi sóng từ lồng đèn tới gần (`.auth-shell.is-launching .auth-card`, transition box-shadow 0.4s) rồi cú nổ tiếp nối bằng burn.
+- **Thẻ lắp ráp sau cú nổ (25/11/2026):** khi thẻ khóa vào tâm (`is-impact`), logo, tiêu đề, ô nhập hiện lần lượt (keyframes `assemble-in`: logo 0s, tiêu đề 0.05s, phụ đề 0.1s, các field trong form 0.12–0.33s, link 0.36s, tổng ~0.5s) như giao diện vừa kích hoạt; chỉ chạy sau chuyển trang, lần mở đầu không chạy.
+- **Âm thanh tùy chọn (25/11/2026):** tổng hợp bằng Web Audio (`src/lib/sound.ts`, không cần file) — bản BOM TẤN (user chọn kiểu "bom tấn ầm ầm" sau 2 lần chê bản cũ): hút năng lượng lúc thu thẻ là rumble trầm dâng (sawtooth 48→72Hz qua lowpass + braam sine 58→82Hz + noise spool, 0.7s, như động cơ gầm lên), phóng lúc launch là whoosh sâu + đấm sub-bass (noise lowpass 2500→180Hz + sine 75→38Hz + crack, 0.45s), va chạm lúc impact là BOOM điện ảnh (sub-bass sine 75→38Hz gain 0.7 vang 0.8s + braam sawtooth 55Hz qua lowpass 280Hz + nổ trầm + crack mở đầu); master gain 0.6; AudioContext mở trong pointerdown đầu tiên; nút loa góc trên phải layout auth (trạng thái lưu localStorage `auth-sound-muted`).
+- **Chuyển cảnh sau đăng nhập (25/11/2026):** đăng nhập/đăng ký xong thì thẻ bay vào cổng (keyframes `card-exit`, to dần + mờ đi, 0.55s) + màn tối dần (dùng lại `.auth-darken`), cờ `exiting` trong `AuthTransitionContext.tsx`, rồi mới `router.push("/")`; bản đồ mở ra từ vũ trụ (lớp phủ `.map-cosmic-entrance` gradient navy mờ dần 0.9s, chỉ khi sessionStorage có cờ `justLoggedIn`, `FloodApp.tsx` đọc + xóa cờ lúc mount).
+- **Bố trí:** thẻ hẹp (max 384px) căn giữa, logo + tiêu đề căn giữa ở đầu thẻ, các field xếp dọc, nút full chiều rộng.
+- **Đặc tả:** client component, dùng `signIn` / `signUp` từ `src/lib/auth-client.ts`; mọi request đi qua API route `src/app/api/auth/[...all]/route.ts`.
+- **Ghi chú:** phần auth này do Muse làm theo lệnh của Ân (vốn là phần của Phát) — Phát đọc lại code ở `src/lib/auth.ts` + `src/lib/auth-client.ts` để giải thích được lúc vấn đáp, và ghi phần của mình trong AI_LOG.md của nhóm (đồ án nhóm là Mức AI 4).
+
+## 7. Header — `src/components/Header.tsx`
+
+- **Chức năng:** logo giọt nước (SVG, không dùng ảnh), tên "Bản đồ ngập" + dòng phụ "Việt Nam - do người dân báo", nút neon "Báo điểm ngập" (mở form). Khi đã đăng nhập thì hiện "Xin chào, {tên}" + nút "Đăng xuất" (gọi `signOut`, cookie session bị xóa); chưa đăng nhập thì hiện link "Đăng nhập".
+- **Màu sắc (tối, 25/11/2026):** nền kính tối (ghi đè `.bg-white` trong `.map-dark`); logo nền cyan sáng `#22D3EE` chữ trắng, phát sáng dịu theo nhịp (`.logo-glow`); tên app là chữ gradient cyan → tím → hồng chạy nhẹ (`.title-gradient`); viền dưới header là đường gradient cyan → tím (`.header-neon`).
+- **Bố trí:** cao 56px, các nút dồn phải.
+- **Đặc tả:** props `user` (lấy từ `useSession()` trong `FloodApp`), `onReport`, `onLogout`.
+
+## 8. Dữ liệu và hàm dùng chung — `src/lib/`
+
+- `types.ts`: kiểu `FloodReport` (khớp schema Prisma ở `database/`) và `Severity` ("nhe" | "vua" | "nang").
+- `mapConfig.ts` lưu khung bản đồ Việt Nam. `mockData.ts` chứa ví dụ cũ để tham khảo.
+- `flood.ts`: `severityOf` (mức → màu/nhãn, tông tối trong suốt: Nhẹ `#22D3EE`, Vừa `#FBBF24`, Nặng `#F87171`, nền badge `rgba` cùng tông — đổi 25/11/2026 cho hợp bản đồ tối), `ageOpacity` (tuổi → độ mờ), `timeAgo` ("20 phút trước"), `trustScore` (đúng − sai).
+- `TimeAgo.tsx` (component): hiển thị "X phút trước" — chỉ render sau khi mount ở client để tránh lỗi hydration (server và client tính `Date.now()` khác nhau nên `timeAgo` ra 2 kết quả khác nhau; lỗi gặp 25/11: server "43 phút trước", client "20 phút trước"). Dùng trong `FloodList` và thẻ chi tiết ở `FloodApp`; độ mờ theo tuổi trong `FloodList` cũng chỉ áp sau khi mount (trước đó opacity 1 cho khớp server). Popup bản đồ (`FloodMap`, ssr:false) dùng thẳng `timeAgo` vì không qua SSR.
+- `routing.ts`: tìm đường tránh ngập — `geocode`/`reverseGeocode` (Nominatim, OpenStreetMap), `reverseGeocodeDetail` (trả về địa điểm/đường/hẻm-khu phố/phường/quận/thành phố/tỉnh để tooltip hiện đầy đủ về vùng đó), `getRoutes` (OSRM, lấy đường đi + đường thay thế), `crossedFloods` (điểm ngập nào nằm trong vùng đệm của đường đi thì coi là đi qua; đệm theo mức ngập: Nhẹ 60m, Vừa 100m, Nặng 150m), `rankRoutes` (xếp hạng: ít ngập đi qua nhất thì tốt nhất, nặng tính nặng hơn; bằng nhau thì đường ngắn hơn thắng), `formatDistance`/`formatDuration`.
+- `eateries.ts`: quán ăn gần đây — `fetchEateries(bounds)` lấy quán ăn/cafe/ăn nhanh trong khung bản đồ qua Overpass API (OpenStreetMap, miễn phí, tối đa 100 quán), `EATERY_LABEL` (Quán ăn / Ăn nhanh / Cà phê).
+- `useReports.ts` đồng bộ danh sách qua API phân trang, lưu thay đổi và hiển thị lỗi kết nối.
+- `shop.ts`: đồ đi mưa + điểm lấy đồ cho tab Mua nhanh — `SHOP_PRODUCTS` (6 món: áo mưa bộ, ô gấp, ủng đi mưa, túi khô 10L, áo mưa cánh dơi xe máy, túi chống nước điện thoại; ảnh thật Tiki/Shopee, giá tham khảo), `PICKUP_POINTS` (3 điểm lấy: chợ Bình Tây, ngã tư Sở, cầu Rồng), `formatPrice` (VND).
+- `sound.ts`: âm thanh tổng hợp bằng Web Audio — bản BOM TẤN (xem mục 6).
+- `auth.ts`: cấu hình Better Auth (email + mật khẩu, plugin emailOTP cho quên mật khẩu).
+- `auth-client.ts`: client auth (`signIn`, `signUp`, `signOut`, `useSession`, `emailOtp`).
+- `email.ts`: gửi mail OTP qua SMTP được cấu hình.
+- `prisma.ts`: Prisma Client cho Neon Postgres (chạy `npx prisma generate` để sinh `src/generated/prisma`; import từ `@/generated/prisma/client` vì Prisma 7 không sinh file `index.ts`).
+
+## Tìm đường và tra cứu địa chỉ
+
+Người dùng nhập địa chỉ tại Việt Nam, bấm **Tìm** hoặc Enter rồi chọn một kết quả. Có thể chọn cả hai điểm trực tiếp trên bản đồ. Nếu tra địa chỉ bị gián đoạn, điểm chọn trên bản đồ vẫn có nhãn tọa độ. Định tuyến cần kết nối tới dịch vụ OSRM.
+
+Hai chế độ **Ô tô** và **Đi bộ** dùng graph riêng của FOSSGIS. Frontend đối chiếu đường chính và đường thay thế với các báo cáo ngập hiện có. Tuyến chưa ghi nhận báo cáo vẫn có thể ngập. Khoảng cách và thời gian do từng graph ước tính. [Thông tin máy chủ và chính sách FOSSGIS](https://routing.openstreetmap.de/about.html)
+
+Dịch vụ Nominatim công cộng cấm autocomplete và giới hạn tổng mức sử dụng ở một yêu cầu mỗi giây cho toàn ứng dụng. Vì vậy tra địa chỉ chỉ chạy sau thao tác của người dùng, bao gồm việc chọn một điểm để xem thông tin khu vực. Route Next `/api/map` xác thực phiên, gộp yêu cầu trùng, lưu kết quả 15 phút và giãn cách các truy vấn mới theo từng máy chủ. Giới hạn này dùng chung cho người dùng của **một tiến trình Next** như cấu hình Docker trong repo. Với nhiều replica, cần dịch vụ riêng hoặc bộ giới hạn phân tán. Để đổi nhà cung cấp lúc chạy, đặt `NOMINATIM_URL` (địa chỉ gốc), `OSRM_DRIVING_URL` và `OSRM_FOOT_URL` (endpoint đến hết profile) cho container frontend. [Chính sách Nominatim của OpenStreetMap Foundation](https://operations.osmfoundation.org/policies/nominatim/)
+
+## Quán ăn trên bản đồ — `src/lib/eateries.ts` + `FloodMap.tsx` (25/11/2026)
+
+- **Chức năng:** nút "Quán ăn" ở tab "Điểm ngập" (dưới dòng đếm điểm ngập, hiện số lượng quán khi đang bật); bấm để bật/tắt. Khi bật, app tải các quán ăn, quán ăn nhanh và cà phê nằm trong khung bản đồ đang hiện (từ OpenStreetMap qua Overpass API, miễn phí, không cần key, tối đa 100 quán) và vẽ lên bản đồ bằng marker tròn cam chữ "Ă". Kéo/zoom bản đồ thì tải lại sau 600ms (debounce). Bấm vào marker thì popup hiện tên quán + loại (Quán ăn / Ăn nhanh / Cà phê) + nút "Chỉ đường tới đây" — bấm nút này thì quán thành điểm đến, app chuyển sang tab "Tìm đường", nếu đã có điểm đi thì tìm đường luôn (cả 2 chế độ).
+- **Giới hạn đã biết:** dữ liệu quán do cộng đồng OpenStreetMap đóng góp — có chỗ thiếu, có chỗ thừa, không phải danh sách chính thức. Overpass là server công cộng miễn phí, tải nhiều có thể bị giới hạn — app đã debounce 600ms và chỉ tải khi bật.
+- **Đặc tả:** `fetchEateries(bounds)` trong `src/lib/eateries.ts` (query Overpass QL: node + way có `amenity` là restaurant/fast_food/cafe trong khung; way lấy tâm qua `out center`); `MapBoundsReporter` trong `FloodMap.tsx` báo khung bản đồ cho `FloodApp` lúc mở bản đồ và mỗi lần kéo/zoom xong (`moveend`, dùng ref giữ callback để tránh gọi lại vô hạn); state quán ăn giữ ở `FloodApp` (`showEateries`, `eateries`, `mapBounds`), `handleRouteToEatery` đặt quán làm điểm đến.
+
+## Rê chuột xem thông tin vùng — tooltip trên điểm ngập (25/11/2026)
+
+- **Chức năng:** rê chuột vào 1 điểm ngập trên bản đồ thì hiện khung tooltip đầy đủ: địa chỉ báo cáo + thông tin khu vực thật từ Nominatim (địa điểm, đường, hẻm/khu phố, phường, quận, thành phố, tỉnh — chỉ hiện trường nào có) + mức nước + mức độ + thời gian + người báo + số lượt đúng/sai + ảnh thu nhỏ + dòng "Bấm để xem chi tiết". Bấm vào điểm thì mở popup chi tiết như cũ; popup đang mở thì tooltip ẩn đi để 2 khung không chồng lên nhau. Trên điện thoại không có rê chuột nên tooltip không hiện — bấm vào điểm vẫn mở popup như thường.
+- Khi người dùng chọn báo cáo, ứng dụng gọi `reverseGeocodeDetail` cho riêng tọa độ đó. Tooltip dùng địa chỉ tác giả nhập và bổ sung thông tin khu vực nếu dịch vụ trả về.
+
+## Trực tiếp như Google Maps — luồng live + ghim điểm kiểu Google Maps (25/11/2026)
+
+- **Luồng trực tiếp.** Bản đồ tải báo cáo từ PostgreSQL qua API khi mở trang và sau mỗi 15 giây. Người xem có thể tạm dừng, tiếp tục đồng bộ hoặc thử lại khi gặp lỗi.
+- Điểm bị ẩn được bỏ khỏi bản đồ và kết quả tìm đường. Tác giả và người đã xác minh vẫn xem được chi tiết để sửa báo cáo hoặc rút phiếu.
+- **Báo điểm kiểu Google Maps:** bấm "+ Báo điểm ngập" (hoặc nút Báo điểm ngập ở header) thì vào thẳng chế độ chọn trên bản đồ (không mở form trước); bấm 1 điểm trên bản đồ thì ghim đỏ rơi đúng chỗ đó (ghim xem trước `.picked-pin` trong `FloodMap`, `interactive={false}` để bấm lại được), form mở ra với tọa độ đúng điểm vừa bấm + ô địa chỉ tự điền tên đường/khu vực thật bằng reverse geocode (nếu người dùng đã tự gõ thì không ghi đè). Nút "Chọn trên bản đồ" trong form để chọn lại điểm khác.
+- **Sửa lỗi cũ:** trước đây form mở ra với tọa độ mặc định giữa Việt Nam [15.0, 108.0] và gửi được luôn nếu người dùng không bấm "Chọn trên bản đồ", nên điểm báo cáo rơi ra giữa nước, hoàn toàn khác chỗ người dùng muốn — giờ form chỉ gửi được khi đã chọn điểm trên bản đồ (chưa chọn thì báo lỗi).
+
+## Trang giới thiệu — `src/app/gioi-thieu/page.tsx` (25/11/2026)
+
+- **Chuyển trang bản đồ ↔ giới thiệu (hiệu ứng thu nhỏ / phóng to):** bấm nút "Giới thiệu" trong sidebar thì trang bản đồ thu nhỏ dần + mờ dần trong 0.5s (`page-shrink-out`: scale 1 → 0.92, opacity 1 → 0, class `page-leaving`), rồi mới `router.push("/gioi-thieu");` trang giới thiệu mở ra bằng cách phóng to dần trong 0.6s (`page-zoom-in`: scale 0.92 → 1, opacity 0 → 1, class `page-entering`). Chiều về cũng y vậy: bấm logo hoặc nút "Mở bản đồ" trên trang giới thiệu thì trang giới thiệu thu nhỏ + mờ dần 0.5s rồi về `/`, bản đồ phóng to dần hiện ra. Hai trang trao nhau bằng cờ `sessionStorage["pageEnter"] = "zoom-in"` (trang đích đọc cờ lúc mount rồi xóa ngay, chỉ chạy hiệu ứng khi tới từ trang kia, vào thẳng bằng URL thì không chạy). Con trỏ liquid bị ẩn trong lúc chuyển trang (CSS `.page-leaving/.page-entering .liquid-cursor` display none) vì nó là `fixed` nên sẽ lệch khi trang scale. Cơ chế đặt trong `FloodApp.tsx` (`goToIntro`, state `pageLeaving`/`pageEntering`) và `gioi-thieu/page.tsx` (`goToMap`), keyframes trong `globals.css`. **Sửa kẹt con trỏ (25/11/2026):** React StrictMode ở dev gọi effect mount 2 lần — lần 1 đọc + xóa cờ rồi đặt timeout tắt `pageEntering`, cleanup lần 1 xóa timeout đó, lần 2 không còn cờ nên `pageEntering` kẹt `true` mãi, con trỏ liquid bị ẩn vĩnh viễn. Đã sửa bằng ref chặn (`enteringHandledRef`/`cosmicHandledRef`): chỉ xử lý cờ 1 lần, không clear timeout trong cleanup.
+- **Vòng 6 thẻ quay 3D:** 6 thẻ (Báo điểm ngập, Bản đồ trực tiếp, Xác minh cộng đồng, Tìm đường tránh ngập, Quán ăn gần đó, Ảnh thật theo vùng — mỗi thẻ 1 màu accent riêng) xếp thành vòng tròn bằng `rotateY(i × 60deg) translateZ(var(--ring-r))` trong khung có `perspective: 1200px`; mặt sau thẻ ẩn (`backface-visibility: hidden`) nên lúc nào cũng thấy rõ 3 thẻ phía trước. Vòng tự xoay chậm 6 độ/giây bằng `requestAnimationFrame` (ghi trực tiếp `style.transform` qua ref để khỏi render lại React 60 lần/giây); rê chuột vào vòng thì tạm dừng. Bấm vào 1 thẻ / mũi tên ← → / chấm tròn thì vòng xoay tới thẻ đó theo đường ngắn nhất (tính delta -180°..180°) với quán tính (lerp 0.08/khung hình), tới nơi thì dừng 3 giây rồi tự xoay tiếp. Chấm tròn dưới vòng hiện thẻ đang ở trước mặt (tính từ góc xoay, cập nhật khi đổi thẻ). Bán kính vòng `--ring-r` = 300px desktop, 195px mobile (media query trong `globals.css`); thẻ 240px desktop, 180px mobile.
+- **Cuộn mượt:** từng section bọc trong component `Reveal` (IntersectionObserver, threshold 0.15) — cuộn tới thì thêm class `is-visible`, section mờ dần + trượt lên 28px trong 0.7s (cubic-bezier 0.22,1,0.36,1); `scroll-behavior: smooth` đặt trên `documentElement` lúc mount trang (trả lại khi unmount) để link neo "Cuộn xuống" chạy mượt.
+- **Con trỏ liquid trong suốt (chỉ trên chuột thật):** con trỏ mặc định bị ẩn trong trang này (`cursor: none` trong `.intro-page`, chỉ áp khi `pointer: fine`); thay bằng 2 vòng tròn fixed bám theo chuột bằng `requestAnimationFrame` + lerp — vòng chính 36px (viền cyan, nền cyan trong suốt, backdrop blur, hào quang) lerp 0.35, vệt mờ 16px đi sau lerp 0.14; rê qua link/nút thì vòng chính sáng hơn (nền đậm hơn + viền cyan đậm + hào quang lan rộng, class `is-hover`) — **không dùng `scale` để phóng to** (25/11/2026: bản đầu dùng `scale: 1.7` làm viền bị đẩy ra ngoài khi rê chuột, đã bỏ; chỉ đổi màu + hào quang nên viền đứng yên). Trên cảm ứng (không có chuột) thì 2 vòng tự ẩn (`display: none` khi `pointer: coarse`).
+- **Màu sắc:** nền navy sâu như bản đồ tối (`.intro-page`, gradient + quầng sáng cyan/tím); thẻ kính tối `rgba(13,27,52,0.92)` + backdrop blur, viền mờ; thẻ đang rê chuột thì viền đổi sang màu accent của thẻ + hào quang cùng màu.
+- **Đặc tả:** client component (`"use client"`), không dùng dữ liệu động — nội dung 6 thẻ + 4 bước + 5 thành viên nhóm hardcode trong file. Icon mỗi thẻ là SVG stroke đơn giản (`CardIcon`). Nút "Mở bản đồ" và "Đăng nhập" dùng `Link` của Next.js.
+
+## 9. Quên mật khẩu — `src/app/(auth)/forgot-password/page.tsx`
+
+- **Chức năng:** 3 bước: (1) nhập email → gửi mã OTP 6 số; (2) nhập mã → kiểm tra mã; (3) nhập mật khẩu mới 2 lần → đổi xong, về trang đăng nhập. Mã hết hạn sau 5 phút, nhập sai 3 lần thì mã vô hiệu (phải gửi mã mới). Có nút "Gửi lại mã". Bước 1 không tiết lộ email có tồn tại hay không (chống dò email).
+- **Màu sắc (vũ trụ hạc giấy, 25/11/2026):** thẻ kính viền gradient neon như trang login; nút chính gradient neon (`.btn-neon`); ô nhập mã căn giữa, chữ to, cách đều; thanh 3 bước ở đầu thẻ (bước đã qua nền gradient cyan → tím, bước chưa tới nền xám nhạt); hộp thông báo nền cyan nhạt, hộp thành công nền xanh lá nhạt. Chuyển trang như mục 6.
+- **Bố trí:** thẻ hẹp (max 384px) căn giữa như trang login/register.
+- **Đặc tả:** dùng plugin emailOTP có sẵn của Better Auth (`src/lib/auth.ts`), không tự làm bảng OTP riêng — mã lưu trong bảng `verification`. Client gọi `authClient.emailOtp.requestPasswordReset` → `checkVerificationOtp` → `resetPassword`. Gửi mail qua `src/lib/email.ts` (xem mục Auth — setup).
+
+## 10. Đăng nhập, email và API
+
+Better Auth lưu tài khoản và phiên vào PostgreSQL qua Prisma. Frontend dùng cookie cùng nguồn khi gọi `/api/reports`. Dịch vụ backend xác minh cookie qua Better Auth và áp dụng quyền của tác giả khi sửa hoặc xóa. Hệ thống chuyển về trang đăng nhập khi người dùng đăng xuất.
+
+Email OTP đi qua `SMTP_HOST`, `SMTP_PORT` và `SMTP_FROM`. Với Gmail, bỏ `SMTP_HOST` rồi đặt `EMAIL_USER` và `EMAIL_PASS` (App Password). Docker mặc định dùng Mailpit nội bộ. Mỗi môi trường cần chuỗi `BETTER_AUTH_SECRET` riêng. Xem hướng dẫn Docker ở thư mục gốc để chạy schema và kiểm tra toàn bộ hệ thống.
+
+## 11. Chatbot trợ lý ngập — `src/lib/chatbot.ts` + `src/components/ChatbotPanel.tsx` (26/11/2026)
+
+- **Chức năng:** nút chat tròn nổi góc dưới phải bản đồ (trên nút "+ Báo điểm ngập"). Bấm mở khung chat tối, hỏi bằng tiếng Việt, bot trả lời bằng dữ liệu thật trên bản đồ. 3 phạm vi trong 1 chatbot: (1) trợ lý ngập — chỗ nào ngập nặng nhất, có bao nhiêu điểm ngập, liệt kê điểm mới nhất, điểm ngập gần một chỗ, đi từ A đến B có ngập không; (2) FAQ — cách báo ngập, cách xác minh đúng/sai, app này làm gì, mua đồ đi mưa / điểm lấy đồ; (3) cả hai gộp chung.
+- **Cách hoạt động (không dùng LLM bên ngoài):** nhận diện ý định bằng từ khóa + tập ví dụ trong `INTENTS` (`chatbot.ts`) — thêm câu mới vào `examples`/`keywords` là "huấn luyện" thêm cho bot. Câu hỏi đường đi được tách mẫu "từ X đến Y", geocode 2 đầu bằng Nominatim (`/api/map/search`), lấy đường OSRM (`getRoutes`), chấm điểm tránh ngập (`rankRoutes`) rồi trả lời + nút "Hiện đường đi" để FloodApp nạp 2 đầu vào tab Tìm đường. Câu "gần ..." thì geocode chỗ đó rồi tính khoảng cách Haversine tới 3 điểm ngập gần nhất; "gần tôi" thì thử lấy vị trí trình duyệt, không được thì hỏi tên chỗ. Tin nhắn trả lời có nút "Xem trên bản đồ" để bay tới điểm ngập đó.
+- **Dữ liệu thật, không bịa số:** mọi con số (số điểm, mực nước cm, số phiếu đúng/sai, thời gian) đều lấy từ `visibleReports` mà FloodApp đang hiển thị. Bot không gọi API riêng, dùng chung dữ liệu đã tải.
+- **Giới hạn:** bot hiểu tiếng Việt có/không dấu (chuẩn hóa bỏ dấu trước khi khớp). Chưa hiểu câu phức tạp hoặc tên địa danh viết sai nhiều — lúc đó bot trả về gợi ý câu hỏi mẫu. Muốn bot thông minh hơn thì thay bộ khớp từ khóa bằng model phân loại ý định (ví dụ TF-IDF + logistic regression) huấn luyện trên tập ví dụ trong `INTENTS`, hoặc nối LLM qua API.
+
+## Kiểm tra tích hợp ngày 26/11/2026
+
+- Đã build Next.js production và kiểm tra TypeScript. Prisma generate và validate thành công với schema chứa báo cáo, xác minh và ảnh.
+- Chromium desktop 1440 × 900 và mobile 390 × 844 đã đăng ký hai tài khoản trên Docker QA. Desktop tạo báo cáo bằng cách chọn điểm trên bản đồ, tải tệp PNG, xem ảnh, sửa và tải lại. Mobile xác minh, tải lại, đổi và rút phiếu. Cả hai xóa được báo cáo của mình.
+- Khi mô phỏng API trả HTTP 503, giao diện hiện trạng thái mất kết nối. Khôi phục API rồi bấm thử lại đã tải được dữ liệu. Chức năng tạm dừng và bật lại đã qua kiểm tra.
+- Khi hai tài khoản tải cùng một ảnh, giao diện hiển thị cảnh báo. Đăng xuất và đăng nhập lại thành công. Trên khung 390 px, bản đồ có chiều cao hơn 200 px và trang không tràn ngang.
+- Tìm đường dùng endpoint riêng cho ô tô và người đi bộ. Với một cặp tọa độ thử ở Quận 6, API trả 1.475 m cho ô tô và 1.528 m cho đi bộ. Chỉ các điểm ngập đã được cộng đồng báo và đang hiển thị mới được tính khi so sánh tuyến.
+
+## 5 PR gợi ý (mỗi PR nhỏ, tự review chéo)
+
+1. Scaffold Next.js + CI ở repo root. 2. Bản đồ Leaflet + mock data. 3. Danh sách + lọc + thẻ chi tiết. 4. Form báo cáo + chọn vị trí trên bản đồ. 5. Auth (Better Auth + OTP) + login/register/forgot-password + README này.
+
+## Xem trước hiệu ứng auth qua link tạm (25/11/2026)
+
+- Mở `/login?preview=effects` qua Cloudflare Quick Tunnel để tự chạy chuỗi lồng đèn hút thẻ → phóng thẻ → xung kích từ thẻ sau khi trang đã hiện. Nút **Xem lại hiệu ứng** cho phép phát lại nếu người xem bỏ lỡ. Cũng dùng được với `/register?preview=effects` và `/forgot-password?preview=effects`.
+- Lượt tự chạy không phát âm thanh vì trình duyệt chỉ cho phép phát sau tương tác của người dùng; bấm **Xem lại hiệu ứng** để nghe âm thanh nếu chưa tắt tiếng. Chế độ giảm chuyển động của thiết bị vẫn được tôn trọng.
+- Đã kiểm thử: `npx tsc --noEmit`; trang `/login?preview=effects` tự chạy, phát lại được, hiển thị ba vòng xung kích rồi trở về form; link tunnel trả HTTP 200. Có thể kiểm tra đăng nhập với PostgreSQL và Better Auth trong Docker Compose.
+
+## Sau khi xong code, bổ sung theo quy tắc nhóm
+
+Ai phụ trách phần nào thì ghi vào README này: đã làm gì, chức năng gì, vì sao, kiểm thử giao diện có bể không, thiếu gì thì ghi ra. Nhớ test: mở trên điện thoại (bố trí mobile), bấm marker, gửi thử 1 báo cáo, bấm xác minh 2 lần (lần 2 phải bị chặn), đăng ký → đăng nhập → quên mật khẩu (sau khi deploy).

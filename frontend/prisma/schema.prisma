@@ -1,0 +1,221 @@
+// Bảng xác minh OTP của Better Auth và bảng xác minh điểm ngập lưu dữ liệu riêng.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String               @id
+  name             String
+  email            String               @unique
+  emailVerified    Boolean
+  image            String?
+  createdAt        DateTime
+  updatedAt        DateTime
+  sessions         Session[]
+  accounts         Account[]
+  reports          FloodReport[]
+  reportVotes      ReportVerification[]
+  reportComments   ReportComment[]
+  auditLogs        AuditLog[]
+  shopReservations ShopReservation[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+enum Verdict {
+  DUNG
+  SAI
+}
+
+enum ReservationStatus {
+  ACTIVE
+  EXPIRED
+  PICKED_UP
+  CANCELLED
+}
+
+model FloodReport {
+  id           String               @id
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  latitude     Float
+  longitude    Float
+  address      String
+  waterLevelCm Int
+  photoUrl     String               @default("")
+  description  String               @default("")
+  status       String               @default("ACTIVE")
+  resolvedAt   DateTime?            @db.Timestamptz(3)
+  updatedAt    DateTime             @default(now()) @db.Timestamptz(3)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  votes        ReportVerification[]
+  comments     ReportComment[]
+  photo        ReportPhoto?
+
+  @@index([createdAt, id], map: "flood_report_created_id_idx")
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)], map: "flood_report_status_created_idx")
+  @@index([latitude, longitude], map: "flood_report_location_idx")
+  @@index([userId], map: "flood_report_user_idx")
+  @@map("flood_report")
+}
+
+model ReportVerification {
+  reportId  String
+  userId    String
+  report    FloodReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verdict   Verdict
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@id([reportId, userId])
+  @@index([userId], map: "report_verification_user_idx")
+  @@map("report_verification")
+}
+
+model ReportPhoto {
+  reportId String      @id
+  report   FloodReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  data     Bytes
+  mime     String
+  hash     String
+
+  @@index([hash], map: "report_photo_hash_idx")
+  @@map("report_photo")
+}
+
+model ReportComment {
+  id        String      @id
+  reportId  String
+  userId    String
+  report    FloodReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([reportId, createdAt(sort: Desc)], map: "report_comment_report_created_idx")
+  @@index([userId], map: "report_comment_user_idx")
+  @@map("report_comment")
+}
+
+model AuditLog {
+  id          String   @id
+  actorUserId String?
+  actor       User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  action      String
+  targetType  String
+  targetId    String   @default("")
+  ipAddress   String   @default("")
+  userAgent   String   @default("")
+  requestId   String   @default("")
+  status      String   @default("SUCCESS")
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([actorUserId, createdAt(sort: Desc)], map: "audit_log_actor_created_idx")
+  @@index([action, createdAt(sort: Desc)], map: "audit_log_action_created_idx")
+  @@index([createdAt(sort: Desc)], map: "audit_log_created_idx")
+  @@map("audit_log")
+}
+
+model PickupPoint {
+  id           String            @id
+  name         String
+  address      String
+  latitude     Float
+  longitude    Float
+  hours        String
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  products     ShopProduct[]
+  reservations ShopReservation[]
+
+  @@map("pickup_point")
+}
+
+model ShopProduct {
+  id            String            @id
+  name          String
+  description   String            @default("")
+  priceVnd      Int
+  imageUrl      String            @default("")
+  imageSource   String            @default("")
+  pickupPointId String
+  pickupPoint   PickupPoint       @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
+  stock         Int
+  tag           String?
+  isActive      Boolean           @default(true)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  reservations  ShopReservation[]
+
+  @@index([pickupPointId], map: "shop_product_pickup_idx")
+  @@map("shop_product")
+}
+
+model ShopReservation {
+  id            String            @id
+  code          String            @unique
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String
+  product       ShopProduct       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  pickupPointId String
+  pickupPoint   PickupPoint       @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
+  quantity      Int               @default(1)
+  status        ReservationStatus @default(ACTIVE)
+  expiresAt     DateTime          @db.Timestamptz(3)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, status, createdAt(sort: Desc)], map: "shop_reservation_user_status_idx")
+  @@map("shop_reservation")
+}

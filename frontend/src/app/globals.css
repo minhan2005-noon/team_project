@@ -1,0 +1,2443 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+/* Neon cyber nhẹ: nền sáng xanh băng, điểm nhấn cyan + tím phát sáng dịu. */
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-brand: #0891b2;
+  --color-brand-dark: #155e75;
+  --color-brand-light: #ecfeff;
+  --color-water: #06b6d4;
+  --color-warn: #f59e0b;
+  --color-danger: #ef4444;
+  --color-cta: #ea580c;
+  --color-neon-cyan: #22d3ee;
+  --color-neon-violet: #a78bfa;
+  --color-neon-pink: #f0abfc;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-bg: #eef4fb;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* --- Keyframes neon cyber nhẹ --- */
+@keyframes spin-3d {
+  from {
+    transform: rotateX(12deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(12deg) rotateY(360deg);
+  }
+}
+
+@keyframes ping-soft {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(34, 211, 238, 0.45),
+      0 8px 24px rgba(139, 92, 246, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(34, 211, 238, 0.12),
+      0 8px 32px rgba(139, 92, 246, 0.55);
+  }
+}
+
+@keyframes slide-up-soft {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-soft {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Cực quang trôi chậm: vừa dịch chuyển vừa co giãn nhẹ. */
+@keyframes drift-slow {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(40px, -30px) scale(1.15);
+  }
+  66% {
+    transform: translate(-30px, 25px) scale(0.95);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+/* Hạt sáng bay từ dưới lên trên rồi mờ dần. */
+@keyframes rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-115vh);
+    opacity: 0;
+  }
+}
+
+/* Lưới neon trôi chéo, lặp liền mạch theo ô 44px. */
+@keyframes grid-pan {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 44px 88px;
+  }
+}
+
+/* Khối 3D lộn nhào quanh 2 trục. */
+@keyframes cube-spin {
+  from {
+    transform: rotateX(0deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(360deg) rotateY(360deg);
+  }
+}
+
+/* Vành quỹ đạo nghiêng 3D, xoay quanh trục Z. */
+@keyframes orbit-spin {
+  from {
+    transform: rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+
+/* Pixel nhấp nháy kiểu retro: tắt/bật dứt khoát. */
+@keyframes pixel-twinkle {
+  0%,
+  49% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Pixel rơi từ trên xuống, hơi lệch ngang + xoay. */
+@keyframes pixel-fall {
+  0% {
+    transform: translate(0, -6vh) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  90% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(24px, 112vh) rotate(200deg);
+    opacity: 0;
+  }
+}
+
+/* Tia sáng quét chéo qua màn hình rồi nghỉ. */
+@keyframes beam-sweep {
+  0% {
+    transform: translateX(-160%) rotate(18deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.5;
+  }
+  45% {
+    transform: translateX(160%) rotate(18deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(160%) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+/* Thẻ auth: lúc rời trang thì bị lồng đèn thu lại — bay về đúng lõi lồng đèn
+   (góc dưới trái), nhỏ dần rồi tắt. Có vật lý thật: bắt đầu chậm (tăng tốc
+   từ trạng thái nghỉ), tăng tốc dần, lực cản giữ ở tốc độ tối đa rồi làm
+   chậm lại khi chui vào đèn. Chậm hơn (0.7s) để thấy rõ lực cản. */
+@keyframes card-collect {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  18% {
+    transform: translate(-3vw, 2.5vh) scale(0.96);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(-11vw, 9vh) scale(0.82);
+    opacity: 1;
+  }
+  58% {
+    transform: translate(-21vw, 17vh) scale(0.6);
+    opacity: 0.95;
+  }
+  76% {
+    transform: translate(-30vw, 24vh) scale(0.38);
+    opacity: 0.7;
+  }
+  90% {
+    transform: translate(-37vw, 30vh) scale(0.16);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(-43vw, 35vh) scale(0.05);
+    opacity: 0;
+  }
+}
+
+/* Thẻ auth: lúc vào trang thì được lồng đèn nhả ra — từ lõi lồng đèn bay
+   về giữa, to dần lên. Búng ra nhanh, vượt quá tâm rồi dội lại (dư chấn,
+   kiểu lò xo/jelly) rồi mới ổn định. */
+@keyframes card-release {
+  0% {
+    transform: translate(-43vw, 35vh) scale(0.05);
+    opacity: 0;
+  }
+  45% {
+    transform: translate(-6vw, 5vh) scale(0.9);
+    opacity: 1;
+  }
+  65% {
+    transform: translate(1.5vw, -1.5vh) scale(1.05);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(-0.6vw, 0.6vh) scale(0.99);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Mây Tu Tiên trôi ngang qua màn hình. */
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-25vw);
+  }
+  to {
+    transform: translateX(110vw);
+  }
+}
+
+/* --- La bàn xoay 3D: khung có perspective, mũi tên 2 mặt quay quanh trục Y --- */
+.compass-3d {
+  perspective: 600px;
+}
+
+.compass-3d-inner {
+  transform-style: preserve-3d;
+  animation: spin-3d 6s linear infinite;
+}
+
+.compass-3d:hover .compass-3d-inner {
+  animation-duration: 2.5s;
+}
+
+.compass-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.compass-face-back {
+  transform: rotateY(180deg);
+}
+
+/* --- Vòng pulse quanh marker ngập (divIcon của Leaflet) --- */
+.flood-ping-wrap {
+  background: transparent;
+  border: none;
+}
+
+.flood-ping {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 2px solid var(--ping, #06b6d4);
+  animation: ping-soft var(--ping-dur, 2.4s) ease-out infinite;
+}
+
+/* --- Nút CTA neon: gradient cyan -> tím, phát sáng dịu theo nhịp --- */
+.btn-neon {
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  color: #fff;
+  animation: glow-pulse 2.6s ease-in-out infinite;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.btn-neon:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.btn-neon:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* --- Tiêu đề gradient chạy nhẹ --- */
+.title-gradient {
+  background: linear-gradient(90deg, #0891b2, #7c3aed, #db2777, #0891b2);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-shift 6s ease infinite;
+}
+
+/* --- Nền app: 2 quầng sáng cyan/tím rất mờ --- */
+.neon-bg {
+  background:
+    radial-gradient(600px 300px at 85% -5%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(500px 300px at 5% 0%, rgba(167, 139, 250, 0.12), transparent 60%),
+    var(--color-bg);
+}
+
+/* --- Khung bản đồ: viền phát sáng cyan dịu --- */
+.neon-map {
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 211, 238, 0.4),
+    inset 0 0 48px rgba(34, 211, 238, 0.1);
+}
+
+/* --- Card chi tiết điểm đã chọn: hiện dần --- */
+.animate-fade-up {
+  animation:
+    fade-in-soft 0.35s ease both,
+    slide-up-soft 0.35s ease both;
+}
+
+/* --- Hàng danh sách: trượt lên nhẹ, trễ dần theo thứ tự (dùng --d) --- */
+.animate-slide-up {
+  animation: slide-up-soft 0.4s ease both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* --- Hàng danh sách: hover viền neon bên trái + hào quang --- */
+.row-neon {
+  transition:
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.row-neon:hover {
+  box-shadow:
+    inset 3px 0 0 #22d3ee,
+    0 0 16px rgba(34, 211, 238, 0.25);
+}
+
+/* --- Logo giọt nước phát sáng nhẹ --- */
+.logo-glow {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* --- Viền dưới header: đường gradient cyan -> tím --- */
+.header-neon {
+  position: relative;
+}
+
+.header-neon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #22d3ee, #a78bfa, transparent);
+  opacity: 0.7;
+}
+
+/* --- Trang auth: khung + thẻ kính viền gradient neon --- */
+.auth-shell {
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-card {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)) padding-box,
+    linear-gradient(135deg, #22d3ee, #8b5cf6, #f0abfc) border-box;
+  border: 1px solid transparent;
+  box-shadow:
+    0 20px 60px rgba(8, 145, 178, 0.18),
+    0 0 0 1px rgba(34, 211, 238, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* --- Ô nhập trang auth: focus viền cyan + hào quang --- */
+.auth-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.auth-input:focus {
+  border-color: #22d3ee;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25);
+}
+
+.auth-input::placeholder {
+  color: #94a3b8;
+}
+
+/* --- Background auth sống động: cực quang trôi + hạt bay + lưới mờ --- */
+.auth-aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  animation: drift-slow 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.auth-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  animation: grid-pan 18s linear infinite;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+}
+
+.auth-particle {
+  position: absolute;
+  border-radius: 9999px;
+  animation: rise linear infinite;
+  will-change: transform, opacity;
+}
+
+/* --- Khối 3D lộn nhào (2 mặt cyan/tím) --- */
+.auth-cube {
+  position: absolute;
+  transform-style: preserve-3d;
+  animation: cube-spin linear infinite;
+  border-radius: 6px;
+  border: 1px solid rgba(34, 211, 238, 0.6);
+  box-shadow:
+    0 0 24px rgba(34, 211, 238, 0.45),
+    inset 0 0 16px rgba(255, 255, 255, 0.35);
+  will-change: transform;
+}
+
+.cube-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.cube-face-back {
+  transform: rotateY(180deg);
+}
+
+/* --- Vành quỹ đạo nghiêng 3D + chấm sáng chạy quanh --- */
+.auth-orbit {
+  position: absolute;
+  border-radius: 9999px;
+  animation: orbit-spin linear infinite;
+  box-shadow:
+    0 0 20px rgba(34, 211, 238, 0.3),
+    inset 0 0 20px rgba(34, 211, 238, 0.15);
+  will-change: transform;
+}
+
+/* --- Pixel vuông nhấp nháy kiểu retro --- */
+.auth-pixel {
+  position: absolute;
+  animation: pixel-twinkle linear infinite;
+  will-change: transform, opacity;
+}
+
+/* --- Pixel vuông rơi từ trên xuống --- */
+.auth-pixel-fall {
+  position: absolute;
+  animation: pixel-fall linear infinite;
+  will-change: transform, opacity;
+}
+
+/* --- Tia sáng quét chéo qua màn hình --- */
+.auth-beam {
+  position: absolute;
+  top: 30%;
+  left: 0;
+  width: 120%;
+  height: 120px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(34, 211, 238, 0.18),
+    rgba(167, 139, 250, 0.18),
+    transparent
+  );
+  filter: blur(12px);
+  animation: beam-sweep 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* --- Thẻ auth: lồng đèn thu lại / nhả ra (mỗi nửa 0.7s, chậm hơn để thấy vật lý) --- */
+.auth-card-leaving {
+  animation: card-collect 0.7s linear both;
+}
+
+.auth-card-entering {
+  animation: card-release 0.7s linear both;
+}
+
+/* --- Mây Tu Tiên trôi ngang --- */
+.auth-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.75);
+  filter: blur(18px);
+  animation: cloud-drift linear infinite;
+  will-change: transform;
+}
+
+/* Leaflet: bản đồ lấp đầy khung, nằm dưới modal (z-index thấp). */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  z-index: 0;
+  font-family: var(--font-sans);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+}
+
+.leaflet-popup-content {
+  margin: 12px;
+  font-family: var(--font-sans);
+  line-height: 1.45;
+}
+
+/* Thanh cuộn mảnh cho danh sách điểm ngập. */
+.flood-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.flood-scroll::-webkit-scrollbar-thumb {
+  background: #a5e3f0;
+  border-radius: 3px;
+}
+
+/* --- Nền auth vũ trụ tối (hạc giấy, kiểu video mẫu) --- */
+.auth-bg-cosmic {
+  background:
+    radial-gradient(900px 500px at 50% 110%, rgba(56, 189, 248, 0.22), transparent 60%),
+    radial-gradient(700px 400px at 85% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
+    radial-gradient(600px 400px at 10% 0%, rgba(34, 211, 238, 0.12), transparent 60%),
+    linear-gradient(180deg, #0b1026 0%, #111736 55%, #1e1b4b 100%);
+}
+
+/* --- Sao nhấp nháy --- */
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.auth-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: #dbeafe;
+  box-shadow: 0 0 6px rgba(147, 197, 253, 0.8);
+  animation: star-twinkle ease-in-out infinite;
+}
+
+/* --- Chân trời hành tinh ở đáy trang --- */
+.auth-planet {
+  position: absolute;
+  left: 50%;
+  bottom: -58vh;
+  width: 190vw;
+  height: 90vh;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 0%, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+  box-shadow:
+    0 -4px 60px rgba(56, 189, 248, 0.45),
+    inset 0 14px 44px rgba(125, 211, 252, 0.28);
+  pointer-events: none;
+}
+
+/* --- Vòng hào quang sau thẻ auth --- */
+@keyframes halo-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.auth-halo-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(88vw, 92vh, 780px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(147, 197, 253, 0.28);
+  box-shadow:
+    0 0 40px rgba(56, 189, 248, 0.18),
+    inset 0 0 40px rgba(56, 189, 248, 0.12);
+  animation: halo-spin 60s linear infinite;
+  pointer-events: none;
+}
+
+.auth-halo-dot {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: #bae6fd;
+  box-shadow: 0 0 14px #38bdf8;
+}
+
+/* --- Hạc giấy bay --- */
+@keyframes crane-fly {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+.paper-crane {
+  position: absolute;
+  animation: crane-fly ease-in-out infinite;
+  will-change: transform;
+}
+
+.paper-crane-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 8px rgba(147, 197, 253, 0.55));
+}
+
+@keyframes crane-flap-high {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes crane-flap-low {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(-8deg);
+  }
+}
+
+.crane-wing-high {
+  animation: crane-flap-high 0.9s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+}
+
+.crane-wing-low {
+  animation: crane-flap-low 0.9s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+/* --- Đường chấm nối các hạc --- */
+@keyframes crane-path-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.crane-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.crane-path path {
+  animation: crane-path-flow 3s linear infinite;
+}
+
+.crane-node {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #bae6fd;
+  box-shadow:
+    0 0 12px #38bdf8,
+    0 0 0 4px rgba(56, 189, 248, 0.18);
+}
+
+/* --- Lồng đèn phát sáng góc dưới --- */
+@keyframes lantern-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes lantern-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.lantern-cage {
+  position: absolute;
+  bottom: 5%;
+  left: 2%;
+  width: 130px;
+  animation: lantern-sway 5s ease-in-out infinite alternate;
+  transform-origin: 50% 0%;
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .lantern-cage {
+    width: 90px;
+    bottom: 3%;
+  }
+}
+
+.lantern-cage-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.5));
+  animation: lantern-glow-color 4s linear infinite;
+}
+
+.lantern-core {
+  animation: lantern-glow 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* --- Hoa đăng đỏ-vàng bay lên từ dưới --- */
+@keyframes lantern-rise {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-125vh);
+  }
+}
+
+@keyframes lantern-sway {
+  from {
+    transform: translateX(-14px) rotate(-3deg);
+  }
+  to {
+    transform: translateX(14px) rotate(3deg);
+  }
+}
+
+.auth-lantern {
+  position: absolute;
+  top: 105%;
+  animation: lantern-rise linear infinite;
+  will-change: transform;
+}
+
+.lantern-sway {
+  display: block;
+  position: relative;
+  animation: lantern-sway ease-in-out infinite alternate;
+}
+
+.lantern-body {
+  display: block;
+  width: 100%;
+  aspect-ratio: 0.8;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+}
+
+.lantern-red {
+  background: linear-gradient(180deg, #f87171, #dc2626 55%, #991b1b);
+  box-shadow:
+    0 0 28px rgba(239, 68, 68, 0.55),
+    inset 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+.lantern-gold {
+  background: linear-gradient(180deg, #fde68a, #f59e0b 55%, #b45309);
+  box-shadow:
+    0 0 28px rgba(245, 158, 11, 0.55),
+    inset 0 0 12px rgba(255, 255, 255, 0.3);
+}
+
+.lantern-flame {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 6px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 12px #fde047;
+}
+
+/* --- Mây: gom tất cả mây vào 1 lớp --- */
+.auth-clouds {
+  position: absolute;
+  inset: 0;
+}
+
+.auth-cloud-low {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.7);
+  filter: blur(16px);
+  animation: cloud-drift linear infinite;
+  will-change: transform;
+}
+
+/* --- Lớp phủ tối: mọi thứ tối lại khi lồng đèn thu thẻ (nửa đầu 0.7s) --- */
+.auth-darken {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.94);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+
+.is-leaving .auth-darken {
+  opacity: 1;
+}
+
+/* --- Lồng đèn thu thẻ: phát sáng mạnh hơn (nó là nguồn sáng duy nhất lúc tối) --- */
+.is-leaving .lantern-cage {
+  filter: drop-shadow(0 0 28px rgba(147, 197, 253, 0.95));
+}
+
+/* --- Ánh sáng trong lồng đèn: vàng rồi búng ra xanh (chu kỳ 4s) --- */
+@keyframes lantern-core-yellow {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  66%,
+  76% {
+    opacity: 0;
+  }
+  82%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes lantern-core-blue {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  66%,
+  76% {
+    opacity: 1;
+  }
+  82%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lantern-halo-color {
+  0%,
+  60% {
+    fill: rgba(253, 230, 138, 0.22);
+  }
+  66%,
+  76% {
+    fill: rgba(147, 197, 253, 0.28);
+  }
+  82%,
+  100% {
+    fill: rgba(253, 230, 138, 0.22);
+  }
+}
+
+@keyframes lantern-glow-color {
+  0%,
+  60% {
+    filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.5));
+  }
+  66%,
+  76% {
+    filter: drop-shadow(0 0 26px rgba(56, 189, 248, 0.8));
+  }
+  82%,
+  100% {
+    filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.5));
+  }
+}
+
+@keyframes lantern-burst-ring {
+  0%,
+  60% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  66% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  82% {
+    transform: scale(3.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(3.5);
+    opacity: 0;
+  }
+}
+
+.lantern-core-yellow {
+  animation: lantern-core-yellow 4s linear infinite;
+}
+
+.lantern-core-blue {
+  opacity: 0;
+  animation: lantern-core-blue 4s linear infinite;
+}
+
+.lantern-halo {
+  animation: lantern-halo-color 4s linear infinite;
+}
+
+.lantern-burst-ring {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  animation: lantern-burst-ring 4s linear infinite;
+}
+
+/* --- Sóng xung kích + sóng liquid khi thẻ được nhả ra (to, làm biến dạng xung quanh) --- */
+@keyframes card-shockwave {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes card-liquid {
+  0% {
+    transform: scale(0.85) rotate(0deg);
+    border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.15) rotate(4deg);
+    border-radius: 45% 55% 42% 58% / 55% 45% 52% 48%;
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.4) rotate(-3deg);
+    border-radius: 52% 48% 60% 40% / 45% 58% 42% 55%;
+    opacity: 0;
+  }
+}
+
+@keyframes lantern-release-burst {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(7);
+    opacity: 0;
+  }
+}
+
+/* Vòng xung kích bung ra từ thẻ khi được nhả (to gấp đôi trước). */
+.auth-card-entering::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 3px solid rgba(56, 189, 248, 0.8);
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.6);
+  animation: card-shockwave 0.9s ease-out both;
+  pointer-events: none;
+}
+
+/* Sóng liquid (kiểu iPhone): blob hữu cơ biến dạng + loang ra khi thẻ được nhả. */
+.auth-card-entering::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+  border: 1.5px solid rgba(147, 197, 253, 0.5);
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.12), transparent 70%);
+  animation: card-liquid 0.9s ease-out both;
+  pointer-events: none;
+}
+
+/* Vòng xung kích bung ra từ lồng đèn đúng lúc nhả thẻ (chạy 1 lần mỗi lần nhả). */
+.lantern-release-ring {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 3px solid rgba(56, 189, 248, 0.8);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.7);
+  opacity: 0;
+  pointer-events: none;
+  animation: lantern-release-burst 0.9s ease-out both;
+}
+
+/* --- Tinh cầu trên viền tròn (hào quang) --- */
+@keyframes orb-orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.auth-orb-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(88vw, 92vh, 780px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  animation: orb-orbit linear infinite;
+  pointer-events: none;
+}
+
+.auth-orb {
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+}
+
+/* --- Sao băng từ góc trên phải, mỗi 5s --- */
+@keyframes meteor-fly {
+  0% {
+    transform: rotate(50deg) translateX(0);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  18% {
+    transform: rotate(50deg) translateX(-55vw);
+    opacity: 1;
+  }
+  22% {
+    transform: rotate(50deg) translateX(-60vw);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(50deg) translateX(-60vw);
+    opacity: 0;
+  }
+}
+
+.auth-meteor {
+  position: absolute;
+  width: 140px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffffff, rgba(147, 197, 253, 0.7) 35%, transparent);
+  box-shadow: 0 0 12px rgba(147, 197, 253, 0.9);
+  opacity: 0;
+  animation: meteor-fly 5s linear infinite;
+  pointer-events: none;
+}
+
+.auth-meteor::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 14px #bae6fd;
+}
+
+/* --- Lớp sóng xung kích toàn màn hình: làm mờ + rung nhẹ mọi thứ xung quanh trong chốc lát --- */
+@keyframes auth-shockwave {
+  0% {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    transform: scale(1);
+  }
+  15% {
+    opacity: 1;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    transform: scale(1.015);
+  }
+  40% {
+    opacity: 0.6;
+    backdrop-filter: blur(1.5px);
+    -webkit-backdrop-filter: blur(1.5px);
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+    transform: scale(1);
+  }
+}
+
+.auth-shockwave {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8% 88%, rgba(56, 189, 248, 0.22), transparent 42%),
+    radial-gradient(circle at 50% 50%, rgba(147, 197, 253, 0.14), transparent 62%);
+  opacity: 0;
+  animation: auth-shockwave 0.9s ease-out both;
+}
+
+/* ============================================================
+   ĐỢT NÂNG CẤP AUTH (25/11/2026) — 6 điểm theo yêu cầu.
+   Các @keyframes trùng tên ở đây thắng vì nằm sau (thứ tự CSS).
+   ============================================================ */
+
+/* --- 1. Mở trang: nền sáng dần + chiều sâu + ánh sáng quét --- */
+@keyframes backdrop-enter {
+  0% { opacity: 0; filter: brightness(0.55); }
+  100% { opacity: 1; filter: brightness(1); }
+}
+.auth-backdrop {
+  animation: backdrop-enter 1s ease-out both;
+}
+@keyframes entrance-sweep {
+  0% { transform: translateX(-160%) rotate(18deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateX(160%) rotate(18deg); opacity: 0; }
+}
+.auth-entrance-sweep {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.28) 45%, rgba(255, 255, 255, 0.35) 50%, rgba(147, 197, 253, 0.28) 55%, transparent);
+  filter: blur(6px);
+  opacity: 0;
+  animation: entrance-sweep 0.9s ease-out 0.35s both;
+  pointer-events: none;
+}
+
+/* --- 1b. Thẻ auth mở trang lần đầu: 3D có quán tính --- */
+@keyframes card-first-in {
+  0% { transform: perspective(900px) rotateX(16deg) translateY(36px) scale(0.93); opacity: 0; }
+  60% { transform: perspective(900px) rotateX(-3deg) translateY(-5px) scale(1.015); opacity: 1; }
+  80% { transform: perspective(900px) rotateX(1.5deg) translateY(2px) scale(0.998); opacity: 1; }
+  100% { transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); opacity: 1; }
+}
+.is-first-load .auth-card {
+  animation: card-first-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+/* --- 2. Parallax nhiều lớp theo chuột (biến --mx/--my do JS đặt, -1..1) --- */
+.auth-star { translate: calc(var(--mx, 0) * 5px) calc(var(--my, 0) * 5px); }
+.auth-planet { translate: calc(var(--mx, 0) * 8px) calc(var(--my, 0) * 8px); }
+.auth-halo-ring { translate: calc(var(--mx, 0) * 10px) calc(var(--my, 0) * 10px); }
+.auth-orb-orbit { translate: calc(var(--mx, 0) * 10px) calc(var(--my, 0) * 10px); }
+.crane-path { translate: calc(var(--mx, 0) * 18px) calc(var(--my, 0) * 18px); }
+.paper-crane { translate: calc(var(--mx, 0) * 18px) calc(var(--my, 0) * 18px); }
+.crane-node { translate: calc(var(--mx, 0) * 18px) calc(var(--my, 0) * 18px); }
+.auth-clouds { translate: calc(var(--mx, 0) * 14px) calc(var(--my, 0) * 14px); }
+.auth-lantern { translate: calc(var(--mx, 0) * 16px) calc(var(--my, 0) * 16px); }
+.lantern-cage { translate: calc(var(--mx, 0) * 12px) calc(var(--my, 0) * 12px); }
+.auth-aurora { translate: calc(var(--mx, 0) * 10px) calc(var(--my, 0) * 10px); }
+
+/* --- 2b. Chuyển động tự nhiên hơn (ghi đè keyframes cũ) --- */
+@keyframes rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 0.9; }
+  25% { transform: translate(6px, -28vh); }
+  50% { transform: translate(-6px, -57vh); }
+  75% { transform: translate(5px, -86vh); opacity: 0.9; }
+  100% { transform: translate(0, -115vh); opacity: 0; }
+}
+@keyframes cloud-drift {
+  0% { transform: translateX(-25vw) translateY(0); }
+  25% { transform: translateX(8vw) translateY(-5px); }
+  50% { transform: translateX(42vw) translateY(3px); }
+  75% { transform: translateX(76vw) translateY(-4px); }
+  100% { transform: translateX(110vw) translateY(0); }
+}
+@keyframes lantern-sway {
+  0% { transform: rotate(-2.2deg) translateY(0); }
+  25% { transform: rotate(1.4deg) translateY(-2px); }
+  50% { transform: rotate(2.4deg) translateY(0); }
+  75% { transform: rotate(-1.2deg) translateY(2px); }
+  100% { transform: rotate(-2.2deg) translateY(0); }
+}
+.lantern-cage {
+  animation: lantern-sway 6s ease-in-out infinite;
+}
+
+/* --- 3. Focus: viền sáng chạy + nhãn phản hồi tức thì --- */
+.auth-card label {
+  transition: color 0.15s ease, text-shadow 0.15s ease;
+}
+.auth-card label:has(+ .auth-input:focus) {
+  color: #0891b2;
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+}
+@keyframes input-focus-run {
+  0% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35), -5px 0 14px rgba(34, 211, 238, 0.55); }
+  25% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35), 0 -5px 14px rgba(34, 211, 238, 0.55); }
+  50% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35), 5px 0 14px rgba(34, 211, 238, 0.55); }
+  75% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35), 0 5px 14px rgba(34, 211, 238, 0.55); }
+  100% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35), -5px 0 14px rgba(34, 211, 238, 0.55); }
+}
+.auth-input:focus {
+  animation: input-focus-run 1.6s linear infinite;
+}
+
+/* --- 3b. Nút: nén khi bấm + sáng lan + loading rõ ràng --- */
+.btn-neon {
+  overflow: hidden;
+  transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn-neon:not(.absolute) {
+  position: relative;
+}
+.btn-neon:active {
+  transform: scale(0.96) translateY(1px);
+  box-shadow: 0 0 0 6px rgba(34, 211, 238, 0.25), 0 0 32px rgba(34, 211, 238, 0.7);
+}
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes btn-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.btn-neon:disabled {
+  cursor: wait;
+  filter: saturate(0.85);
+}
+.btn-neon:disabled::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  animation: btn-spin 0.7s linear infinite;
+}
+.btn-neon:disabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.25) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: btn-shimmer 1.2s linear infinite;
+  pointer-events: none;
+}
+
+/* --- 4. Chuyển trang: motion blur + giãn theo hướng bay + nhả nhanh hơn --- */
+@keyframes card-collect {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0px); }
+  18% { transform: translate(-3vw, 2.5vh) scale(0.96); opacity: 1; filter: blur(0px); }
+  38% { transform: translate(-11vw, 9vh) scale(0.86, 0.78); opacity: 1; filter: blur(1.5px); }
+  58% { transform: translate(-21vw, 17vh) scale(0.64, 0.56); opacity: 0.95; filter: blur(2px); }
+  76% { transform: translate(-30vw, 24vh) scale(0.38); opacity: 0.7; filter: blur(1px); }
+  90% { transform: translate(-37vw, 30vh) scale(0.16); opacity: 0.3; filter: blur(0px); }
+  100% { transform: translate(-43vw, 35vh) scale(0.05); opacity: 0; filter: blur(0px); }
+}
+@keyframes card-release {
+  0% { transform: translate(-43vw, 35vh) scale(0.05); opacity: 0; filter: blur(2px); }
+  45% { transform: translate(-6vw, 5vh) scale(0.94, 0.86); opacity: 1; filter: blur(1.5px); }
+  65% { transform: translate(1.5vw, -1.5vh) scale(1.05); opacity: 1; filter: blur(0px); }
+  80% { transform: translate(-0.6vw, 0.6vh) scale(0.99); opacity: 1; filter: blur(0px); }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0px); }
+}
+.auth-card-entering {
+  animation: card-release 0.6s linear both;
+}
+
+/* --- 5. Mỗi trang một điểm nhấn (dùng data-page trên backdrop) --- */
+[data-page="register"] .auth-halo-ring {
+  border-color: rgba(216, 180, 254, 0.55);
+  box-shadow: 0 0 60px rgba(167, 139, 250, 0.35), 0 0 120px rgba(240, 171, 252, 0.2), inset 0 0 60px rgba(167, 139, 250, 0.2);
+}
+[data-page="forgot-password"] .auth-halo-ring {
+  border-color: rgba(253, 230, 138, 0.55);
+  box-shadow: 0 0 60px rgba(245, 158, 11, 0.35), 0 0 120px rgba(253, 230, 138, 0.2), inset 0 0 60px rgba(245, 158, 11, 0.2);
+}
+[data-page="register"] .auth-beam {
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.35) 45%, rgba(240, 171, 252, 0.4) 50%, rgba(167, 139, 250, 0.35) 55%, transparent);
+}
+[data-page="forgot-password"] .auth-beam {
+  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.35) 45%, rgba(253, 230, 138, 0.4) 50%, rgba(245, 158, 11, 0.35) 55%, transparent);
+}
+
+/* --- 5b. Quên mật khẩu: chuyển bước mượt (form trượt + mờ) --- */
+@keyframes auth-step-in {
+  from { transform: translateX(16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.auth-card form {
+  animation: auth-step-in 0.35s ease-out both;
+}
+.auth-step-pill {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* --- 6. Tôn trọng người dùng giảm chuyển động --- */
+@media (prefers-reduced-motion: reduce) {
+  .auth-backdrop,
+  .is-first-load .auth-card,
+  .auth-card-entering,
+  .auth-card-leaving,
+  .auth-entrance-sweep {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ============================================================
+   ĐỢT NÂNG CẤP CHUYỂN ĐỘNG (25/11/2026) — ưu tiên chuyển động.
+   Ghi đè các định nghĩa trước (nằm sau nên thắng theo thứ tự CSS).
+   ============================================================ */
+
+/* --- Quỹ đạo responsive: tính từ vị trí thực của thẻ và lồng đèn --- */
+:root {
+  --lw: 130px;
+  --lb: 5vh;
+  --cdx: calc(var(--lw) / 2 - 48vw);
+  --cdy: calc(50vh - var(--lb) - var(--lw) * 0.65);
+}
+@media (max-width: 639px) {
+  :root {
+    --lw: 90px;
+    --lb: 3vh;
+  }
+}
+.lantern-cage {
+  width: var(--lw);
+  bottom: var(--lb);
+}
+@keyframes card-collect {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0px); }
+  18% { transform: translate(calc(var(--cdx) * 0.07), calc(var(--cdy) * 0.07)) scale(0.96); opacity: 1; filter: blur(0px); }
+  38% { transform: translate(calc(var(--cdx) * 0.26), calc(var(--cdy) * 0.26)) scale(0.86, 0.78); opacity: 1; filter: blur(1.5px); }
+  58% { transform: translate(calc(var(--cdx) * 0.49), calc(var(--cdy) * 0.49)) scale(0.64, 0.56); opacity: 0.95; filter: blur(2px); }
+  76% { transform: translate(calc(var(--cdx) * 0.7), calc(var(--cdy) * 0.7)) scale(0.38); opacity: 0.7; filter: blur(1px); }
+  90% { transform: translate(calc(var(--cdx) * 0.86), calc(var(--cdy) * 0.86)) scale(0.16); opacity: 0.3; filter: blur(0px); }
+  100% { transform: translate(var(--cdx), var(--cdy)) scale(0.05); opacity: 0; filter: blur(0px); }
+}
+@keyframes card-release {
+  0% { transform: translate(var(--cdx), var(--cdy)) scale(0.05); opacity: 0; filter: blur(2px); }
+  45% { transform: translate(calc(var(--cdx) * 0.14), calc(var(--cdy) * 0.14)) scale(0.94, 0.86); opacity: 1; filter: blur(1.5px); }
+  65% { transform: translate(calc(var(--cdx) * -0.04), calc(var(--cdy) * -0.04)) scale(1.05); opacity: 1; filter: blur(0px); }
+  80% { transform: translate(calc(var(--cdx) * 0.015), calc(var(--cdy) * 0.015)) scale(0.99); opacity: 1; filter: blur(0px); }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0px); }
+}
+
+/* --- Hạc giấy bay dọc đường chấm nối + nhịp vỗ tự nhiên --- */
+@keyframes crane-flight {
+  0% { transform: translate(0, 0); opacity: 0; }
+  3% { opacity: 1; }
+  19% { transform: translate(-4vw, -27vh); opacity: 1; }
+  37% { transform: translate(4vw, -50vh); opacity: 1; }
+  46% { transform: translate(15vw, -56vh); opacity: 1; }
+  70% { transform: translate(50vw, -57vh); opacity: 1; }
+  83% { transform: translate(68vw, -53vh); opacity: 1; }
+  95% { transform: translate(78vw, -32vh); opacity: 1; }
+  98% { transform: translate(78vw, -32vh); opacity: 0; }
+  100% { transform: translate(78vw, -32vh); opacity: 0; }
+}
+.paper-crane {
+  animation: crane-flight linear infinite;
+}
+@keyframes crane-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+.paper-crane-svg {
+  animation: crane-bob var(--bob, 2.2s) ease-in-out infinite;
+}
+@keyframes crane-flap-high {
+  0%, 100% { transform: rotate(-10deg); }
+  18% { transform: rotate(12deg); }
+  45% { transform: rotate(-4deg); }
+  70% { transform: rotate(8deg); }
+}
+@keyframes crane-flap-low {
+  0%, 100% { transform: rotate(8deg); }
+  18% { transform: rotate(-10deg); }
+  45% { transform: rotate(3deg); }
+  70% { transform: rotate(-6deg); }
+}
+.crane-wing-high {
+  animation: crane-flap-high var(--flap, 0.9s) ease-in-out infinite;
+}
+.crane-wing-low {
+  animation: crane-flap-low var(--flap, 0.9s) ease-in-out infinite;
+}
+
+/* --- Hoa đăng nhỏ: trả lại nhịp đung đưa ngang (tách khỏi lantern-sway của lồng đèn lớn) --- */
+@keyframes lantern-sway-x {
+  0% { transform: translateX(-14px) rotate(-3deg) translateY(0); }
+  25% { transform: translateX(-5px) rotate(-1deg) translateY(-3px); }
+  50% { transform: translateX(4px) rotate(1deg) translateY(0); }
+  75% { transform: translateX(10px) rotate(2deg) translateY(-2px); }
+  100% { transform: translateX(14px) rotate(3deg) translateY(0); }
+}
+.lantern-sway {
+  animation: lantern-sway-x ease-in-out infinite alternate;
+}
+
+/* --- Bỏ đồng bộ chu kỳ: tia quét, vòng hào quang, chu kỳ sáng lồng đèn --- */
+.auth-beam {
+  animation-duration: 9.7s;
+}
+.auth-halo-ring {
+  animation-duration: 61.3s;
+}
+.lantern-cage-svg,
+.lantern-core-yellow,
+.lantern-core-blue,
+.lantern-halo,
+.lantern-burst-ring {
+  animation-duration: 4.3s;
+}
+
+/* --- Lồng đèn phản ứng khi tia sáng mở trang quét qua --- */
+@keyframes lantern-entrance-flare {
+  0% { opacity: 0; transform: scale(0.7); }
+  30% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+.auth-lantern-flare {
+  position: absolute;
+  left: 2%;
+  bottom: var(--lb);
+  width: var(--lw);
+  aspect-ratio: 120 / 170;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 54%, rgba(255, 255, 255, 0.9), rgba(253, 230, 138, 0.55) 35%, rgba(56, 189, 248, 0.25) 60%, transparent 75%);
+  opacity: 0;
+  animation: lantern-entrance-flare 1.1s ease-out 0.7s both;
+  pointer-events: none;
+}
+
+/* --- Chuyển trang thành một chuỗi duy nhất: lồng đèn nổ trước, thẻ và sóng theo sau --- */
+.auth-shockwave {
+  animation-delay: 0.12s;
+}
+@keyframes card-shockwave {
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.auth-card-entering::after {
+  animation: card-shockwave 0.9s ease-out 0.15s both;
+}
+.auth-card-entering::before {
+  animation-delay: 0.2s;
+}
+
+/* --- Thẻ auth kiểu giao diện game cao cấp: kính + kim loại, ánh sáng có hướng --- */
+.auth-card {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.9) 42%, rgba(226, 232, 240, 0.94) 100%) padding-box,
+    linear-gradient(135deg, #22d3ee, #a78bfa 50%, #f0abfc) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.3),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    inset -1px 0 0 rgba(148, 163, 184, 0.18),
+    0 24px 60px rgba(2, 6, 23, 0.5),
+    0 0 44px rgba(34, 211, 238, 0.18);
+}
+
+/* --- Lỗi validation: trượt vào + rung nhẹ + viền đỏ trên ô nhập --- */
+@keyframes error-in {
+  0% { transform: translateY(-4px); opacity: 0; }
+  30% { transform: translateY(0) translateX(-4px); opacity: 1; }
+  50% { transform: translateX(4px); }
+  70% { transform: translateX(-2px); }
+  100% { transform: translateX(0); opacity: 1; }
+}
+.auth-card .text-danger {
+  animation: error-in 0.35s ease-out both;
+}
+.auth-card form:has(.text-danger) .auth-input {
+  border-color: rgba(239, 68, 68, 0.7);
+}
+
+/* --- Quên mật khẩu: bước đã xong phát sáng, bước hiện tại thở --- */
+.auth-step-done {
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
+}
+@keyframes step-pulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(34, 211, 238, 0.5); }
+  50% { box-shadow: 0 0 22px rgba(34, 211, 238, 0.85); }
+}
+.auth-step-current {
+  animation: step-pulse 1.6s ease-in-out infinite;
+}
+
+/* ============================================================
+   ĐỢT ULTIMATE (25/11/2026) — lồng đèn nhả thẻ thành khoảnh khắc AAA.
+   3 giai đoạn: tích năng lượng → phóng → va chạm + nổ lần 2.
+   Đồng bộ theo cờ blast trong context (launch 0ms, impact 400ms,
+   hết hitstop 520ms, hết blast 1600ms).
+   ============================================================ */
+
+/* --- Giai đoạn 1 (is-leaving): cả cảnh bị hút về lõi lồng đèn ---
+   Lực kéo/push chạy bằng Web Animations API trong AuthBackdrop — KHÔNG dùng
+   CSS animation ở đây, vì animation sẽ thay thế hiệu ứng nền (bay, rơi, xoay)
+   làm vật thể biến mất rồi đột ngột xuất hiện. Riêng vòng hào quang siết lại
+   bằng scale/filter (transition, không chạm tới transform xoay của nó). --- */
+.auth-halo-ring {
+  transition: scale 0.7s ease-out, filter 0.7s ease-out;
+}
+.is-leaving .auth-halo-ring {
+  scale: 0.9;
+  filter: brightness(1.6);
+  transition: scale 0.7s ease-in, filter 0.7s ease-in;
+}
+.auth-charge-glow {
+  position: absolute;
+  left: calc(2% + var(--lw) / 2);
+  bottom: calc(var(--lb) + var(--lw) * 0.65);
+  width: calc(var(--lw) * 3.2);
+  aspect-ratio: 1;
+  transform: translate(-50%, 50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 230, 138, 0.55), rgba(56, 189, 248, 0.22) 45%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.7s ease-in;
+  pointer-events: none;
+}
+.is-leaving .auth-charge-glow {
+  opacity: 1;
+}
+
+/* --- Lực đẩy theo khoảng cách (2 cú nổ, có độ trễ + lò xo) --- */
+@keyframes blast-push-2 {
+  0% { translate: 0 0; }
+  25% { translate: var(--p2x, 0px) var(--p2y, 0px); }
+  55% { translate: calc(var(--p2x, 0px) * -0.3) calc(var(--p2y, 0px) * -0.3); }
+  80% { translate: calc(var(--p2x, 0px) * 0.12) calc(var(--p2y, 0px) * 0.12); }
+  100% { translate: 0 0; }
+}
+@keyframes blast-push-3 {
+  0% { translate: 0 0; }
+  15% { translate: var(--p3x, 0px) var(--p3y, 0px); }
+  38% { translate: calc(var(--p3x, 0px) * -0.38) calc(var(--p3y, 0px) * -0.38); }
+  62% { translate: calc(var(--p3x, 0px) * 0.18) calc(var(--p3y, 0px) * 0.18); }
+  82% { translate: calc(var(--p3x, 0px) * -0.07) calc(var(--p3y, 0px) * -0.07); }
+  100% { translate: 0 0; }
+}
+/* Lực đẩy (blast-push-2/3) chạy bằng Web Animations API trong AuthBackdrop,
+   không dùng CSS animation để khỏi thay thế hiệu ứng nền. */
+
+/* --- Hạc giấy: chao mạnh khi phóng (giữ đường bay + nhịp vỗ) --- */
+@keyframes crane-bank {
+  0% { rotate: 0deg; }
+  30% { rotate: 22deg; }
+  60% { rotate: -8deg; }
+  100% { rotate: 0deg; }
+}
+/* Hạc chao + bị đẩy chạy bằng Web Animations API (rotate/translate riêng),
+   không liệt kê lại crane-flight ở đây để khỏi restart nó về opacity 0. */
+
+/* --- Lồng đèn: giật lùi khi phóng + bị đẩy lần nữa khi thẻ nổ --- */
+/* Lồng đèn giật lùi khi phóng = lực đẩy phase 2 mạnh hơn (WAAPI đọc biến này). */
+.lantern-cage {
+  --p2x: -18px; --p2y: 14px; --p2d: 0s;
+  --p3x: -20px; --p3y: 24px; --p3d: 0.1s;
+}
+
+/* --- Quỹ đạo: bị ép méo khi phóng rồi bật lại --- */
+@keyframes orbit-squeeze {
+  0% { scale: 1 1; }
+  25% { scale: 1.16 0.8; }
+  60% { scale: 0.93 1.07; }
+  100% { scale: 1 1; }
+}
+/* Quỹ đạo ép méo + bị đẩy chạy bằng Web Animations API (scale/translate riêng),
+   không thay thế orbit-spin. */
+
+/* --- Vòng hào quang: siết lại khi tích năng lượng, nở ra khi thẻ nổ --- */
+/* Vòng hào quang nở ra khi thẻ nổ chạy bằng Web Animations API (scale riêng),
+   không thay thế halo-spin. */
+
+/* --- Hành tinh: bị đẩy khi thẻ nổ (nặng nên dịch ít, chậm) --- */
+.auth-planet {
+  --p2x: 6px; --p2y: -4px; --p2d: 0.12s;
+  --p3x: 0px; --p3y: 16px; --p3d: 0.18s;
+}
+/* Hành tinh bị đẩy bằng Web Animations API (đọc biến --p2/--p3 ở trên). */
+
+/* --- Đường chấm nối: méo nhẹ khi phóng --- */
+.crane-path {
+  --p2x: 4px; --p2y: -3px; --p2d: 0.06s;
+  --p3x: 0px; --p3y: 10px; --p3d: 0.12s;
+}
+/* Đường chấm nối bị đẩy bằng Web Animations API (đọc biến --p2/--p3 ở trên). */
+
+/* --- Camera: giật ngược khi phóng, rung mạnh rồi giảm nhanh khi va chạm --- */
+@keyframes camera-kick {
+  0% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(8px, -6px) scale(0.995); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+.auth-shell.is-launching {
+  animation: camera-kick 0.35s ease-out both;
+}
+@keyframes camera-shake {
+  0% { transform: translate(0, 0); }
+  10% { transform: translate(-7px, 5px); }
+  20% { transform: translate(6px, -4px); }
+  30% { transform: translate(-5px, 3px); }
+  40% { transform: translate(4px, -2px); }
+  55% { transform: translate(-3px, 2px); }
+  70% { transform: translate(2px, -1px); }
+  85% { transform: translate(-1px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+.auth-shell.is-impact {
+  animation: camera-shake 0.7s ease-out both;
+}
+
+/* --- Hit stop: toàn cảnh khựng ~120ms (chỉ đóng băng nền, thẻ giữ nhịp theo keyframe) --- */
+.auth-shell.is-hitstop .auth-backdrop * {
+  animation-play-state: paused !important;
+}
+
+/* --- Thẻ: hit stop + nén lại + bật ra (đồng bộ với impact ở 400ms) --- */
+@keyframes card-release {
+  0% { transform: translate(var(--cdx), var(--cdy)) scale(0.05); opacity: 0; filter: blur(2px); }
+  40% { transform: translate(calc(var(--cdx) * 0.18), calc(var(--cdy) * 0.18)) scale(0.94, 0.86); opacity: 1; filter: blur(1.5px); }
+  57% { transform: translate(0, 0) scale(1.02); opacity: 1; filter: blur(0px); }
+  62% { transform: translate(0, 0) scale(0.9, 0.94); opacity: 1; filter: blur(0px); }
+  68% { transform: translate(0, 0) scale(0.9, 0.94); opacity: 1; filter: blur(0px); }
+  76% { transform: translate(0, 0) scale(1.06); opacity: 1; filter: blur(0px); }
+  88% { transform: translate(0, 0) scale(0.99); opacity: 1; filter: blur(0px); }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0px); }
+}
+.auth-card-entering {
+  animation: card-release 0.7s linear both;
+}
+
+/* --- Viền thẻ cháy sáng khi nổ rồi hạ dần về trạng thái bình thường --- */
+.auth-card {
+  transition: box-shadow 1.2s ease-out;
+}
+.is-impact .auth-card {
+  transition: box-shadow 0.08s ease-out;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.3),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    inset -1px 0 0 rgba(148, 163, 184, 0.18),
+    0 24px 60px rgba(2, 6, 23, 0.5),
+    0 0 80px rgba(147, 197, 253, 0.95),
+    0 0 120px rgba(56, 189, 248, 0.6);
+}
+/* Sóng từ lồng đèn tới gần: viền thẻ sáng dần theo sóng (0.4s, đúng lúc
+   sóng chạm thẻ thì cú nổ tiếp nối bằng burn ở trên). */
+.auth-shell.is-launching .auth-card {
+  transition: box-shadow 0.4s ease-out;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.3),
+    inset 1px 0 0 rgba(255, 255, 255, 0.55),
+    inset -1px 0 0 rgba(148, 163, 184, 0.18),
+    0 24px 60px rgba(2, 6, 23, 0.5),
+    0 0 40px rgba(56, 189, 248, 0.45),
+    0 0 80px rgba(147, 197, 253, 0.25);
+}
+
+/* --- Thẻ "lắp ráp" sau cú nổ: logo, tiêu đề, ô nhập hiện lần lượt như
+   giao diện vừa được kích hoạt. Chỉ chạy khi thẻ tới tâm sau chuyển trang
+   (is-impact), lần mở trang đầu không chạy. Tổng ~0.5s để nhập ngay. --- */
+@keyframes assemble-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); filter: brightness(1.6); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+}
+.auth-shell.is-impact .auth-card > div:first-child > *,
+.auth-shell.is-impact .auth-card form > *,
+.auth-shell.is-impact .auth-card > p {
+  animation: assemble-in 0.2s ease-out both;
+}
+.auth-shell.is-impact .auth-card > div:first-child > *:nth-child(1) { animation-delay: 0s; }
+.auth-shell.is-impact .auth-card > div:first-child > *:nth-child(2) { animation-delay: 0.05s; }
+.auth-shell.is-impact .auth-card > div:first-child > *:nth-child(3) { animation-delay: 0.1s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(1) { animation-delay: 0.12s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(2) { animation-delay: 0.15s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(3) { animation-delay: 0.18s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(4) { animation-delay: 0.21s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(5) { animation-delay: 0.24s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(6) { animation-delay: 0.27s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(7) { animation-delay: 0.3s; }
+.auth-shell.is-impact .auth-card form > *:nth-child(8) { animation-delay: 0.33s; }
+.auth-shell.is-impact .auth-card > p { animation-delay: 0.36s; }
+
+/* --- Thoát sau đăng nhập thành công: thẻ bay vào cổng (to dần + mờ đi),
+   màn tối dần bằng lớp .auth-darken có sẵn. 0.55s rồi mới sang bản đồ —
+   bản đồ vào từ vũ trụ bằng lớp phủ .map-cosmic-entrance bên kia. --- */
+@keyframes card-exit {
+  from { transform: translate(0, 0) scale(1); opacity: 1; filter: blur(0px); }
+  60% { transform: translate(0, -28px) scale(1.08); opacity: 0.7; filter: blur(1px); }
+  to { transform: translate(0, -60px) scale(1.18); opacity: 0; filter: blur(3px); }
+}
+.auth-shell.is-exiting .auth-card {
+  animation: card-exit 0.55s ease-in both;
+}
+.auth-shell.is-exiting .auth-darken {
+  opacity: 1;
+  transition: opacity 0.55s ease-in;
+}
+
+/* --- Bản đồ vào từ vũ trụ sau đăng nhập: lớp phủ tối vũ trụ mờ dần, lộ
+   bản đồ sáng bên dưới. Chỉ hiện khi sessionStorage có cờ justLoggedIn. --- */
+.map-cosmic-entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(56, 189, 248, 0.25), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(139, 92, 246, 0.22), transparent 70%),
+    linear-gradient(180deg, #0b1026 0%, #111736 55%, #1e1b4b 100%);
+  animation: cosmic-entrance-out 0.9s ease-out both;
+}
+@keyframes cosmic-entrance-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* --- Vệt năng lượng sau thẻ khi lao đi --- */
+.auth-flight-trail {
+  position: absolute;
+  left: 6.5%;
+  bottom: 14%;
+  width: 55vmin;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.95), rgba(147, 197, 253, 0.6) 50%, transparent);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.7);
+  transform: rotate(-38deg);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+.is-launching .auth-flight-trail {
+  animation: flight-trail 0.5s ease-out both;
+}
+@keyframes flight-trail {
+  0% { opacity: 0; transform: rotate(-38deg) scaleX(0.2); }
+  30% { opacity: 1; transform: rotate(-38deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-38deg) scaleX(1.1); }
+}
+
+/* --- Cú nổ thứ hai từ thẻ: 3 vòng dư chấn + chớp sáng + hội tụ + khúc xạ --- */
+.auth-impact-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  border: 3px solid rgba(147, 197, 253, 0.9);
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.8), inset 0 0 24px rgba(56, 189, 248, 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes impact-ring {
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(9); opacity: 0; }
+}
+.is-impact .auth-impact-ring-1 {
+  animation: impact-ring 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0s both;
+}
+.is-impact .auth-impact-ring-2 {
+  animation: impact-ring 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+.is-impact .auth-impact-ring-3 {
+  animation: impact-ring 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+.auth-impact-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.55), rgba(147, 197, 253, 0.25) 40%, rgba(56, 189, 248, 0.12) 70%, transparent 85%);
+  opacity: 0;
+  pointer-events: none;
+}
+.is-impact .auth-impact-flash {
+  animation: impact-flash 0.8s ease-out both;
+}
+@keyframes impact-flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.auth-impact-converge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 400px;
+  height: 400px;
+  margin: -200px 0 0 -200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 30%, rgba(147, 197, 253, 0.35) 55%, rgba(255, 255, 255, 0.5) 70%, transparent 85%);
+  opacity: 0;
+  pointer-events: none;
+}
+.is-impact .auth-impact-converge {
+  animation: impact-converge 0.35s ease-in both;
+}
+@keyframes impact-converge {
+  0% { opacity: 0; transform: scale(1.6); }
+  60% { opacity: 0.9; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(0.5); }
+}
+.auth-impact-refract {
+  position: absolute;
+  inset: -2%;
+  background: radial-gradient(circle at 50% 50%, rgba(147, 197, 253, 0.1), transparent 60%);
+  opacity: 0;
+  pointer-events: none;
+}
+.is-impact .auth-impact-refract {
+  animation: impact-refract 0.7s ease-out both;
+}
+@keyframes impact-refract {
+  0% { opacity: 1; backdrop-filter: blur(2px) saturate(1.3); transform: scale(1.03); }
+  40% { opacity: 0.7; backdrop-filter: blur(1px) saturate(1.1); transform: scale(1.01); }
+  100% { opacity: 0; backdrop-filter: blur(0); transform: scale(1); }
+}
+
+/* --- Giảm chuyển động: thay rung + biến dạng mạnh bằng chớp sáng ngắn, rõ --- */
+@media (prefers-reduced-motion: reduce) {
+  .auth-shell.is-launching,
+  .auth-shell.is-impact {
+    animation: none !important;
+  }
+  .is-launching .blastable,
+  .is-impact .blastable,
+  .is-launching .paper-crane,
+  .is-impact .paper-crane,
+  .is-launching .lantern-cage,
+  .is-impact .lantern-cage,
+  .is-launching .auth-orbit,
+  .is-impact .auth-orbit,
+  .is-impact .auth-halo-ring,
+  .is-launching .auth-planet,
+  .is-impact .auth-planet,
+  .is-launching .crane-path,
+  .is-impact .crane-path,
+  .is-leaving .blastable,
+  .is-leaving .auth-halo-ring {
+    animation: none !important;
+  }
+  .is-impact .auth-impact-flash {
+    animation: impact-flash 0.5s ease-out both;
+  }
+}
+
+/* Ghim xem truoc khi bao diem ngap (giong ghim do cua Google Maps): cham do
+   vien trang, vong lan toa de nguoi dung thay dung cho vua bam. */
+.picked-pin-wrap {
+  background: transparent;
+  border: none;
+}
+.picked-pin {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  animation: picked-ping 1.2s ease-out infinite;
+}
+@keyframes picked-ping {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35); }
+  100% { box-shadow: 0 0 0 16px rgba(239, 68, 68, 0), 0 4px 12px rgba(0, 0, 0, 0.35); }
+}
+
+/* ============================================================
+   BẢN ĐỒ TỐI CAO CẤP — kiểu Location Intelligence (video mẫu)
+   Nền navy sâu, kính tối, phát sáng cyan, vật thể trôi, chữ nền khổng lồ.
+   Phạm vi chỉ trong .map-dark (trang bản đồ) — không đụng trang auth.
+   ============================================================ */
+
+/* Ghi đè token theme chỉ trong trang bản đồ. */
+.map-dark {
+  --color-bg: #0b1a33;
+  --color-ink: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-line: rgba(148, 163, 184, 0.22);
+  --color-brand: #22d3ee;
+  --color-brand-dark: #67e8f9;
+  --color-brand-light: rgba(34, 211, 238, 0.14);
+}
+
+/* Nền trang bản đồ: navy sâu + quầng sáng cyan/tím + lưới mờ. */
+.map-dark-bg {
+  background:
+    radial-gradient(900px 500px at 82% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(700px 420px at 8% 0%, rgba(99, 102, 241, 0.18), transparent 60%),
+    radial-gradient(800px 600px at 50% 115%, rgba(34, 211, 238, 0.08), transparent 60%),
+    linear-gradient(180deg, #050b1e 0%, #0a1730 55%, #0b1a33 100%);
+}
+
+/* bg-white trong trang bản đồ thành kính tối. */
+.map-dark .bg-white {
+  background-color: rgba(13, 27, 52, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.map-dark .hover\:bg-white:hover { background-color: rgba(20, 38, 68, 0.94); }
+/* bg-ink (toast + pill nhắc) giữ tối, vì --color-ink đã đổi thành sáng. */
+.map-dark .bg-ink { background-color: #0b1a33; }
+/* Các màu phụ trợ built-in: đổi sang phiên bản tối. */
+.map-dark .bg-cyan-50 { background-color: rgba(34, 211, 238, 0.12); }
+.map-dark .text-cyan-800 { color: #a5f3fc; }
+.map-dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.16); }
+.map-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18); }
+.map-dark .text-emerald-700 { color: #6ee7b7; }
+.map-dark .border-emerald-600 { border-color: rgba(16, 185, 129, 0.5); }
+.map-dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.18); }
+.map-dark .text-red-700 { color: #fca5a5; }
+.map-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.16); }
+.map-dark .text-amber-800 { color: #fcd34d; }
+
+/* Khung bản đồ tối: viền cyan phát sáng mạnh hơn. */
+.map-dark .neon-map {
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 211, 238, 0.35),
+    inset 0 0 60px rgba(34, 211, 238, 0.08);
+}
+
+/* Popup / tooltip Leaflet tối. */
+.map-dark .leaflet-popup-content-wrapper {
+  background: rgba(13, 27, 52, 0.96);
+  color: #e2e8f0;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.6), 0 0 20px rgba(34, 211, 238, 0.15);
+}
+.map-dark .leaflet-popup-tip {
+  background: rgba(13, 27, 52, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+}
+.map-dark .leaflet-popup-content { color: #e2e8f0; }
+.map-dark .leaflet-popup-content p { color: #e2e8f0; }
+.map-dark .leaflet-tooltip {
+  background: rgba(13, 27, 52, 0.93);
+  color: #e2e8f0;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55), 0 0 16px rgba(34, 211, 238, 0.12);
+}
+.map-dark .leaflet-tooltip-top::before { border-top-color: rgba(13, 27, 52, 0.93); }
+.map-dark .leaflet-bar a {
+  background: rgba(13, 27, 52, 0.9);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+.map-dark .leaflet-control-attribution {
+  background: rgba(5, 11, 30, 0.7);
+  color: #64748b;
+}
+.map-dark .leaflet-control-attribution a { color: #38bdf8; }
+
+/* Vòng phát sáng trôi (kiểu vòng torus trong video). */
+@keyframes map-ring-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(8deg); }
+}
+.map-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 2px solid rgba(34, 211, 238, 0.35);
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.25), inset 0 0 24px rgba(34, 211, 238, 0.12);
+  animation: map-ring-float 7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Hạt sáng trôi (kiểu hạt phát sáng trong video). */
+@keyframes map-particle-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.6; }
+  100% { transform: translate(18px, -70px); opacity: 0; }
+}
+.map-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: #67e8f9;
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.9);
+  animation: map-particle-drift linear infinite;
+  pointer-events: none;
+}
+
+/* Chữ nền khổng lồ mờ (kiểu chữ Location trong video). */
+.map-word {
+  position: absolute;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   SIDEBAR GIỚI THIỆU — 4 khâu tự chuyển động như dashboard video
+   ============================================================ */
+
+/* Khung sân khấu: kính tối, viền cyan, bóng sâu. */
+.intro-stage {
+  box-shadow:
+    0 0 0 1px rgba(34, 211, 238, 0.08),
+    0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+/* Hộp visual: cao cố định, căn giữa. */
+.intro-visual-box {
+  position: relative;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Nội dung khâu: trượt lên + mờ dần khi đổi khâu. */
+@keyframes intro-step-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.intro-step-in { animation: intro-step-in 0.5s ease both; }
+
+/* Thanh tiến trình 4s: chạy 0 -> 100%, tạm dừng khi rê chuột. */
+.intro-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+.intro-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #22d3ee, #8b5cf6);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+  animation: intro-progress 4s linear forwards;
+}
+.intro-progress-fill.intro-paused { animation-play-state: paused; }
+@keyframes intro-progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+/* Visual khâu 1: ghim đỏ nhấp nhô + vòng lan tỏa. */
+.intro-pin {
+  width: 30px;
+  height: 30px;
+  background: #ef4444;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  animation: intro-pin-bob 1.6s ease-in-out infinite;
+}
+@keyframes intro-pin-bob {
+  0%, 100% { transform: rotate(-45deg) translate(0, 0); }
+  50% { transform: rotate(-45deg) translate(-4px, -4px); }
+}
+.intro-pin-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2px solid rgba(239, 68, 68, 0.7);
+  animation: intro-ring 1.6s ease-out infinite;
+}
+@keyframes intro-ring {
+  from { transform: translate(-50%, -50%) scale(0.6); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+}
+
+/* Visual khâu 2: radar quét xoay + chấm sáng giữa. */
+.intro-radar {
+  width: 96px;
+  height: 96px;
+  border-radius: 9999px;
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  background: conic-gradient(from 0deg, rgba(34, 211, 238, 0.55), transparent 70%);
+  animation: intro-spin 2s linear infinite;
+}
+@keyframes intro-spin {
+  to { transform: rotate(360deg); }
+}
+.intro-radar-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #22d3ee;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+  transform: translate(-50%, -50%);
+}
+
+/* Visual khâu 3: tick xanh bật ra + X đỏ ở góc. */
+.intro-check {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: #10b981;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+  animation: intro-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes intro-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.intro-cross {
+  position: absolute;
+  left: calc(50% + 30px);
+  top: calc(50% + 22px);
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.6);
+  animation: intro-fade-in 0.5s ease 0.25s both;
+}
+@keyframes intro-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Visual khâu 4: đường đi tự vẽ từ A tới B. */
+.intro-route-path {
+  stroke-dasharray: 300;
+  stroke-dashoffset: 300;
+  animation: intro-route-draw 1.2s ease-out forwards;
+}
+@keyframes intro-route-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ============================================================
+   TRANG GIỚI THIỆU (/gioi-thieu) — 6 thẻ quay vòng 3D,
+   cuộn mượt, con trỏ liquid trong suốt
+   ============================================================ */
+
+/* Nền trang: navy sâu như bản đồ tối. Ẩn con trỏ mặc định (chỉ chuột thật). */
+.intro-page {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    radial-gradient(900px 500px at 82% -10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(700px 420px at 8% 0%, rgba(99, 102, 241, 0.16), transparent 60%),
+    linear-gradient(180deg, #050b1e 0%, #0a1730 55%, #0b1a33 100%);
+  color: #e2e8f0;
+}
+@media (pointer: fine) {
+  .intro-page, .intro-page * { cursor: none; }
+}
+
+/* Sân khấu vòng 3D: perspective + chiều cao đủ cho vòng xoay. */
+.intro-ring-scene {
+  position: relative;
+  height: 420px;
+  margin-top: 2rem;
+  perspective: 1200px;
+  overflow: visible;
+}
+@media (max-width: 640px) {
+  .intro-ring-scene { height: 360px; }
+}
+.intro-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* Thẻ trên vòng: xếp theo góc 60 độ, đẩy ra theo bán kính --ring-r. */
+.intro-ring { --ring-r: 300px; }
+@media (max-width: 640px) {
+  .intro-ring { --ring-r: 195px; }
+}
+.intro-ring-card {
+  position: absolute;
+  left: -120px;
+  top: -110px;
+  width: 240px;
+  min-height: 220px;
+  padding: 20px;
+  text-align: left;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(13, 27, 52, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55), 0 0 24px rgba(34, 211, 238, 0.08);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(calc(var(--i) * 60deg)) translateZ(var(--ring-r));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.intro-ring-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55), 0 0 32px var(--accent);
+}
+@media (max-width: 640px) {
+  .intro-ring-card {
+    left: -90px;
+    top: -95px;
+    width: 180px;
+    min-height: 190px;
+    padding: 14px;
+  }
+}
+
+/* Mũi tên cuộn xuống: nhấp nhô nhẹ. */
+@keyframes intro-scroll-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+.intro-scroll-hint { animation: intro-scroll-bob 1.6s ease-in-out infinite; }
+
+/* Section hiện dần khi cuộn tới. */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Con trỏ liquid trong suốt: vòng kính mờ bám theo chuột + vệt mờ đi sau. */
+.liquid-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.1);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.35), inset 0 0 12px rgba(34, 211, 238, 0.15);
+  pointer-events: none;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  display: none;
+}
+.liquid-cursor-trail {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9998;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: rgba(34, 211, 238, 0.18);
+  box-shadow: 0 0 10px rgba(34, 211, 238, 0.4);
+  pointer-events: none;
+  display: none;
+}
+@media (pointer: fine) {
+  .liquid-cursor, .liquid-cursor-trail { display: block; }
+}
+.liquid-cursor.is-hover {
+  background: rgba(34, 211, 238, 0.28);
+  border-color: rgba(34, 211, 238, 0.9);
+  box-shadow: 0 0 28px rgba(34, 211, 238, 0.6), inset 0 0 18px rgba(34, 211, 238, 0.25);
+}
+
+/* Chuyển trang bản đồ ↔ giới thiệu: trang cũ thu nhỏ + mờ dần, trang mới
+   phóng to dần hiện ra. Dùng chung cho cả 2 chiều (đi và về). */
+@keyframes page-shrink-out {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.92); opacity: 0; }
+}
+@keyframes page-zoom-in {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.page-leaving { animation: page-shrink-out 0.5s ease-in both; }
+.page-entering { animation: page-zoom-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Ẩn con trỏ liquid trong lúc chuyển trang (nó là fixed nên sẽ lệch khi trang scale). */
+.page-leaving .liquid-cursor,
+.page-leaving .liquid-cursor-trail,
+.page-entering .liquid-cursor,
+.page-entering .liquid-cursor-trail {
+  display: none;
+}
+
+
