@@ -600,7 +600,7 @@ export default function FloodApp() {
                   onClick={() => setSeverityFilter(f.key)}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                     severityFilter === f.key
-                      ? "border-brand bg-brand text-white"
+                    ? "border-brand bg-brand text-slate-950"
                       : "border-line bg-white text-ink hover:bg-bg"
                   }`}
                 >

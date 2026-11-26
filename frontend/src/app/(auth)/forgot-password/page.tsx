@@ -152,15 +152,18 @@ export default function ForgotPasswordPage() {
 
       {step === 1 ? (
         <form onSubmit={sendCode} className="mt-5">
-          <label className="block text-sm font-semibold">Email</label>
-          <input
+          <label htmlFor="forgot-password-email" className="block text-sm font-semibold">Email</label>
+        <input
+          id="forgot-password-email"
+          name="email"
+          autoComplete="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="ban@email.com"
             className="auth-input mt-1"
           />
-          {error ? <p className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+          {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
           <button
             type="submit"
             disabled={loading}
@@ -173,8 +176,11 @@ export default function ForgotPasswordPage() {
 
       {step === 2 ? (
         <form onSubmit={verifyCode} className="mt-5">
-          <label className="block text-sm font-semibold">Mã xác minh (6 số)</label>
-          <input
+          <label htmlFor="forgot-password-otp" className="block text-sm font-semibold">Mã xác minh (6 số)</label>
+        <input
+          id="forgot-password-otp"
+          name="otp"
+          autoComplete="one-time-code"
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="123456"
@@ -184,7 +190,7 @@ export default function ForgotPasswordPage() {
           {notice ? (
             <p className="mt-3 rounded-lg bg-brand-light p-3 text-sm text-brand-dark">{notice}</p>
           ) : null}
-          {error ? <p className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+          {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
           <button
             type="submit"
             disabled={loading}
@@ -204,23 +210,29 @@ export default function ForgotPasswordPage() {
 
       {step === 3 ? (
         <form onSubmit={resetPass} className="mt-5">
-          <label className="block text-sm font-semibold">Mật khẩu mới</label>
-          <input
+          <label htmlFor="forgot-password-password" className="block text-sm font-semibold">Mật khẩu mới</label>
+        <input
+          id="forgot-password-password"
+          name="password"
+          autoComplete="new-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Ít nhất 8 ký tự"
             className="auth-input mt-1"
           />
-          <label className="mt-4 block text-sm font-semibold">Nhập lại mật khẩu mới</label>
-          <input
+          <label htmlFor="forgot-password-confirm" className="mt-4 block text-sm font-semibold">Nhập lại mật khẩu mới</label>
+        <input
+          id="forgot-password-confirm"
+          name="confirm"
+          autoComplete="new-password"
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             placeholder="Nhập lại mật khẩu mới"
             className="auth-input mt-1"
           />
-          {error ? <p className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+          {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
           <button
             type="submit"
             disabled={loading}

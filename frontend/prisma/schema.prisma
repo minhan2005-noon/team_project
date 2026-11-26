@@ -22,7 +22,6 @@ model User {
   reports          FloodReport[]
   reportVotes      ReportVerification[]
   reportComments   ReportComment[]
-  auditLogs        AuditLog[]
   shopReservations ShopReservation[]
 
   @@map("user")
@@ -150,7 +149,6 @@ model ReportComment {
 model AuditLog {
   id          String   @id
   actorUserId String?
-  actor       User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
   action      String
   targetType  String
   targetId    String   @default("")

@@ -1,0 +1,5 @@
+# Used with compose.yaml for the isolated QA project and host-side DB tests.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-55432}:5432"

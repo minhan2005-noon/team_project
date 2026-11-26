@@ -21,6 +21,38 @@ interface Msg {
 const WELCOME =
   "Chào bạn! Mình là trợ lý bản đồ ngập. Hỏi mình chỗ nào ngập nặng nhất, hôm nay có điểm ngập mới nào, đi từ A đến B có ngập không, đi qua chỗ ngập có an toàn không, hay báo cáo của tôi thế nào nhé.";
 
+/* Log chat: luu cau hoi that + y dinh bot doan vao localStorage de train
+   lai bot sau nay (toi da 200 cau moi nhat). Tai log bang nut "Tai log"
+   o goc tren khung chat. */
+const CHAT_LOG_KEY = "flood-chat-log";
+const CHAT_LOG_MAX = 200;
+
+function logChat(question: string, intent: string, source: string) {
+  try {
+    const raw = window.localStorage.getItem(CHAT_LOG_KEY);
+    const log = raw ? (JSON.parse(raw) as { q: string; intent: string; source?: string; time: string }[]) : [];
+    log.push({ q: question, intent, source, time: new Date().toISOString() });
+    window.localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(log.slice(-CHAT_LOG_MAX)));
+  } catch {
+    /* localStorage day hoac het dung luong: bo qua, khong lam hong chat. */
+  }
+}
+
+function downloadChatLog() {
+  try {
+    const raw = window.localStorage.getItem(CHAT_LOG_KEY) ?? "[]";
+    const blob = new Blob([raw], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "chat-log.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch {
+    /* Khong tai duoc log: bo qua. */
+  }
+}
+
 export default function ChatbotPanel({ reports, visibleReports, onFocusReport, onLoadRoute }: ChatbotPanelProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([{ role: "bot", text: WELCOME }]);
@@ -43,6 +75,7 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
     try {
       const reply = await answerChat(q, { reports, visibleReports }, memoryRef.current);
       if (reply.memory) memoryRef.current = reply.memory;
+      logChat(q, reply.memory?.lastIntent ?? "unknown", reply.source ?? "local");
       setMessages((prev) => [...prev, { role: "bot", text: reply.text, reply }]);
     } catch {
       setMessages((prev) => [...prev, { role: "bot", text: "Có lỗi khi trả lời, bạn thử lại nhé." }]);
@@ -84,14 +117,25 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
           <p className="text-sm font-bold text-cyan-300">Trợ lý ngập AI</p>
           <p className="text-xs text-slate-400">Trả lời bằng dữ liệu ngập thật trên bản đồ</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Đóng chat"
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={downloadChatLog}
+            aria-label="Tải log chat để train bot"
+            title="Tải log chat (câu hỏi thật để train bot)"
+            className="rounded-lg px-2 py-1 text-xs font-bold text-slate-400 hover:bg-white/10 hover:text-white"
+          >
+            Tải log
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Đóng chat"
           className="rounded-lg px-2 py-1 text-lg leading-none text-slate-400 hover:bg-white/10 hover:text-white"
         >
           ×
         </button>
+        </div>
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">

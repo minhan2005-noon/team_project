@@ -102,30 +102,39 @@ export default function RegisterPage() {
         <p className="mt-1 text-sm text-muted">Tạo tài khoản để báo điểm ngập và xác minh báo cáo.</p>
       </div>
       <form onSubmit={submit} className="mt-5">
-        <label className="block text-sm font-semibold">Tên hiển thị</label>
+        <label htmlFor="register-name" className="block text-sm font-semibold">Tên hiển thị</label>
         <input
+          id="register-name"
+          name="name"
+          autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="VD: Minh Ân"
           className="auth-input mt-1"
         />
-        <label className="mt-4 block text-sm font-semibold">Email</label>
+        <label htmlFor="register-email" className="mt-4 block text-sm font-semibold">Email</label>
         <input
+          id="register-email"
+          name="email"
+          autoComplete="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="ban@email.com"
           className="auth-input mt-1"
         />
-        <label className="mt-4 block text-sm font-semibold">Mật khẩu</label>
+        <label htmlFor="register-password" className="mt-4 block text-sm font-semibold">Mật khẩu</label>
         <input
+          id="register-password"
+          name="password"
+          autoComplete="new-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Ít nhất 8 ký tự"
           className="auth-input mt-1"
         />
-        {error ? <p className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
         <button
           type="submit"
           disabled={loading}

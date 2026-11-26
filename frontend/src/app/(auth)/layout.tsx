@@ -29,7 +29,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
       }
     >
       <AuthBackdrop />
-      {children}
+      <main id="auth-content" className="contents">{children}</main>
       {previewMode && (
         <button
           type="button"

@@ -1,0 +1,25 @@
+
+> flood-map-api@1.0.0 test
+> node --test
+
+AI scoring fallback activated: 
+(node:10705) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ Báo cáo, xác minh, ảnh và rollback trên PostgreSQL (262.724834ms)
+✔ uploaded photos keep the original bytes and SHA-256 (1.678875ms)
+✔ rejects unsupported formats, broken encoding and mismatched headers (0.342375ms)
+✔ rejects more than 2 MiB including at the base64 padding boundary (1.567167ms)
+✔ SSRF guard blocks internal, loopback, metadata, credentialed, and non-standard port URLs (3.9965ms)
+✔ sanitizeText strips NUL and control characters while keeping Vietnamese text (0.16975ms)
+✔ verifyInternalSecret fails closed by default and allows empty only when explicitly opted in (0.619333ms)
+✔ SlidingRateLimiter enforces per-policy limits and reports resetSeconds (0.146041ms)
+✔ extractContext only trusts X-Forwarded-For from loopback or private proxy addresses (0.666333ms)
+✔ decodePhoto rejects PNG polyglot containing embedded <script> or <svg> anywhere in buffer (0.430875ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 383.138333

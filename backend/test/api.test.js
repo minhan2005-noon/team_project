@@ -128,7 +128,17 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   await request("GET", path + "/photo", "author", undefined, 404);
   await request("DELETE", path, "author", undefined, 204);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_verification")).rows[0].n, 0);
+  const historyBeforeDeletion = (await pool.query(
+    'SELECT * FROM audit_log WHERE "actorUserId" = $1 ORDER BY id', ["author"])).rows;
+  assert.ok(historyBeforeDeletion.length > 0);
   await pool.query('DELETE FROM "user" WHERE id = $1', ["author"]);
+  const historyAfterDeletion = (await pool.query(
+    'SELECT * FROM audit_log WHERE "actorUserId" = $1 ORDER BY id', ["author"])).rows;
+  assert.deepEqual(historyAfterDeletion, historyBeforeDeletion);
+  await assert.rejects(pool.query('UPDATE audit_log SET action = $1 WHERE id = $2',
+    ["CHANGED", historyBeforeDeletion[0].id]), /append-only/);
+  await assert.rejects(pool.query('DELETE FROM audit_log WHERE id = $1',
+    [historyBeforeDeletion[0].id]), /append-only/);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_photo")).rows[0].n, 0);
   const demoSql = await readFile(new URL("../../database/seed-demo.sql", import.meta.url), "utf8");
   await pool.query(demoSql);
