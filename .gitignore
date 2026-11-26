@@ -16,3 +16,15 @@ build/
 # OS
 .DS_Store
 .vercel
+
+# Local quality artifacts
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+# Anh render tam
+tmp/
+
+output/pdf/
+
+output/pdf/

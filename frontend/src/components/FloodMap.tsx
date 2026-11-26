@@ -91,7 +91,7 @@ function MapBoundsReporter({
 }) {
   const map = useMap();
   const cbRef = useRef(onBoundsChange);
-  cbRef.current = onBoundsChange;
+  useEffect(() => { cbRef.current = onBoundsChange; }, [onBoundsChange]);
   const report = () => {
     const b = map.getBounds();
     cbRef.current([
