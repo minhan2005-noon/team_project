@@ -10,7 +10,7 @@ import {
   updateSchema,
   voteSchema,
 } from "./validation.js";
-import { currentUser } from "./services.js";
+import { currentUserWithRole } from "./services.js";
 import {
   changeReport,
   changeVote,
@@ -100,10 +100,19 @@ export function createApi({
       // 2. Fail-closed internal service authentication (unless explicitly relaxed for local tests).
       verifyInternalSecret(req, internalSecret, { allowEmpty: allowEmptyInternalSecret });
 
+      // Vai trò đi kèm phiên (MEMBER/ADMIN). Kênh nội bộ (frontend đã kiểm tra
+      // phiên và giữ INTERNAL_API_SECRET) chuyển role qua header; kênh trực tiếp
+      // đọc role từ phiên Better Auth. Mặc định MEMBER khi không rõ vai trò.
+      let isAdmin = false;
       const trustedUserId = internalSecret ? req.headers["x-authenticated-user-id"] : null;
-      userId = typeof trustedUserId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(trustedUserId)
-        ? trustedUserId
-        : await currentUser(authUrl, req.headers.cookie);
+      if (typeof trustedUserId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(trustedUserId)) {
+        userId = trustedUserId;
+        isAdmin = req.headers["x-authenticated-user-role"] === "ADMIN";
+      } else {
+        const user = await currentUserWithRole(authUrl, req.headers.cookie);
+        userId = user.id;
+        isAdmin = user.role === "ADMIN";
+      }
 
       // 3. Per-user sliding-window rate limiting.
       const ratePolicy = method === "GET" ? "read" : "mutate";
@@ -176,7 +185,7 @@ export function createApi({
       if (commentItemRoute) {
         if (method !== "DELETE") methodNotAllowed(res, "DELETE");
         const [, reportId, commentId] = commentItemRoute;
-        await transaction(pool, db => deleteComment(db, userId, reportId, commentId, ctx));
+        await transaction(pool, db => deleteComment(db, userId, reportId, commentId, ctx, isAdmin));
         res.writeHead(204, SECURITY_HEADERS);
         return res.end();
       }
@@ -191,7 +200,7 @@ export function createApi({
         const includeDisputed = url.searchParams.get("includeDisputed") === "true";
         const photo = await transaction(pool, async db => {
           await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
-          await findReport(db, aiUrl, userId, id, internalSecret, { includeDisputed });
+          await findReport(db, aiUrl, userId, id, internalSecret, { includeDisputed, isAdmin });
           return loadPhoto(db, id);
         });
         if (!photo) throw new HttpError(404, "Báo cáo không có ảnh tải lên.");
@@ -226,7 +235,7 @@ export function createApi({
       if (child === "resolve") {
         if (method !== "PATCH") methodNotAllowed(res, "PATCH");
         const { status } = await readBody(req, resolveSchema);
-        const report = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret));
+        const report = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret, isAdmin));
         return json(res, 200, { report });
       }
 
@@ -240,9 +249,9 @@ export function createApi({
       if (method === "GET") {
         if (id) {
           const includeDisputed = url.searchParams.get("includeDisputed") === "true";
-          return json(res, 200, { report: await findReport(pool, aiUrl, userId, id, internalSecret, { includeDisputed }) });
+          return json(res, 200, { report: await findReport(pool, aiUrl, userId, id, internalSecret, { includeDisputed, isAdmin }) });
         }
-        return json(res, 200, await listReports(pool, aiUrl, userId, pagination(url.searchParams), internalSecret));
+        return json(res, 200, await listReports(pool, aiUrl, userId, pagination(url.searchParams), internalSecret, isAdmin));
       }
       if (!id && method === "POST") {
         const rRate = limiter.consume("reportCreate", userId);
@@ -262,7 +271,7 @@ export function createApi({
       }
       if (id && (method === "PATCH" || method === "DELETE")) {
         const data = method === "PATCH" ? await readBody(req, updateSchema) : null;
-        const report = await transaction(pool, db => changeReport(db, aiUrl, userId, id, method, data, ctx, internalSecret));
+        const report = await transaction(pool, db => changeReport(db, aiUrl, userId, id, method, data, ctx, internalSecret, isAdmin));
         if (method === "PATCH") return json(res, 200, { report });
         res.writeHead(204, SECURITY_HEADERS);
         return res.end();

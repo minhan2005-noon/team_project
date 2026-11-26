@@ -29,6 +29,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   });
   for (const file of [
     "frontend/prisma/migrations/auth.sql",
+    "frontend/prisma/migrations/roles.sql",
     "database/do.sql",
     "database/photos.sql",
     "database/security_audit.sql",
@@ -38,7 +39,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     await pool.query(sql);
     await pool.query(sql); // An existing database volume receives the same migrations on restart.
   }
-  const users = ["author", "voter1", "voter2", "voter3", "reader"];
+  const users = ["author", "voter1", "voter2", "voter3", "reader", "admin"];
   for (const id of users) {
     await pool.query('INSERT INTO "user" (id,name,email,"emailVerified","createdAt","updatedAt") VALUES ($1,$1,$2,true,now(),now())',
       [id, id + "@example.test"]);
@@ -46,7 +47,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const auth = await listen(createServer((req, res) => {
     const id = req.headers.cookie?.slice(3);
     assert.equal(req.url, "/api/auth/get-session");
-    res.end(JSON.stringify(users.includes(id) ? { user: { id }, session: { id: "test-session" } } : null));
+    res.end(JSON.stringify(users.includes(id) ? { user: { id, role: id === "admin" ? "ADMIN" : "MEMBER" }, session: { id: "test-session" } } : null));
   }), t);
   let scoringAvailable = true;
   const ai = await listen(createServer(async (req, res) => {
@@ -111,6 +112,16 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   await request("GET", path + "/photo", "reader", undefined, 404);
   assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 1);
   assert.equal((await request("GET", path, "voter1", undefined, 200)).report.myVerdict, "SAI");
+
+  // Quản trị viên: xem báo cáo bị ẩn, sửa và đổi trạng thái báo của người khác
+  assert.equal((await request("GET", path, "admin", undefined, 200)).report.id, first.id);
+  assert.equal((await request("GET", list, "admin", undefined, 200)).reports.length, 2);
+  const adminEdit = (await request("PATCH", path, "admin", { address: "Admin kiểm duyệt" }, 200)).report;
+  assert.equal(adminEdit.address, "Admin kiểm duyệt");
+  const adminResolve = (await request("PATCH", path + "/resolve", "admin", { status: "RESOLVED" }, 200)).report;
+  assert.equal(adminResolve.status, "RESOLVED");
+  const adminReopen = (await request("PATCH", path + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(adminReopen.status, "ACTIVE");
   const revised = (await request("PATCH", vote, "voter2", { verdict: "DUNG" }, 200)).report;
   assert.equal(revised.hidden, false);
   assert.equal(revised.disputeCount, 2);
@@ -127,6 +138,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(removed.photoUrl, "");
   await request("GET", path + "/photo", "author", undefined, 404);
   await request("DELETE", path, "author", undefined, 204);
+  await request("DELETE", list + "/" + second.id, "admin", undefined, 204);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_verification")).rows[0].n, 0);
   const historyBeforeDeletion = (await pool.query(
     'SELECT * FROM audit_log WHERE "actorUserId" = $1 ORDER BY id', ["author"])).rows;
@@ -164,6 +176,8 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(commentsList.comments.length, 1);
   await request("DELETE", `${list}/${targetId}/comments/${commentRes.comment.id}`, "voter1", undefined, 403);
   await request("DELETE", `${list}/${targetId}/comments/${commentRes.comment.id}`, "reader", undefined, 204);
+  const comment2 = await request("POST", `${list}/${targetId}/comments`, "voter1", { content: "Bình luận để admin xóa" }, 201);
+  await request("DELETE", `${list}/${targetId}/comments/${comment2.comment.id}`, "admin", undefined, 204);
 
   // Shop catalog + atomic 30-min reservation + duplicate guard + cancel restock
   const catalogBefore = await request("GET", "/api/shop", "reader", undefined, 200);

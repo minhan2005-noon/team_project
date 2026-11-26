@@ -48,6 +48,10 @@ export async function proxyToBackend(request: NextRequest, backendPath: string, 
   if (process.env.INTERNAL_API_SECRET) {
     headers["x-internal-auth"] = process.env.INTERNAL_API_SECRET;
     headers["x-authenticated-user-id"] = session.user.id;
+    // Chuyển vai trò sang backend để backend kiểm tra quyền phía server.
+    // Chỉ gửi ADMIN khi phiên ghi đúng ADMIN, còn lại mặc định MEMBER.
+    headers["x-authenticated-user-role"] =
+      (session.user as { role?: unknown }).role === "ADMIN" ? "ADMIN" : "MEMBER";
   }
 
   try {
