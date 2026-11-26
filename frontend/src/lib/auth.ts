@@ -18,7 +18,7 @@ const vercelOrigins = [
   process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null,
 ];
 
-const trustedOrigins = Array.from(
+export const trustedAuthOrigins = Array.from(
   new Set(
     [
       baseAuthUrl.origin,
@@ -33,12 +33,15 @@ const trustedOrigins = Array.from(
 );
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
-  trustedOrigins,
+  database: prismaAdapter(prisma, { provider: "postgresql", transaction: true }),
+  trustedOrigins: trustedAuthOrigins,
+  // The account endpoint exposes device labels and IDs, never other session tokens.
+  disabledPaths: ["/list-sessions"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true,
   },
   rateLimit: {
     enabled: true,

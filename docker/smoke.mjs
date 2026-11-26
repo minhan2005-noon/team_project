@@ -31,12 +31,46 @@ async function account(role) {
   return { email, cookie };
 }
 
+async function signIn(email, password) {
+  const response = await api("/api/auth/sign-in/email", { method: "POST", body: { email, password } });
+  const cookie = response.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+  assert.ok(cookie, "Expected a session cookie on sign-in");
+  return { email, cookie };
+}
+
+const sessionPath = "/api/account/sessions";
+async function sessionsOf(user) {
+  return (await (await api(sessionPath, { user })).json()).sessions;
+}
+
 const collection = "/api/reports";
 const guest = await api(collection, { status: 401 });
 assert.match(guest.headers.get("content-type"), /json/);
 const owner = await account("owner");
 const first = await account("first");
 const second = await account("second");
+
+await api(sessionPath, { status: 401 });
+const ownerPhone = await signIn(owner.email, password);
+const ownerTablet = await signIn(owner.email, password);
+const ownSessions = await sessionsOf(owner);
+assert.equal(ownSessions.length, 3);
+assert.equal(ownSessions.filter(session => session.isCurrent).length, 1);
+assert.ok(ownSessions.every(session => !Object.hasOwn(session, "token") && !Object.hasOwn(session, "ipAddress")));
+await api("/api/auth/list-sessions", { user: owner, status: 404 });
+const foreignSession = (await sessionsOf(first)).find(session => session.isCurrent);
+await api(sessionPath, { method: "POST", user: owner, body: { action: "revoke", sessionId: foreignSession.id }, status: 404 });
+await api(sessionPath, { method: "POST", user: owner, body: { action: "revoke", sessionId: ownSessions[0].id }, status: 400 });
+const phoneSession = (await sessionsOf(ownerPhone)).find(session => session.isCurrent);
+await api(sessionPath, { method: "POST", user: owner, body: { action: "revoke", sessionId: phoneSession.id }, status: 200 });
+await api(sessionPath, { user: ownerPhone, status: 401 });
+assert.equal((await sessionsOf(ownerTablet)).length, 2);
+await api(sessionPath, { method: "POST", user: owner, body: { action: "revoke-others" }, status: 200 });
+await api(collection, { user: ownerTablet, status: 401 });
+assert.deepEqual((await sessionsOf(owner)).map(session => session.id), [ownSessions[0].id]);
+assert.equal((await sessionsOf(first))[0].id, foreignSession.id);
+console.log("PASS private session list, individual and bulk revocation");
+
 await delay(10500); // Respect the auth service's per-IP signup rate limit.
 const third = await account("third");
 const reader = await account("reader");
@@ -125,6 +159,7 @@ await api(path, { method: "DELETE", user: owner, status: 204 });
 await api(path, { user: owner, status: 404 });
 console.log("PASS verification, AI hiding, vote withdrawal and deletion");
 
+const ownerBeforeReset = await signIn(owner.email, password);
 await api("/api/auth/email-otp/request-password-reset", { method: "POST", body: { email: owner.email } });
 let otp;
 for (let attempt = 0; attempt < 20 && !otp; attempt++) {
@@ -136,6 +171,10 @@ assert.ok(otp, "Expected an OTP in the local test inbox");
 const newPassword = randomUUID() + "Bb2!";
 await api("/api/auth/email-otp/check-verification-otp", { method: "POST", body: { email: owner.email, type: "forget-password", otp } });
 await api("/api/auth/email-otp/reset-password", { method: "POST", body: { email: owner.email, password: newPassword, otp } });
-const login = await api("/api/auth/sign-in/email", { method: "POST", body: { email: owner.email, password: newPassword } });
-assert.ok(login.headers.getSetCookie().length);
-console.log("PASS local SMTP delivery, OTP check, password reset and sign-in");
+await api(collection, { user: owner, status: 401 });
+await api(sessionPath, { user: ownerBeforeReset, status: 401 });
+await api("/api/auth/sign-in/email", { method: "POST", body: { email: owner.email, password }, status: 401 });
+const ownerAfterReset = await signIn(owner.email, newPassword);
+assert.equal((await sessionsOf(ownerAfterReset)).length, 1);
+assert.equal((await sessionsOf(first))[0].id, foreignSession.id);
+console.log("PASS local SMTP delivery, OTP reset, prior session revocation and sign-in");
