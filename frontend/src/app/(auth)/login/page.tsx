@@ -93,23 +93,29 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-muted">Vào để báo điểm ngập và xác minh báo cáo.</p>
       </div>
       <form onSubmit={submit} className="mt-5">
-        <label className="block text-sm font-semibold">Email</label>
+        <label htmlFor="login-email" className="block text-sm font-semibold">Email</label>
         <input
+          id="login-email"
+          name="email"
+          autoComplete="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="ban@email.com"
           className="auth-input mt-1"
         />
-        <label className="mt-4 block text-sm font-semibold">Mật khẩu</label>
+        <label htmlFor="login-password" className="mt-4 block text-sm font-semibold">Mật khẩu</label>
         <input
+          id="login-password"
+          name="password"
+          autoComplete="current-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Ít nhất 8 ký tự"
           className="auth-input mt-1"
         />
-        {error ? <p className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
         <button
           type="submit"
           disabled={loading}

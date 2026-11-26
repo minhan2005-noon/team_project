@@ -32,3 +32,9 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/s
 | [Docker và môi trường](docker/README.md) | Khởi tạo khóa local, chạy migration, vận hành và kiểm thử tích hợp. |
 
 Ảnh chụp không tự cung cấp số đo độ sâu. Mức nước hiển thị là số liệu người dùng nhập. Chức năng tìm đường và nền bản đồ cần kết nối đến các nhà cung cấp bản đồ bên ngoài.
+
+## Chất lượng và bàn giao M3
+
+Production hiện tại ở https://teamproject-sand.vercel.app. Phần chuẩn bị M3, phạm vi freeze và các mục còn chờ nằm trong [feature freeze](docs/m3/feature-freeze.md). Nhận xét nhóm khác ghi ở [review chéo](docs/m3/review-cheo.md); lịch sử AI ở [AI_LOG](AI_LOG.md).
+
+Trong `frontend/` chạy `npm ci`, `npx prisma generate`, `npx next typegen`, rồi `npm run lint`, `npm run typecheck`, `npm test`. Test tích hợp cần Docker QA với PostgreSQL thật. Xem [cách kiểm chứng M3](docs/m3/kiem-chung.md). Lighthouse HTML/JSON, log kiểm tra và báo cáo browser được tạo trong `output/m3/`.

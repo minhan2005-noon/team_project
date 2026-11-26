@@ -27,11 +27,11 @@ const WELCOME =
 const CHAT_LOG_KEY = "flood-chat-log";
 const CHAT_LOG_MAX = 200;
 
-function logChat(question: string, intent: string) {
+function logChat(question: string, intent: string, source: string) {
   try {
     const raw = window.localStorage.getItem(CHAT_LOG_KEY);
-    const log = raw ? (JSON.parse(raw) as { q: string; intent: string; time: string }[]) : [];
-    log.push({ q: question, intent, time: new Date().toISOString() });
+    const log = raw ? (JSON.parse(raw) as { q: string; intent: string; source?: string; time: string }[]) : [];
+    log.push({ q: question, intent, source, time: new Date().toISOString() });
     window.localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(log.slice(-CHAT_LOG_MAX)));
   } catch {
     /* localStorage day hoac het dung luong: bo qua, khong lam hong chat. */
@@ -75,7 +75,7 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
     try {
       const reply = await answerChat(q, { reports, visibleReports }, memoryRef.current);
       if (reply.memory) memoryRef.current = reply.memory;
-      logChat(q, reply.memory?.lastIntent ?? "unknown");
+      logChat(q, reply.memory?.lastIntent ?? "unknown", reply.source ?? "local");
       setMessages((prev) => [...prev, { role: "bot", text: reply.text, reply }]);
     } catch {
       setMessages((prev) => [...prev, { role: "bot", text: "Có lỗi khi trả lời, bạn thử lại nhé." }]);

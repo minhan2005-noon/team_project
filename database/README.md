@@ -21,3 +21,7 @@ Trên môi trường phát triển, có thể thêm ba điểm có nhãn **[DỮ
 ```sh
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/seed-demo.sql
 ```
+
+## Nhật ký bất biến và xóa tài khoản
+
+`audit_log.actorUserId` lưu định danh lịch sử dạng text. Migration M3 bỏ khóa ngoại SET NULL để xóa user vẫn giữ nguyên lịch sử và không xung đột trigger bất biến. Prisma mô tả trường này dạng scalar. Trigger tiếp tục từ chối UPDATE/DELETE trên audit log. Test PostgreSQL kiểm tra cả xóa user, dữ liệu lịch sử không đổi và chặn sửa/xóa log.

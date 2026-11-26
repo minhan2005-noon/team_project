@@ -1,0 +1,5 @@
+PASS sign-up, session cookies and anonymous access control
+PASS report CRUD, photo storage, duplicate detection and ownership
+PASS comments, resolve, AI insights, shop 30-min hold, SSRF guard and audit log
+PASS verification, AI hiding, vote withdrawal and deletion
+PASS local SMTP delivery, OTP check, password reset and sign-in

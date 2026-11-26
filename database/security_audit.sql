@@ -9,7 +9,8 @@ ALTER TABLE flood_report
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint WHERE conname = 'flood_report_status_check'
+    SELECT 1 FROM pg_constraint
+     WHERE conname = 'flood_report_status_check' AND conrelid = 'flood_report'::regclass
   ) THEN
     ALTER TABLE flood_report
       ADD CONSTRAINT flood_report_status_check CHECK (status IN ('ACTIVE', 'RESOLVED'));
@@ -34,7 +35,7 @@ CREATE INDEX IF NOT EXISTS report_comment_user_idx
 
 CREATE TABLE IF NOT EXISTS audit_log (
   id TEXT PRIMARY KEY,
-  "actorUserId" TEXT REFERENCES "user"(id) ON DELETE SET NULL ON UPDATE CASCADE,
+  "actorUserId" TEXT,
   action TEXT NOT NULL CHECK (length(trim(action)) BETWEEN 1 AND 64),
   "targetType" TEXT NOT NULL CHECK (length(trim("targetType")) BETWEEN 1 AND 64),
   "targetId" TEXT NOT NULL DEFAULT '',
@@ -45,6 +46,10 @@ CREATE TABLE IF NOT EXISTS audit_log (
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now()
 );
+
+-- The actor ID is a historical snapshot. A foreign key with SET NULL would
+-- mutate immutable history during account deletion and block that deletion.
+ALTER TABLE audit_log DROP CONSTRAINT IF EXISTS "audit_log_actorUserId_fkey";
 
 CREATE INDEX IF NOT EXISTS audit_log_actor_created_idx
   ON audit_log ("actorUserId", "createdAt" DESC);

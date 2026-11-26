@@ -45,3 +45,27 @@
 
 - **14:48** — Đã biên soạn PDF M1 đúng 2 trang và PDF M2 3 trang theo yêu cầu B.4, bám mã nguồn hiện tại và phân công nhóm. Đã xác minh hai PR merge, production /login 200 và API báo cáo thiếu phiên 401. Chạy lại AI 14 test đạt, backend 9 test đạt/1 tích hợp bỏ qua do thiếu TEST_DATABASE_URL, TypeScript đạt. Đang render và kiểm tra bố cục PDF.
 - **14:49** — Hoàn tất kiểm tra PDF đã render, xác nhận M1 2 trang đủ vấn đề/người dùng, 10 user story MoSCoW, 3 wireframe, ERD lõi, phân vai và AI; M2 3 trang có link production và hai PR thật. Đã kiểm tra số trang, dấu tiếng Việt và link. M2 ghi rõ khoảng trống vai trò độc lập, board/tài khoản demo và giới hạn kiểm chứng CRUD production. Bàn giao tại output/pdf/.
+
+- **15:26** — [M3] Bắt đầu rà M3. GitHub có workflow xanh trên commit c7e4076, nhưng CI hiện chưa chạy lint, test frontend và test PostgreSQL có thể bị bỏ qua. Chưa có báo cáo Lighthouse, hồ sơ review chéo hay AI_LOG ở root. Giữ các chỉnh sửa chatbot đang có và rà chất lượng trước khi đóng băng.
+
+- **15:26** — [M3] Đã tạo nhánh codex/m3-quality giữ thay đổi đang có. Đang bổ sung ESLint, Vitest, Playwright và Lighthouse làm dev dependency có khóa phiên bản. Đã lưu minh chứng CI xanh hiện hữu; yêu cầu thông tin review chéo đang chờ người dùng.
+
+- **15:30** — [M3] Đã thêm 15 unit test frontend và chạy đạt. Đã nối nhãn auth với input, khai báo autocomplete, main landmark và thông báo lỗi role=alert; sửa cập nhật ref Leaflet trong render. CI mới chạy lint, TypeScript, frontend/AI/backend tests có PostgreSQL, HTTP OTP, Playwright desktop/mobile và Lighthouse, có artifact. Lint hiện không có lỗi, còn cảnh báo effect/hình ảnh được ghi nhận rõ.
+
+- **15:32** — [M3] Đã sửa xung đột khóa ngoại audit với trigger bất biến bằng actorUserId dạng định danh lịch sử; test kiểm tra log giữ nguyên khi xóa user và vẫn chặn UPDATE/DELETE. Test PostgreSQL hiện 10/10, không bỏ qua. Frontend unit 15/15, Playwright desktop/mobile 4/4, HTTP smoke 5 nhóm đạt. Lighthouse mobile /login local: Performance 86, Accessibility 100, Best Practices 100, SEO 91; production cũ: 91/98/100/91. Đang hoàn tất báo cáo và hồ sơ review.
+
+- **15:34** — [M3] Bổ sung Lighthouse cho cả bản đồ có phiên đăng nhập local. Lượt đo đầu map đạt 78/96/96/100 (Performance/Accessibility/Best Practices/SEO); phát hiện chữ trắng trên nút lọc cyan thiếu tương phản và đã sửa chữ tối. Các cảnh báo ảnh tile bản đồ độ phân giải thấp và effect hydration/animation được giữ trong minh chứng, không khai báo đã xử lý.
+
+- **15:38** — [M3] Hoàn tất báo cáo M3 3 trang và kiểm tra render. Lighthouse map sau sửa tương phản đạt 78/100/96/100. Có đầy đủ log local, manifest SHA-256, AI_LOG, hồ sơ freeze/review và nội dung PR quality. Chưa nhận minh chứng review chéo; đang chờ xác nhận cho phép đẩy nhánh và mở draft PR để chạy workflow mới trên GitHub.
+
+- **15:38** — [M3] Bàn giao PDF M3 đã render đủ 3 trang, link nội bộ PDF hợp lệ. Kết quả cuối: AI14/14, frontend15/15, backend10/10 không bỏ qua, Playwright4/4, smoke5 nhóm, TypeScript/build đạt và lint0 lỗi/24 cảnh báo. Có HTML/JSON Lighthouse login và map, manifest mã nguồn và hướng dẫn chạy lại. Review chéo cùng việc công bố PR/CI mới còn chờ thông tin và xác nhận người dùng.
+
+- **15:49** — [M3] Đã gộp và viết lại M1, M2, M3 thành một PDF 6 trang theo yêu cầu văn phong đơn giản. M1 giữ 2 trang với 10 user story, ba wireframe, ERD, phân công và AI. Bố cục dùng chữ đen, bảng và tiêu đề thông thường, bỏ các ký hiệu trang trí. Giữ đúng trạng thái CI, review chéo và các mục đang chờ. Đang kiểm tra bản render.
+
+- **15:49** — [M3] Đã kiểm tra đủ sáu trang PDF gộp ở output/pdf/Bao_cao_M1_M2_M3_Ban_do_diem_ngap.pdf. Các trang render không tràn chữ, bảng và sơ đồ đọc được, liên kết còn hoạt động. Văn bản đã viết lại ngắn gọn, dùng Times New Roman, không có mũi tên hay ký hiệu trang trí; M1 vẫn chiếm đúng hai trang.
+
+- **16:03** — [M3] Đã rà các lớp bảo mật hiện có theo yêu cầu giải thích: Better Auth/OTP/session, quyền sở hữu, kiểm tra origin, rate limit, Zod, ảnh/URL, SQL và khóa giao dịch, audit, khóa nội bộ AI, header trình duyệt và Docker. Chạy lại 9 test security/photos đạt. Ghi nhận giới hạn CSP còn unsafe-inline/unsafe-eval, limiter trong RAM, chưa có role độc lập và route chat chưa có kiểm tra origin/giới hạn body trước JSON như proxy nghiệp vụ. Không thay đổi mã nguồn trong lượt rà này.
+
+- **16:33** — Theo yêu cầu dừng và hoàn tác, đã gỡ đợt nâng cấp bảo mật bắt đầu lúc 16:08, trở về nhánh codex/m3-quality. Đối chiếu 130 tệp trong manifest M3 đều khớp SHA-256 trước nâng cấp; giữ các báo cáo M1/M2/M3 và chỉnh sửa chatbot có sẵn. Đã gỡ migration, quyền DB, dữ liệu thử và khóa môi trường thêm trong đợt này; dựng lại QA Docker với cấu hình cũ, các dịch vụ healthy. Xác minh AI14/14, frontend15/15, backend10/10 không bỏ qua, /login200 và /api/reports401. Không push hoặc triển khai production.
+
+- **16:34** — Đã rà và liệt kê bảo mật hiện tại sau hoàn tác: Better Auth/mật khẩu/OTP, kiểm tra phiên và quyền sở hữu, origin, rate limit, kiểm tra dữ liệu/ảnh/URL, truy vấn tham số và khóa giao dịch, audit, khóa nội bộ và cấu hình Docker. Xác minh trên QA trigger audit đang bật và header bảo mật có trên /login. Ghi rõ giới hạn RAM limiter, CSP còn unsafe-inline/unsafe-eval, chưa có role quản trị riêng, HMAC chống phát lại hoặc tách quyền DB runtime. Không thay đổi mã nguồn.
