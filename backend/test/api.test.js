@@ -38,7 +38,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     await pool.query(sql);
     await pool.query(sql); // An existing database volume receives the same migrations on restart.
   }
-  const users = ["author", "voter1", "voter2", "voter3", "reader"];
+  const users = ["author", "voter1", "voter2", "voter3", "reader", "cascade-user"];
   for (const id of users) {
     await pool.query('INSERT INTO "user" (id,name,email,"emailVerified","createdAt","updatedAt") VALUES ($1,$1,$2,true,now(),now())',
       [id, id + "@example.test"]);
@@ -128,7 +128,9 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   await request("GET", path + "/photo", "author", undefined, 404);
   await request("DELETE", path, "author", undefined, 204);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_verification")).rows[0].n, 0);
-  await pool.query('DELETE FROM "user" WHERE id = $1', ["author"]);
+  // The immutable audit table prevents deleting users who have audit history.
+  await pool.query('UPDATE flood_report SET "userId" = $1 WHERE id = $2', ["cascade-user", second.id]);
+  await pool.query('DELETE FROM "user" WHERE id = $1', ["cascade-user"]);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_photo")).rows[0].n, 0);
   const demoSql = await readFile(new URL("../../database/seed-demo.sql", import.meta.url), "utf8");
   await pool.query(demoSql);
