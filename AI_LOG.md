@@ -11,3 +11,14 @@
 Codex hỗ trợ đọc luồng Next.js → Node.js → PostgreSQL, đề xuất phạm vi, viết mã, cập nhật tài liệu và kiểm tra các trường hợp biên. Bộ kiểm thử HTTP chạy với PostgreSQL 16 cục bộ, dùng schema tạm cùng dịch vụ xác thực và chấm điểm mô phỏng. Kiểm thử bao phủ yêu cầu đồng thời, quyền theo tài khoản, bình luận trùng thời điểm và nhật ký.
 
 Kiểm tra kiểu TypeScript và bản dựng Next.js đã chạy thành công. Kiểm thử nhanh qua Next.js dùng cookie đăng nhập Better Auth thật để kiểm tra phân trang, quyền sửa bình luận và chuyển trạng thái trên PostgreSQL. Dịch vụ chấm điểm trong lần chạy này được mô phỏng.
+
+## Các nhánh backend bổ sung — Phát Nguyễn — 26/11/2026
+
+| Nhánh | Phạm vi |
+| --- | --- |
+| `feature/Phat-Nguyen/shop-reservation-expiry` | Đồng bộ trạng thái phiếu 30 phút với tồn kho, kiểm tra điểm lấy đồ và khóa giao dịch khi giữ, hủy hoặc hoàn kho |
+| `feature/Phat-Nguyen/account-sessions` | Xem và thu hồi phiên của tài khoản, thu hồi phiên cũ sau khi đặt lại mật khẩu bằng OTP |
+| `feature/Phat-Nguyen/audit-history` | Lọc nhật ký cá nhân theo loại sự kiện, kết quả và ngày UTC, phân trang ổn định qua cursor |
+| `feature/Phat-Nguyen/backend-contributions` | Tích hợp ba phần mới với hai chức năng báo cáo đã làm trước đó |
+
+Codex hỗ trợ triển khai, rà soát ranh giới giữa các tài khoản và kiểm thử giao dịch đồng thời trên PostgreSQL 16. Luồng tài khoản được kiểm thử qua Next.js, Better Auth và SMTP cục bộ với nhiều phiên đăng nhập. Bộ kiểm thử HTTP kiểm tra riêng tình huống tranh chấp tồn kho, hết hạn, trùng thời điểm trong nhật ký và phân trang sau khi có sự kiện mới.
