@@ -11,8 +11,10 @@ const selectReport = `
          EXISTS (SELECT 1 FROM report_photo other
                   WHERE other.hash = p.hash AND other."reportId" <> r.id) AS "duplicatePhoto",
          r.description, r.status, r."resolvedAt", r."updatedAt", r."createdAt",
-         u.name AS "authorName", r."userId" = $1 AS "isOwner",
+         u.name AS "authorName", r."userId" = $1 AS "isOwner", r."userId" AS "authorId",
          totals."confirmCount", totals."disputeCount", mine.verdict AS "myVerdict",
+         recent."confirmRecent", recent."disputeRecent",
+         author_history."authorPriorConfirm", author_history."authorPriorDispute",
          comments."commentCount"
     FROM flood_report r
     JOIN "user" u ON u.id = r."userId"
@@ -26,6 +28,17 @@ const selectReport = `
       SELECT count(*)::int AS "commentCount"
         FROM report_comment WHERE "reportId" = r.id
     ) comments
+    CROSS JOIN LATERAL (
+      SELECT (count(*) FILTER (WHERE verdict = 'DUNG' AND "createdAt" > now() - interval '6 hours'))::int AS "confirmRecent",
+             (count(*) FILTER (WHERE verdict = 'SAI' AND "createdAt" > now() - interval '6 hours'))::int AS "disputeRecent"
+        FROM report_verification WHERE "reportId" = r.id
+    ) recent
+    CROSS JOIN LATERAL (
+      SELECT (count(*) FILTER (WHERE v.verdict = 'DUNG'))::int AS "authorPriorConfirm",
+             (count(*) FILTER (WHERE v.verdict = 'SAI'))::int AS "authorPriorDispute"
+        FROM report_verification v JOIN flood_report r2 ON r2.id = v."reportId"
+       WHERE r2."userId" = r."userId" AND r2.id <> r.id
+    ) author_history
     LEFT JOIN report_verification mine ON mine."reportId" = r.id AND mine."userId" = $1`;
 
 const canSee = report => !report.hidden || report.isOwner || report.myVerdict !== null;

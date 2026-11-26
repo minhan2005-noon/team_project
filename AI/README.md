@@ -2,15 +2,20 @@
 
 Phần AI của hệ thống bản đồ ngập xếp hạng độ tin cậy của báo cáo do cộng đồng gửi. Backend cung cấp số lượt xác minh thực tế và thời điểm tạo của từng báo cáo.
 
-## Cách tính điểm
+## Cách tính điểm (v2 — 26/11/2026)
 
-Điểm tin cậy bằng số lượt xác nhận đúng trừ số lượt xác nhận sai, cộng điểm mới. Điểm mới giảm tuyến tính từ 1 lúc tạo đến 0 khi đủ 24 giờ. Ví dụ, báo cáo 12 giờ tuổi có hai lượt xác nhận đúng và một lượt xác nhận sai sẽ được 1,5 điểm. Dịch vụ ẩn báo cáo khi số lượt sai nhiều hơn số lượt đúng ít nhất ba, bất kể tuổi báo cáo.
+Điểm tin cậy = phiếu có trọng số theo độ mới + điểm mới + cộng hưởng lân cận + uy tín tác giả − phạt lệch mức nước. Phiếu trong 6 giờ gần nhất tính đủ 1, phiếu cũ hơn tính một nửa, nên đồng thuận mới át phiếu cũ và báo cáo từng bị phản đối có thể hồi lại khi có lượt xác nhận mới. Điểm mới giảm tuyến tính từ 1 lúc tạo đến 0 khi đủ 24 giờ.
 
-Mỗi lần gọi, dịch vụ dùng cùng một thời điểm hiện tại cho cả danh sách. Thời điểm tương lai do đồng hồ lệch được tính là 0 giờ tuổi. Nếu người dùng đổi hoặc thu hồi lượt xác minh, backend gửi tổng lượt mới. Khi chênh lệch giảm xuống dưới ngưỡng ẩn, báo cáo có thể xuất hiện lại.
+- **Củng cố lân cận:** báo cáo khác trong bán kính 650 m, tạo cách nhau tối đa 24 giờ, cộng 0,5 điểm; nếu có từ 2 báo cáo lân cận trở lên tạo trong cùng 3 giờ thì cộng thêm 0,5. Báo cáo được củng cố cần phe phản đối mạnh hơn mới bị ẩn (chênh lệch −5 thay vì −3).
+- **Nhất quán mức nước:** mức nước lệch quá 25 cm so với trung vị các báo cáo lân cận bị gắn cờ `INCONSISTENT_WATER_LEVEL` và trừ 0,5 điểm.
+- **Uy tín tác giả:** từ lịch sử phiếu của các báo cáo trước của cùng tác giả — `TRUSTED` (từ 5 lượt đúng, 0 lượt sai) cộng 0,5; `UNRELIABLE` (từ 3 lượt sai và sai nhiều hơn đúng) trừ 0,5 và gắn cờ; dưới 3 lượt lịch sử là `NEW`, trung tính.
+- Kết quả mỗi báo cáo có thêm `nearbyCount` và `authorReputation`. Các trường mới đều tuỳ chọn: caller cũ chỉ gửi phiếu + thời gian vẫn nhận đúng kết quả v1.
+
+Dịch vụ ẩn báo cáo khi chênh lệch phiếu (có trọng số) xuống dưới ngưỡng ẩn, bất kể tuổi báo cáo. Nếu người dùng đổi hoặc thu hồi lượt xác minh, backend gửi tổng lượt mới. Khi chênh lệch tăng trở lại trên ngưỡng, báo cáo có thể xuất hiện lại.
 
 ## Chạy và kiểm thử
 
-Từ thư mục `AI/`, chạy `python3 server.py` để mở dịch vụ tại `127.0.0.1:8000`. Có thể đặt `HOST` và `PORT` khi chạy. Chỉ cần Python 3.9 trở lên. Chạy `python3 -B -m unittest -v` trong cùng thư mục để kiểm tra các mốc thời gian, ngưỡng ẩn, đổi phiếu và dữ liệu không hợp lệ.
+Từ thư mục `AI/`, chạy `python3 server.py` để mở dịch vụ tại `127.0.0.1:8000`. Có thể đặt `HOST` và `PORT` khi chạy. Chỉ cần Python 3.9 trở lên. **Fail-closed:** từ 26/11/2026, nếu không đặt `INTERNAL_API_SECRET` thì `POST /score` và `/insights` trả 401 với mọi yêu cầu (chỉ `GET /health` còn mở); đặt secret rồi gửi kèm header `X-Internal-Auth` thì mới chấm được. Trong Compose secret là biến bắt buộc nên Docker không bị ảnh hưởng. Chạy `python3 -B -m unittest -v` trong cùng thư mục để kiểm tra các mốc thời gian, ngưỡng ẩn, đổi phiếu, củng cố lân cận, lệch mức nước, uy tín tác giả, trọng số phiếu theo độ mới và dữ liệu không hợp lệ (10 test).
 
 Backend dùng `GET /health` để kiểm tra dịch vụ, gửi `POST /score` để chấm điểm tin cậy + mức độ tin cậy (`confidenceLevel`) + cờ rủi ro (`riskFlags`), và gửi `POST /insights` để gom cụm điểm nóng ngập (bán kính 650m) cùng khuyến nghị an toàn. Khi khai báo `INTERNAL_API_SECRET`, mọi endpoint phân tích yêu cầu header `X-Internal-Auth` khớp theo constant-time (`hmac.compare_digest`). Mỗi lần chấm tối đa 1.000 báo cáo và 512 KiB. `createdAt` phải chứa múi giờ. Số lượt xác minh là số nguyên không âm.
 
