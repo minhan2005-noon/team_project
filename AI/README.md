@@ -13,9 +13,17 @@ Phần AI của hệ thống bản đồ ngập xếp hạng độ tin cậy c�
 
 Dịch vụ ẩn báo cáo khi chênh lệch phiếu (có trọng số) xuống dưới ngưỡng ẩn, bất kể tuổi báo cáo. Nếu người dùng đổi hoặc thu hồi lượt xác minh, backend gửi tổng lượt mới. Khi chênh lệch tăng trở lại trên ngưỡng, báo cáo có thể xuất hiện lại.
 
+## Mô hình huấn luyện (v3 — 26/11/2026)
+
+Đường `/score` giờ dùng mô hình huấn luyện thật thay cho công thức viết tay: 2 hồi quy logistic (Python thuần, không thêm thư viện) trên cùng 10 tín hiệu như v2 nhưng ở dạng liên tục — củng cố lân cận giảm dần theo khoảng cách và thời gian thay vì bật/tắt ở 650 m / 24 h, lệch mức nước là tỉ lệ thay vì ngưỡng cứng 25 cm. Mô hình thứ nhất dự đoán độ tin cậy (xác suất này đổi ra `trustScore` theo thang −5..+5), mô hình thứ hai dự đoán có nên ẩn báo cáo hay không (ngưỡng đã chỉnh trên tập train để F1 cao nhất).
+
+Chưa có dữ liệu thật có nhãn nên dữ liệu train là tổng hợp: 3.000 tình huống ngẫu nhiên (số phiếu, độ mới, vị trí, mức nước, lịch sử tác giả) rồi gán nhãn bằng luật v2. Vì vậy mô hình học lại biên quyết định của luật dưới dạng mềm — nó không giỏi hơn luật, chỉ hết ngưỡng cứng. Kết quả trên tập kiểm tra riêng (600 mẫu): độ chính xác độ tin cậy 87,8%, độ chính xác quyết định ẩn 98,3%. Khi cộng đồng đã bỏ đủ phiếu thật, train lại trên nhãn thật để mô hình học từ dữ liệu thực tế.
+
+Chạy `python3 train_model.py` trong thư mục `AI/` để train lại và ghi đè `model.json` (mặc định 3.000 mẫu, hạt giống 42 nên kết quả lặp lại được). `GET /health` báo `"scoring": "ml"` khi model load được, `"rules"` khi không. Nếu `model.json` thiếu hoặc hỏng, server tự dùng lại luật v2 nên chấm điểm không bao giờ gãy; cờ rủi ro và gom cụm `/insights` vẫn dùng luật v2. Fallback `localScoreReports` ở backend cũng vẫn là luật v2.
+
 ## Chạy và kiểm thử
 
-Từ thư mục `AI/`, chạy `python3 server.py` để mở dịch vụ tại `127.0.0.1:8000`. Có thể đặt `HOST` và `PORT` khi chạy. Chỉ cần Python 3.9 trở lên. **Fail-closed:** từ 26/11/2026, nếu không đặt `INTERNAL_API_SECRET` thì `POST /score` và `/insights` trả 401 với mọi yêu cầu (chỉ `GET /health` còn mở); đặt secret rồi gửi kèm header `X-Internal-Auth` thì mới chấm được. Trong Compose secret là biến bắt buộc nên Docker không bị ảnh hưởng. Chạy `python3 -B -m unittest -v` trong cùng thư mục để kiểm tra các mốc thời gian, ngưỡng ẩn, đổi phiếu, củng cố lân cận, lệch mức nước, uy tín tác giả, trọng số phiếu theo độ mới và dữ liệu không hợp lệ (10 test).
+Từ thư mục `AI/`, chạy `python3 server.py` để mở dịch vụ tại `127.0.0.1:8000`. Có thể đặt `HOST` và `PORT` khi chạy. Chỉ cần Python 3.9 trở lên. **Fail-closed:** từ 26/11/2026, nếu không đặt `INTERNAL_API_SECRET` thì `POST /score` và `/insights` trả 401 với mọi yêu cầu (chỉ `GET /health` còn mở); đặt secret rồi gửi kèm header `X-Internal-Auth` thì mới chấm được. Trong Compose secret là biến bắt buộc nên Docker không bị ảnh hưởng. Chạy `python3 -B -m unittest -v` trong cùng thư mục để kiểm tra các mốc thời gian, ngưỡng ẩn, đổi phiếu, củng cố lân cận, lệch mức nước, uy tín tác giả, trọng số phiếu theo độ mới, dữ liệu không hợp lệ và mô hình huấn luyện (14 test).
 
 Backend dùng `GET /health` để kiểm tra dịch vụ, gửi `POST /score` để chấm điểm tin cậy + mức độ tin cậy (`confidenceLevel`) + cờ rủi ro (`riskFlags`), và gửi `POST /insights` để gom cụm điểm nóng ngập (bán kính 650m) cùng khuyến nghị an toàn. Khi khai báo `INTERNAL_API_SECRET`, mọi endpoint phân tích yêu cầu header `X-Internal-Auth` khớp theo constant-time (`hmac.compare_digest`). Mỗi lần chấm tối đa 1.000 báo cáo và 512 KiB. `createdAt` phải chứa múi giờ. Số lượt xác minh là số nguyên không âm.
 

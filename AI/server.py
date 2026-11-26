@@ -5,7 +5,12 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from scoring import analyze_insights, score_reports
+from scoring import (
+    analyze_insights,
+    model_available,
+    score_reports,
+    score_reports_ml,
+)
 
 
 MAX_BODY_BYTES = 512 * 1024
@@ -40,7 +45,11 @@ class ScoringHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            self.send_json(200, {"status": "ok", "authProtected": bool(INTERNAL_SECRET)})
+            self.send_json(200, {
+                "status": "ok",
+                "authProtected": bool(INTERNAL_SECRET),
+                "scoring": "ml" if model_available() else "rules",
+            })
         else:
             self.send_json(404, {"error": "unknown endpoint"})
 
@@ -71,10 +80,22 @@ class ScoringHandler(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "invalid JSON"})
             return
         try:
-            result = score_reports(payload) if self.path == "/score" else analyze_insights(payload)
+            if self.path == "/score":
+                # v3: trained model when model.json loads, v2 rules otherwise.
+                scorer = score_reports_ml if model_available() else score_reports
+                result = scorer(payload)
+            else:
+                result = analyze_insights(payload)
         except ValueError as error:
             self.send_json(422, {"error": str(error)})
             return
+        except RuntimeError:
+            # Model vanished mid-flight; fall back to the v2 rules.
+            try:
+                result = score_reports(payload)
+            except ValueError as value_error:
+                self.send_json(422, {"error": str(value_error)})
+                return
         self.send_json(200, result)
 
 
@@ -83,6 +104,7 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8000"))
     if not INTERNAL_SECRET:
         print("[AI] WARNING: INTERNAL_API_SECRET is empty; /score and /insights will reject every request (fail-closed).", flush=True)
+    print(f"[AI] Scoring engine: {'ml (trained model)' if model_available() else 'rules (v2, no model.json)'}", flush=True)
     with ThreadingHTTPServer((host, port), ScoringHandler) as server:
         print(f"Scoring service listening on {host}:{server.server_port}", flush=True)
         server.serve_forever()

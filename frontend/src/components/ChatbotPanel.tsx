@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { answerChat, SUGGESTIONS, type ChatReply } from "@/lib/chatbot";
+import { answerChat, SUGGESTIONS, type ChatMemory, type ChatReply } from "@/lib/chatbot";
 import type { StoredReport } from "@/lib/reports";
 import type { GeoPoint } from "@/lib/routing";
 
@@ -19,7 +19,7 @@ interface Msg {
 }
 
 const WELCOME =
-  "Chào bạn! Mình là trợ lý bản đồ ngập. Hỏi mình chỗ nào ngập nặng nhất, đi từ A đến B có ngập không, hay cách báo ngập nhé.";
+  "Chào bạn! Mình là trợ lý bản đồ ngập. Hỏi mình chỗ nào ngập nặng nhất, hôm nay có điểm ngập mới nào, đi từ A đến B có ngập không, đi qua chỗ ngập có an toàn không, hay báo cáo của tôi thế nào nhé.";
 
 export default function ChatbotPanel({ reports, visibleReports, onFocusReport, onLoadRoute }: ChatbotPanelProps) {
   const [open, setOpen] = useState(false);
@@ -27,6 +27,7 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const memoryRef = useRef<ChatMemory>({});
 
   useEffect(() => {
     const el = listRef.current;
@@ -40,7 +41,8 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
     setInput("");
     setBusy(true);
     try {
-      const reply = await answerChat(q, { reports, visibleReports });
+      const reply = await answerChat(q, { reports, visibleReports }, memoryRef.current);
+      if (reply.memory) memoryRef.current = reply.memory;
       setMessages((prev) => [...prev, { role: "bot", text: reply.text, reply }]);
     } catch {
       setMessages((prev) => [...prev, { role: "bot", text: "Có lỗi khi trả lời, bạn thử lại nhé." }]);
