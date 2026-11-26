@@ -1,0 +1,7 @@
+NAME                      IMAGE                                                                     COMMAND                  SERVICE    CREATED          STATUS                      PORTS
+flood-map-m3-ai-1         sha256:0e9dd7ac0f59d03e3bbea9afbd9ab67be66853d6b27aafae8026dfabd82e6e60   "python server.py"       ai         3 minutes ago    Up 3 minutes (healthy)      8000/tcp
+flood-map-m3-backend-1    flood-map-m3-backend                                                      "docker-entrypoint.s…"   backend    20 seconds ago   Up 18 seconds (healthy)     4000/tcp
+flood-map-m3-db-1         postgres:16-alpine                                                        "docker-entrypoint.s…"   db         3 minutes ago    Up 3 minutes (healthy)      127.0.0.1:55432->5432/tcp
+flood-map-m3-frontend-1   flood-map-m3-frontend                                                     "docker-entrypoint.s…"   frontend   20 seconds ago   Up 13 seconds (healthy)     127.0.0.1:3111->3000/tcp
+flood-map-m3-mailpit-1    axllent/mailpit:v1.27.4                                                   "/mailpit"               mailpit    3 minutes ago    Up 3 minutes (healthy)      127.0.0.1:8035->8025/tcp
+flood-map-m3-migrate-1    postgres:16-alpine                                                        "docker-entrypoint.s…"   migrate    3 minutes ago    Exited (0) 19 seconds ago   

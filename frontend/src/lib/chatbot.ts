@@ -91,6 +91,9 @@ export interface ChatReply {
   text: string;
   action?: ChatAction;
   memory?: ChatMemory;
+  /* Nguon tra loi: "llm" (Gemini qua /api/chat) hay "local" (bot Naive
+     Bayes + mau cau co san). Panel ghi vao log chat de train bot sau. */
+  source?: "llm" | "local";
 }
 
 export type ChatIntent =
@@ -114,6 +117,8 @@ export type ChatIntent =
   | "route_compare"
   | "eatery_near"
   | "flood_water"
+  | "flood_forecast"
+  | "out_of_scope"
   | "fallback";
 
 /* Bang y dinh: tu khoa co trong so + vi du cau hoi (tap huan luyen).
@@ -382,6 +387,28 @@ const INTENTS: { intent: ChatIntent; keywords: { text: string; weight: number }[
       { text: "do sau", weight: 2 },
     ],
     examples: ["muc nuoc o cho Binh Tay bao nhieu", "cho Binh Tay ngap sau bao nhieu cm", "nuoc o cau Rong sau bao nhieu"],
+  },
+  {
+    intent: "flood_forecast",
+    keywords: [
+      { text: "ngay mai", weight: 3 },
+      { text: "tuan sau", weight: 3 },
+      { text: "mai", weight: 2 },
+    ],
+    examples: ["mai co ngap khong", "ngay mai co ngap khong", "tuan sau co ngap khong"],
+  },
+  {
+    intent: "out_of_scope",
+    keywords: [
+      { text: "thoi tiet", weight: 3 },
+      { text: "troi mua", weight: 3 },
+      { text: "may gio", weight: 3 },
+      { text: "gia xang", weight: 3 },
+      { text: "ket xe", weight: 3 },
+      { text: "tai sao", weight: 3 },
+      { text: "ai lam", weight: 2 },
+    ],
+    examples: ["thoi tiet hom nay the nao", "may gio roi", "ket xe khong", "hom nay troi mua khong"],
   },
 ];
 
@@ -1091,6 +1118,49 @@ async function resolveFollowUp(norm: string, ctx: ChatContext, mem: ChatMemory):
   return null;
 }
 
+/* Lop LLM (Gemini): chi dung cho cau bot local tra loi khong tot —
+   ngoai pham vi, du doan tuong lai, cau giai thich "tai sao / vi sao".
+   Goi qua POST /api/chat (server-side, key o bien moi truong, co gioi
+   han 10 cau/phut/nguoi). Loi, het han muc hay khong co key deu tra
+   null de roi ve tra loi local, chat khong bao gio dut. */
+const LLM_QUESTION_HINTS = ["tai sao", "vi sao", "giai thich", "lam sao", "nguyen nhan"];
+
+function needsLLM(intent: ChatIntent, norm: string): boolean {
+  if (intent === "out_of_scope" || intent === "flood_forecast") return true;
+  return LLM_QUESTION_HINTS.some((h) => norm.includes(h));
+}
+
+function buildLLMContext(ctx: ChatContext): string {
+  const top = [...ctx.visibleReports]
+    .sort((a, b) => b.waterLevelCm - a.waterLevelCm)
+    .slice(0, 8);
+  const lines = top.map(
+    (r) =>
+      `- ${r.address}: ${r.waterLevelCm}cm, ${r.confirmCount} xac nhan dung / ${r.disputeCount} phan doi, ${timeAgo(r.createdAt)}`,
+  );
+  return [`Tong diem dang hien: ${ctx.visibleReports.length} (tong bao cao: ${ctx.reports.length}).`, ...lines].join("\n");
+}
+
+async function askLLM(question: string, intent: ChatIntent, ctx: ChatContext): Promise<string | null> {
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question, intent, context: buildLLMContext(ctx) }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) return null;
+    const data: unknown = await res.json();
+    if (typeof data !== "object" || data === null) return null;
+    const d = data as { ok?: unknown; text?: unknown };
+    if (d.ok !== true || typeof d.text !== "string") return null;
+    const text = d.text.trim();
+    return text ? text : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function answerChat(text: string, ctx: ChatContext, memory: ChatMemory = {}): Promise<ChatReply> {
   const trimmed = text.trim();
   if (!trimmed) return { text: "Bạn hỏi mình gì nào?", memory };
@@ -1118,6 +1188,12 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
   }
   const intent = detectIntent(trimmed);
   mem.lastIntent = intent;
+  if (needsLLM(intent, norm)) {
+    const llmText = await askLLM(trimmed, intent, ctx);
+    if (llmText) return { text: llmText, memory: mem, source: "llm" };
+    /* LLM khong tra loi duoc (chua co key / het han muc / loi mang):
+       roi xuong tra loi local nhu cu o switch ben duoi. */
+  }
   let reply: ChatReply;
   switch (intent) {
     case "greeting":
@@ -1182,6 +1258,11 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
     case "thanks":
       reply = { text: "Không có gì! Cần gì cứ hỏi mình nhé." };
       break;
+    case "flood_forecast":
+      reply = {
+        text: "Mình không dự đoán được ngày mai có ngập không, vì mình chỉ biết các điểm ngập đã có người báo. Bạn xem bản đồ hoặc hỏi mình \"chỗ nào đang ngập\" nhé.",
+      };
+      break;
     default:
       reply = { text: FALLBACK };
       break;
@@ -1202,6 +1283,7 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
       to: shortLabel(reply.action.routeTo.label),
     };
   }
+  reply.source = "local";
   reply.memory = mem;
   return reply;
 }

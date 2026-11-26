@@ -1,0 +1,257 @@
+ Image flood-map-m3-ai Building 
+ Image flood-map-m3-backend Building 
+ Image flood-map-m3-frontend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.43kB done
+#1 DONE 0.0s
+
+#2 [frontend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 575B done
+#2 DONE 0.0s
+
+#3 [backend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 239B done
+#3 DONE 0.0s
+
+#4 [ai internal] load build definition from Dockerfile
+#4 transferring dockerfile: 245B done
+#4 DONE 0.0s
+
+#5 [ai internal] load metadata for docker.io/library/python:3.12-alpine
+#5 ...
+
+#6 [backend internal] load metadata for docker.io/library/node:22-alpine
+#6 DONE 1.4s
+
+#7 [frontend internal] load metadata for docker.io/library/node:24-bookworm-slim
+#7 DONE 1.4s
+
+#8 [backend internal] load .dockerignore
+#8 transferring context: 64B done
+#8 DONE 0.0s
+
+#5 [ai internal] load metadata for docker.io/library/python:3.12-alpine
+#5 DONE 1.4s
+
+#9 [frontend internal] load .dockerignore
+#9 transferring context: 79B done
+#9 DONE 0.0s
+
+#10 [ai internal] load .dockerignore
+#10 transferring context: 2B done
+#10 DONE 0.0s
+
+#11 [backend internal] load build context
+#11 transferring context: 1.96kB done
+#11 DONE 0.0s
+
+#12 [backend 1/5] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+#12 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a 0.0s done
+#12 DONE 0.0s
+
+#13 [backend 3/5] COPY package.json package-lock.json ./
+#13 CACHED
+
+#14 [backend 2/5] WORKDIR /app
+#14 CACHED
+
+#15 [ai internal] load build context
+#15 transferring context: 92B done
+#15 DONE 0.0s
+
+#16 [backend 4/5] RUN npm ci --omit=dev --no-audit --no-fund
+#16 CACHED
+
+#17 [frontend build 1/6] FROM docker.io/library/node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+#17 resolve docker.io/library/node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 0.0s done
+#17 DONE 0.0s
+
+#18 [ai 1/3] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#18 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 0.0s done
+#18 DONE 0.0s
+
+#19 [ai 2/3] WORKDIR /app
+#19 CACHED
+
+#20 [ai 3/3] COPY scoring.py server.py model.json ./
+#20 CACHED
+
+#21 [frontend internal] load build context
+#21 transferring context: 978.94kB 0.0s done
+#21 DONE 0.0s
+
+#22 [frontend build 3/6] COPY package*.json ./
+#22 CACHED
+
+#23 [frontend build 2/6] WORKDIR /app
+#23 CACHED
+
+#24 [frontend build 4/6] RUN npm ci --no-audit --no-fund
+#24 CACHED
+
+#25 [backend 5/5] COPY --chown=node:node src ./src
+#25 DONE 0.1s
+
+#26 [ai] exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:0d9417f8e0d14d4b61eaedca7374a11a921fd5a6e74ce537d2a4b19cff8e3baf done
+#26 exporting config sha256:05560c277ca1f1901bcea0d970ab7c538380c5320aafcdc69c5926a1a6c5d8e1 done
+#26 exporting attestation manifest sha256:b2b97e80dd5edde35d3d64a7fe972f4dd5d7b228e6eaf2cd4870d2108b8e5354 done
+#26 exporting manifest list sha256:91ced38ad6278e040da6807d29d94efabc1dd8eaa21c725e9193063600c525fb
+#26 exporting manifest list sha256:91ced38ad6278e040da6807d29d94efabc1dd8eaa21c725e9193063600c525fb 0.0s done
+#26 naming to docker.io/library/flood-map-m3-ai:latest done
+#26 unpacking to docker.io/library/flood-map-m3-ai:latest done
+#26 DONE 0.1s
+
+#27 [frontend build 5/6] COPY . .
+#27 DONE 0.1s
+
+#28 [ai] resolving provenance for metadata file
+#28 DONE 0.0s
+
+#29 [backend] exporting to image
+#29 exporting layers 0.0s done
+#29 exporting manifest sha256:9c9e53ea9aa8a60964f3bb7ab79f07194fe7c100cdda1f15f125288d33539ecd 0.0s done
+#29 exporting config sha256:020c991c25e6ebde25f0391152afa25feb32192e946da8cb3f165756ac821424 done
+#29 exporting attestation manifest sha256:cdfb57a63204eded48d96ba018c17b977f0956d048aa38453f2dab95d3428848 0.0s done
+#29 exporting manifest list sha256:25a28d413cc9dda587005e29752bd331942ec4bd88aebe022d9c3ed2a9c5a446 done
+#29 naming to docker.io/library/flood-map-m3-backend:latest done
+#29 unpacking to docker.io/library/flood-map-m3-backend:latest 0.0s done
+#29 DONE 0.1s
+
+#30 [frontend build 6/6] RUN npx prisma generate && npm run build
+#30 ...
+
+#31 [backend] resolving provenance for metadata file
+#31 DONE 0.0s
+
+#30 [frontend build 6/6] RUN npx prisma generate && npm run build
+#30 0.745 Loaded Prisma config from prisma.config.ts.
+#30 0.745 
+#30 0.761 prisma:warn Prisma failed to detect the libssl/openssl version to use, and may not work as expected. Defaulting to "openssl-1.1.x".
+#30 0.761 Please manually install OpenSSL via `apt-get update -y && apt-get install -y openssl` and try installing Prisma again. If you're running Prisma on Docker, add this command to your Dockerfile, or switch to an image that already has OpenSSL installed.
+#30 0.764 prisma:warn Prisma failed to detect the libssl/openssl version to use, and may not work as expected. Defaulting to "openssl-1.1.x".
+#30 0.764 Please manually install OpenSSL via `apt-get update -y && apt-get install -y openssl` and try installing Prisma again. If you're running Prisma on Docker, add this command to your Dockerfile, or switch to an image that already has OpenSSL installed.
+#30 0.900 Prisma schema loaded from prisma/schema.prisma.
+#30 1.048 
+#30 1.048 ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 103ms
+#30 1.048 
+#30 1.121 
+#30 1.121 > flood-map-frontend@0.1.0 build
+#30 1.121 > prisma generate && next build
+#30 1.121 
+#30 1.439 Loaded Prisma config from prisma.config.ts.
+#30 1.439 
+#30 1.457 prisma:warn Prisma failed to detect the libssl/openssl version to use, and may not work as expected. Defaulting to "openssl-1.1.x".
+#30 1.457 Please manually install OpenSSL via `apt-get update -y && apt-get install -y openssl` and try installing Prisma again. If you're running Prisma on Docker, add this command to your Dockerfile, or switch to an image that already has OpenSSL installed.
+#30 1.458 prisma:warn Prisma failed to detect the libssl/openssl version to use, and may not work as expected. Defaulting to "openssl-1.1.x".
+#30 1.458 Please manually install OpenSSL via `apt-get update -y && apt-get install -y openssl` and try installing Prisma again. If you're running Prisma on Docker, add this command to your Dockerfile, or switch to an image that already has OpenSSL installed.
+#30 1.547 Prisma schema loaded from prisma/schema.prisma.
+#30 1.659 
+#30 1.659 ✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 70ms
+#30 1.659 
+#30 1.855 ▲ Next.js 16.4.6 (Turbopack)
+#30 1.875 ✓ Running next.config.ts took 20ms
+#30 1.884 
+#30 1.896   Creating an optimized production build ...
+#30 5.142 ✓ Compiled successfully in 3.2s
+#30 5.144   Running TypeScript ...
+#30 7.705   Finished TypeScript in 2.6s ...
+#30 7.706   Collecting page data using 3 workers ...
+#30 7.939 2026-11-26T08:33:54.726Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+#30 7.939 2026-11-26T08:33:54.726Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+#30 7.939 [Error [BetterAuthError]: You are using the default secret. Please set `BETTER_AUTH_SECRET` in your environment variables or pass `secret` in your auth config.]
+#30 7.940 [Error [BetterAuthError]: You are using the default secret. Please set `BETTER_AUTH_SECRET` in your environment variables or pass `secret` in your auth config.]
+#30 7.944 2026-11-26T08:33:54.733Z WARN [Better Auth]: [better-auth] Base URL is not set. Set the baseURL option or BETTER_AUTH_URL env, or use a dynamic baseURL with allowedHosts for multi-host setups. Without it the origin is derived from the incoming request, and callbacks and redirects may not work correctly.
+#30 7.946 [Error [BetterAuthError]: You are using the default secret. Please set `BETTER_AUTH_SECRET` in your environment variables or pass `secret` in your auth config.]
+#30 7.963   Generating static pages using 3 workers (0/8) ...
+#30 8.067   Generating static pages using 3 workers (2/8) 
+#30 8.072   Generating static pages using 3 workers (4/8) 
+#30 8.072   Generating static pages using 3 workers (6/8) 
+#30 8.073 ✓ Generating static pages using 3 workers (8/8) in 110ms
+#30 8.075   Finalizing page optimization ...
+#30 8.194 
+#30 8.195 Route (app)
+#30 8.195 ┌ ○ /
+#30 8.195 ├ ○ /_not-found
+#30 8.195 ├ ƒ /api/audit
+#30 8.195 ├ ƒ /api/auth/[...all]
+#30 8.195 ├ ƒ /api/chat
+#30 8.195 ├ ƒ /api/map/[service]
+#30 8.195 ├ ƒ /api/reports/[[...segments]]
+#30 8.195 ├ ƒ /api/shop/[[...segments]]
+#30 8.195 ├ ○ /forgot-password
+#30 8.195 ├ ○ /gioi-thieu
+#30 8.195 ├ ○ /login
+#30 8.195 └ ○ /register
+#30 8.195 
+#30 8.195 
+#30 8.195 ƒ Proxy (Middleware)
+#30 8.195 
+#30 8.195 ○  (Static)   prerendered as static content
+#30 8.195 ƒ  (Dynamic)  server-rendered on demand
+#30 8.195 
+#30 DONE 8.3s
+
+#23 [frontend build 2/6] WORKDIR /app
+#23 CACHED
+
+#32 [frontend stage-1 3/5] COPY --from=build --chown=node:node /app/.next/standalone ./
+#32 DONE 0.2s
+
+#33 [frontend stage-1 4/5] COPY --from=build --chown=node:node /app/.next/static ./.next/static
+#33 DONE 0.0s
+
+#34 [frontend stage-1 5/5] COPY --from=build --chown=node:node /app/public ./public
+#34 DONE 0.0s
+
+#35 [frontend] exporting to image
+#35 exporting layers
+#35 exporting layers 0.8s done
+#35 exporting manifest sha256:5d917949ab8a249b90cedab6c3b79b994989fabc73964803ab6e13625712882b done
+#35 exporting config sha256:44e899b7cb1d6258c5179cd9edcbb5e0e757baea2d9ac4d21a85a611d9ef4269 done
+#35 exporting attestation manifest sha256:d36da52bcbfa56dedbdf3c6dddf7769d3e5bfa96ad857cae2d408e1aec55c541 done
+#35 exporting manifest list sha256:3ded5ef9a3d0b3ca9380b65c8f80aef4b727439c7e1932a92e0aa9032957074d done
+#35 naming to docker.io/library/flood-map-m3-frontend:latest done
+#35 unpacking to docker.io/library/flood-map-m3-frontend:latest
+#35 unpacking to docker.io/library/flood-map-m3-frontend:latest 0.2s done
+#35 DONE 1.0s
+
+#36 [frontend] resolving provenance for metadata file
+#36 DONE 0.0s
+ Image flood-map-m3-ai Built 
+ Image flood-map-m3-backend Built 
+ Image flood-map-m3-frontend Built 
+ Container flood-map-m3-mailpit-1 Running 
+ Container flood-map-m3-db-1 Running 
+ Container flood-map-m3-ai-1 Running 
+ Container flood-map-m3-backend-1 Recreate 
+ Container flood-map-m3-backend-1 Recreated 
+ Container flood-map-m3-frontend-1 Recreate 
+ Container flood-map-m3-frontend-1 Recreated 
+ Container flood-map-m3-db-1 Waiting 
+ Container flood-map-m3-db-1 Healthy 
+ Container flood-map-m3-migrate-1 Starting 
+ Container flood-map-m3-migrate-1 Started 
+ Container flood-map-m3-migrate-1 Waiting 
+ Container flood-map-m3-ai-1 Waiting 
+ Container flood-map-m3-ai-1 Healthy 
+ Container flood-map-m3-migrate-1 Exited 
+ Container flood-map-m3-backend-1 Starting 
+ Container flood-map-m3-backend-1 Started 
+ Container flood-map-m3-backend-1 Waiting 
+ Container flood-map-m3-backend-1 Healthy 
+ Container flood-map-m3-frontend-1 Starting 
+ Container flood-map-m3-frontend-1 Started 
+ Container flood-map-m3-frontend-1 Waiting 
+ Container flood-map-m3-db-1 Waiting 
+ Container flood-map-m3-migrate-1 Waiting 
+ Container flood-map-m3-ai-1 Waiting 
+ Container flood-map-m3-backend-1 Waiting 
+ Container flood-map-m3-mailpit-1 Waiting 
+ Container flood-map-m3-db-1 Healthy 
+ Container flood-map-m3-mailpit-1 Healthy 
+ Container flood-map-m3-backend-1 Healthy 
+ Container flood-map-m3-migrate-1 Exited 
+ Container flood-map-m3-ai-1 Healthy 
+ Container flood-map-m3-frontend-1 Healthy 

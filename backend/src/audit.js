@@ -23,6 +23,7 @@ export async function listAuditAndSecurity(db, userId, rateLimiter) {
       `SELECT EXISTS (
          SELECT 1 FROM pg_trigger
           WHERE tgname = 'audit_log_immutable_trg' AND tgenabled = 'O'
+            AND tgrelid = 'audit_log'::regclass AND NOT tgisinternal
        ) AS enabled`,
     ).catch(() => ({ rows: [{ enabled: false }] })),
   ]);

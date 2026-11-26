@@ -1,0 +1,13 @@
+
+> flood-map-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /Users/hoangminhan/team_project/frontend
+
+
+ Test Files  3 passed (3)
+      Tests  15 passed (15)
+   Start at  15:37:56
+   Duration  92ms (tests 48%, import 25%, transform 15%, worker 12%)
+
