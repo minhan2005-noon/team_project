@@ -67,6 +67,7 @@ export interface AuditLogEntry {
 
 export interface AuditResponse {
   logs: AuditLogEntry[];
+  nextCursor: string | null;
   summary: {
     totalEvents: number;
     blockedEvents: number;
@@ -81,17 +82,26 @@ export interface AuditResponse {
   };
 }
 
+export interface AuditQuery {
+  action?: string;
+  status?: AuditLogEntry["status"];
+  from?: string;
+  to?: string;
+  cursor?: string;
+}
+
 export type ReportInput = Pick<
   FloodReport,
   "address" | "latitude" | "longitude" | "waterLevelCm" | "photoUrl" | "description"
 > & { photoData?: string };
 
-async function apiJson<T>(url: string, method = "GET", body?: unknown): Promise<T> {
+async function apiJson<T>(url: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, {
     method,
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
+    signal,
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
@@ -121,6 +131,10 @@ export function removeComment(reportId: string, commentId: string): Promise<void
   return apiJson<void>(`/api/reports/${reportId}/comments/${commentId}`, "DELETE");
 }
 
-export function fetchAuditLogs(): Promise<AuditResponse> {
-  return apiJson<AuditResponse>("/api/audit");
+export function fetchAuditLogs(options: AuditQuery, signal: AbortSignal): Promise<AuditResponse> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(options)) {
+    if (value) query.set(key, value);
+  }
+  return apiJson<AuditResponse>(`/api/audit?${query}`, "GET", undefined, signal);
 }

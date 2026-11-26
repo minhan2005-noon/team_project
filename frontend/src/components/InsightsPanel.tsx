@@ -5,6 +5,7 @@ import {
   fetchAuditLogs,
   fetchInsights,
   type AiInsights,
+  type AuditQuery,
   type AuditResponse,
   type FloodHotspot,
 } from "@/lib/reports";
@@ -39,6 +40,14 @@ const ACTION_LABEL: Record<string, string> = {
   SECURITY_SSRF_BLOCK: "Chặn URL nội bộ (SSRF)",
 };
 
+const STATUS_LABEL = { SUCCESS: "Thành công", BLOCKED: "Bị chặn", ERROR: "Lỗi" };
+const STATUS_STYLE = {
+  SUCCESS: "bg-emerald-500/20 text-emerald-300",
+  BLOCKED: "bg-red-500/20 text-red-300",
+  ERROR: "bg-amber-500/20 text-amber-300",
+};
+const filterInput = "min-w-0 rounded-lg border border-line bg-bg px-2 py-1.5 text-xs text-ink";
+
 export default function InsightsPanel({
   showHotspots,
   onToggleHotspots,
@@ -50,14 +59,16 @@ export default function InsightsPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [section, setSection] = useState<"ai" | "security">("ai");
+  const [auditQuery, setAuditQuery] = useState<AuditQuery>({});
+  const [auditLoading, setAuditLoading] = useState(true);
+  const [auditError, setAuditError] = useState("");
 
-  const loadAll = useCallback(async () => {
+  const loadInsights = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [aiRes, auditRes] = await Promise.all([fetchInsights(), fetchAuditLogs()]);
+      const aiRes = await fetchInsights();
       setInsights(aiRes);
-      setAudit(auditRes);
       onHotspotsChange(aiRes.hotspots);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Chưa tải được dữ liệu phân tích.");
@@ -67,8 +78,35 @@ export default function InsightsPanel({
   }, [onHotspotsChange]);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+    void loadInsights();
+  }, [loadInsights]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setAuditLoading(true);
+    setAuditError("");
+    void fetchAuditLogs(auditQuery, controller.signal)
+      .then(page => {
+        if (controller.signal.aborted) return;
+        setAudit(previous => auditQuery.cursor && previous
+          ? { ...page, logs: [...previous.logs, ...page.logs] }
+          : page);
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) setAuditError(err instanceof Error ? err.message : "Chưa tải được nhật ký.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAuditLoading(false);
+      });
+    return () => controller.abort();
+  }, [auditQuery]);
+
+  function setAuditFilters(changes: Partial<AuditQuery>) {
+    setAudit(null);
+    setAuditError("");
+    setAuditLoading(true);
+    setAuditQuery(previous => ({ ...previous, ...changes, cursor: undefined }));
+  }
 
   const risk = insights ? RISK_STYLE[insights.riskLevel] : null;
 
@@ -99,21 +137,21 @@ export default function InsightsPanel({
         </div>
         <button
           type="button"
-          onClick={() => void loadAll()}
+          onClick={() => section === "security" ? setAuditFilters({}) : void loadInsights()}
           className="rounded-full border border-line px-2.5 py-1 text-[11px] font-bold text-muted hover:bg-bg hover:text-ink"
         >
           Làm mới
         </button>
       </div>
 
-      {error ? (
+      {section === "ai" && error ? (
         <div role="alert" className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
           {error}
         </div>
       ) : null}
 
-      {loading && !insights ? (
-        <p className="mt-6 text-center text-xs text-muted">Đang tổng hợp dữ liệu AI và nhật ký bảo mật…</p>
+      {section === "ai" && loading && !insights ? (
+        <p className="mt-6 text-center text-xs text-muted">Đang tải phân tích AI…</p>
       ) : null}
 
       {section === "ai" && insights && risk ? (
@@ -209,6 +247,37 @@ export default function InsightsPanel({
         </div>
       ) : null}
 
+      {section === "security" && (
+        <div className="mt-4 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="grid gap-1 text-[11px] font-semibold text-muted">
+              Loại sự kiện
+              <select className={filterInput} value={auditQuery.action ?? ""} onChange={event => setAuditFilters({ action: event.target.value })}>
+                <option value="">Tất cả</option>
+                {Object.entries(ACTION_LABEL).map(([action, label]) => <option key={action} value={action}>{label}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-[11px] font-semibold text-muted">
+              Kết quả
+              <select className={filterInput} value={auditQuery.status ?? ""} onChange={event => setAuditFilters({ status: event.target.value as AuditQuery["status"] })}>
+                <option value="">Tất cả</option>
+                {Object.entries(STATUS_LABEL).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1 text-[11px] font-semibold text-muted">
+              Từ ngày (UTC)
+              <input className={filterInput} type="date" value={auditQuery.from ?? ""} max={auditQuery.to || undefined} onChange={event => setAuditFilters({ from: event.target.value })} />
+            </label>
+            <label className="grid gap-1 text-[11px] font-semibold text-muted">
+              Đến ngày (UTC)
+              <input className={filterInput} type="date" value={auditQuery.to ?? ""} min={auditQuery.from || undefined} onChange={event => setAuditFilters({ to: event.target.value })} />
+            </label>
+          </div>
+          {auditError && <p role="alert" className="text-xs text-red-400">{auditError}</p>}
+          {auditLoading && !audit && <p role="status" className="text-xs text-muted">Đang tải nhật ký…</p>}
+        </div>
+      )}
+
       {section === "security" && audit ? (
         <div className="mt-4 space-y-3">
           <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-3.5">
@@ -252,7 +321,7 @@ export default function InsightsPanel({
             <div className="mt-2 space-y-2">
               {audit.logs.length === 0 ? (
                 <p className="rounded-xl border border-line bg-bg p-3 text-xs text-muted">
-                  Chưa có sự kiện nào được ghi nhận.
+                  Không có sự kiện phù hợp.
                 </p>
               ) : (
                 audit.logs.map((entry) => (
@@ -261,15 +330,8 @@ export default function InsightsPanel({
                       <span className="font-bold text-ink">
                         {ACTION_LABEL[entry.action] || entry.action}
                       </span>
-                      <span
-                        className={
-                          "rounded-full px-2 py-0.5 text-[10px] font-bold " +
-                          (entry.status === "BLOCKED"
-                            ? "bg-red-500/20 text-red-300"
-                            : "bg-emerald-500/20 text-emerald-300")
-                        }
-                      >
-                        {entry.status}
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_STYLE[entry.status]}`}>
+                        {STATUS_LABEL[entry.status]}
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-muted">
@@ -285,6 +347,20 @@ export default function InsightsPanel({
                 ))
               )}
             </div>
+            {audit.nextCursor && (
+              <button
+                type="button"
+                disabled={auditLoading}
+                onClick={() => {
+                  if (!audit.nextCursor || auditLoading) return;
+                  setAuditLoading(true);
+                  setAuditQuery(previous => ({ ...previous, cursor: audit.nextCursor ?? undefined }));
+                }}
+                className="mt-2 text-xs font-bold text-brand underline disabled:opacity-50"
+              >
+                {auditLoading ? "Đang tải…" : "Xem sự kiện cũ hơn"}
+              </button>
+            )}
           </div>
         </div>
       ) : null}

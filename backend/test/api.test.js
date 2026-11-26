@@ -175,4 +175,41 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(insights.totalActive, 3);
   const audit = await request("GET", "/api/audit", "reader", undefined, 200);
   assert.ok(audit.logs.length >= 3);
+
+  // Audit history is scoped to the authenticated user and uses a stable keyset.
+  const fixtures = [
+    ["audit-old", "reader", "AUDIT_TEST", "BLOCKED", "2026-04-01T23:59:59.999Z"],
+    ["audit-a", "reader", "AUDIT_TEST", "BLOCKED", "2026-04-02T00:00:00.000Z"],
+    ["audit-c", "reader", "AUDIT_TEST", "BLOCKED", "2026-04-02T00:00:00.000Z"],
+    ["audit-end", "reader", "AUDIT_TEST", "SUCCESS", "2026-04-02T23:59:59.999Z"],
+    ["audit-next-day", "reader", "AUDIT_TEST", "BLOCKED", "2026-04-03T00:00:00.000Z"],
+    ["audit-other", "voter1", "AUDIT_TEST", "BLOCKED", "2026-04-02T23:59:59.999Z"],
+    ["audit-other-action", "reader", "REPORT_TEST", "BLOCKED", "2026-04-02T23:59:59.999Z"],
+  ];
+  const insertAudit = `INSERT INTO audit_log (id, "actorUserId", action, status, "createdAt", "targetType")
+     VALUES ($1, $2, $3, $4, $5, 'test')`;
+  for (const row of fixtures) await pool.query(insertAudit, row);
+  const range = "/api/audit?action=AUDIT_TEST&from=2026-04-02&to=2026-04-02";
+  const filtered = range + "&status=BLOCKED&limit=1";
+  const firstAuditPage = await request("GET", filtered, "reader", undefined, 200);
+  assert.deepEqual(firstAuditPage.logs.map(row => row.id), ["audit-c"]);
+  assert.equal(firstAuditPage.summary.totalEvents, audit.summary.totalEvents + 6);
+  assert.equal(firstAuditPage.securityControls.immutableAuditTrail, true);
+  assert.ok(firstAuditPage.nextCursor);
+
+  await pool.query(insertAudit, ["audit-new", "reader", "AUDIT_TEST", "BLOCKED", "2026-04-02T12:00:00.000Z"]);
+  const secondAuditPage = await request("GET", filtered + "&cursor=" + firstAuditPage.nextCursor, "reader", undefined, 200);
+  assert.deepEqual(secondAuditPage.logs.map(row => row.id), ["audit-a"]);
+  assert.equal(secondAuditPage.nextCursor, null);
+  assert.deepEqual((await request("GET", range, "reader", undefined, 200)).logs.map(row => row.id),
+    ["audit-end", "audit-new", "audit-c", "audit-a"]);
+  assert.deepEqual((await request("GET", filtered, "voter1", undefined, 200)).logs.map(row => row.id), ["audit-other"]);
+  await request("GET", filtered, null, undefined, 401);
+
+  const invalidCursor = Buffer.from(JSON.stringify(["2026-04-02T00:00:00.000Z", "a\0b"])).toString("base64url");
+  const zeroYearCursor = Buffer.from(JSON.stringify(["0000-04-02T00:00:00.000Z", "audit-a"])).toString("base64url");
+  for (const query of ["limit=101", "status=OPEN", "action=audit", "from=2026-02-30",
+    "from=2026-04-03&to=2026-04-02", "cursor=invalid", "cursor=" + invalidCursor, "cursor=" + zeroYearCursor]) {
+    await request("GET", "/api/audit?" + query, "reader", undefined, 400);
+  }
 });

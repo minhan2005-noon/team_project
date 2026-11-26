@@ -119,6 +119,11 @@ await api("/api/shop/reservations", { method: "POST", user: reader, body: { prod
 await api(`/api/shop/reservations/${hold.reservation.id}`, { method: "DELETE", user: reader, status: 204 });
 const ownerAudit = await (await api("/api/audit", { user: owner })).json();
 assert.ok(ownerAudit.logs.some(l => l.action === "SECURITY_SSRF_BLOCK"));
+const blockedAudit = await (await api("/api/audit?action=SECURITY_SSRF_BLOCK&status=BLOCKED&limit=1", { user: owner })).json();
+assert.equal(blockedAudit.logs.length, 1);
+assert.equal(blockedAudit.logs[0].action, "SECURITY_SSRF_BLOCK");
+assert.deepEqual(blockedAudit.summary, ownerAudit.summary);
+await api("/api/audit?limit=0", { user: owner, status: 400 });
 console.log("PASS comments, resolve, AI insights, shop 30-min hold, SSRF guard and audit log");
 
 await api(path, { method: "DELETE", user: owner, status: 204 });

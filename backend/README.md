@@ -25,7 +25,7 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 | `GET /api/shop` | Lấy danh sách điểm lấy đồ, sản phẩm, tồn kho thực và phiếu giữ hàng 30 phút của người dùng |
 | `POST /api/shop/reservations` | Giữ hàng 30 phút nguyên tử với khoá `FOR UPDATE` (trả mã `RSV-XXXXXX`) |
 | `DELETE /api/shop/reservations/:id` | Hủy phiếu giữ hàng và hoàn trả tồn kho |
-| `GET /api/audit` | Xem nhật ký hoạt động, sự kiện bảo mật bị chặn (`audit_log`) và trạng thái lá chắn bảo mật |
+| `GET /api/audit` | Xem nhật ký cá nhân, bộ đếm, trạng thái bảo mật và `nextCursor` để đọc tiếp |
 | `GET /health` | HTTP 200 khi kết nối được đủ bảng nghiệp vụ |
 | `GET /api/reports?limit=100&cursor=…` | `{reports, nextCursor}`, mới nhất trước. Gọi tiếp với cursor đến khi nhận null. Mỗi trang đọc tối đa 250 báo cáo trước khi lọc quyền hiển thị. |
 | `POST /api/reports` | Tạo báo cáo, trả HTTP 201 và `{report}` |
@@ -40,6 +40,12 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 Khi tạo báo cáo, gửi `latitude`, `longitude`, `address`, `waterLevelCm` và các trường tuỳ chọn `description`, `photoUrl` hoặc `photoData`. Mức nước là số nguyên từ 0 đến 500 cm. Tên địa điểm tối đa 300 ký tự và mô tả tối đa 2.000 ký tự. Máy chủ kiểm tra dữ liệu bằng Zod. Trường `photoData` nhận data URL base64 của tệp JPEG, PNG hoặc WebP tối đa 2 MiB. Nếu sửa báo cáo, gửi `photoData: null` để gỡ ảnh file hoặc gửi `photoUrl` để thay bằng liên kết.
 
 Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`. Báo cáo trả về có lượt xác nhận/phản đối, `myVerdict`, `isOwner`, `trustScore`, `hidden` và `duplicatePhoto`. Tác giả và người đã xác minh vẫn đọc được báo cáo bị ẩn để có thể điều chỉnh. Mỗi người có một phiếu cho mỗi báo cáo, tạo trùng trả HTTP 409. Backend đặt khoá theo báo cáo, chấm điểm trong giao dịch và hoàn tác khi dịch vụ chấm điểm gặp lỗi. Endpoint lỗi trả JSON `{"error":"…"}`.
+
+## Nhật ký hoạt động cá nhân — Phát Nguyễn
+
+`GET /api/audit` đọc sự kiện của tài khoản đang đăng nhập. Dùng `action` để lọc loại sự kiện, ví dụ `REPORT_CREATE`, và `status` để lọc `SUCCESS`, `BLOCKED` hoặc `ERROR`. `from` và `to` dùng định dạng `YYYY-MM-DD` theo UTC và bao gồm cả hai ngày. Mỗi trang trả tối đa `limit` sự kiện, mặc định 40 và hỗ trợ từ 1 đến 100. Gửi `nextCursor` trong tham số `cursor` để đọc trang tiếp theo với cùng bộ lọc. Giá trị `null` báo đã hết danh sách.
+
+Các bộ đếm trong `summary` vẫn tính trên toàn bộ nhật ký cá nhân. Giao diện **Bảo mật & Audit** hiển thị bộ lọc và nút xem sự kiện cũ hơn. Kiểm thử PostgreSQL bao phủ trùng thời điểm, sự kiện mới chèn giữa hai trang, ranh giới ngày UTC và cách ly giữa các tài khoản.
 
 ## Kiểm thử
 

@@ -4,5 +4,5 @@ import { proxyToBackend } from "@/lib/backendProxy";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  return proxyToBackend(request, "/api/audit");
+  return proxyToBackend(request, "/api/audit", request.nextUrl.search);
 }
