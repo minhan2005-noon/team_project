@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "./Header";
 import FloodList from "./FloodList";
 import InsightsPanel from "./InsightsPanel";
+import ReportComments from "./ReportComments";
 import ReportForm from "./ReportForm";
 import RoutePanel, { type RouteMode } from "./RoutePanel";
 import ShopPanel from "./ShopPanel";
@@ -18,12 +19,8 @@ import { getRoutes, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaD
 import { fetchEateries, type Eatery } from "@/lib/eateries";
 import { useReports } from "@/lib/useReports";
 import {
-  fetchComments,
-  postComment,
-  removeComment,
   type ConfidenceLevel,
   type FloodHotspot,
-  type ReportComment,
   type ReportInput,
   type StoredReport,
   type Verdict,
@@ -106,10 +103,6 @@ export default function FloodApp() {
   const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>(PICKUP_POINTS);
   const [hotspots, setHotspots] = useState<FloodHotspot[]>([]);
   const [showHotspots, setShowHotspots] = useState(true);
-  const [comments, setComments] = useState<ReportComment[]>([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-  const [commentText, setCommentText] = useState("");
-  const [commentBusy, setCommentBusy] = useState(false);
   const pickRequest = useRef(0);
 
   /* Vừa đăng nhập xong: lớp phủ vũ trụ mờ dần để bản đồ mở ra từ thế giới auth. */
@@ -248,28 +241,6 @@ export default function FloodApp() {
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   }, [reports, statusFilter, severityFilter, query]);
 
-  useEffect(() => {
-    if (!selectedId) {
-      setComments([]);
-      return;
-    }
-    let active = true;
-    setCommentsLoading(true);
-    void fetchComments(selectedId)
-      .then((res) => {
-        if (active) setComments(res.comments);
-      })
-      .catch(() => {
-        if (active) setComments([]);
-      })
-      .finally(() => {
-        if (active) setCommentsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [selectedId]);
-
   async function handleToggleResolve(report: StoredReport) {
     const nextStatus = report.status === "RESOLVED" ? "ACTIVE" : "RESOLVED";
     try {
@@ -277,36 +248,6 @@ export default function FloodApp() {
       setLiveToast(nextStatus === "RESOLVED" ? "Đã đánh dấu điểm ngập đã rút nước." : "Đã mở lại cảnh báo điểm ngập.");
     } catch (error) {
       setLiveToast(error instanceof Error ? error.message : "Chưa cập nhật được trạng thái.");
-    }
-  }
-
-  async function handlePostComment(reportId: string) {
-    const trimmed = commentText.trim();
-    if (!trimmed || commentBusy) return;
-    setCommentBusy(true);
-    try {
-      const { comment } = await postComment(reportId, trimmed);
-      setComments((prev) => [comment, ...prev]);
-      setCommentText("");
-      setLiveToast("Đã gửi cập nhật hiện trường.");
-    } catch (error) {
-      setLiveToast(error instanceof Error ? error.message : "Chưa gửi được bình luận.");
-    } finally {
-      setCommentBusy(false);
-    }
-  }
-
-  async function handleDeleteComment(reportId: string, commentId: string) {
-    if (commentBusy) return;
-    setCommentBusy(true);
-    try {
-      await removeComment(reportId, commentId);
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
-      setLiveToast("Đã xóa bình luận.");
-    } catch (error) {
-      setLiveToast(error instanceof Error ? error.message : "Chưa xóa được bình luận.");
-    } finally {
-      setCommentBusy(false);
     }
   }
 
@@ -711,61 +652,7 @@ export default function FloodApp() {
                   <button disabled={saving} className="text-red-400 underline" onClick={() => void deleteReport(selected)}>Xóa báo cáo</button>
                 </div>}
 
-                <div className="mt-3 border-t border-line pt-3">
-                  <p className="text-xs font-bold text-ink">
-                    Cập nhật hiện trường ({comments.length})
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
-                    <input
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          void handlePostComment(selected.id);
-                        }
-                      }}
-                      maxLength={500}
-                      placeholder="VD: Nước đã rút bớt, xe máy đi được…"
-                      className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs outline-none focus:border-brand"
-                    />
-                    <button
-                      type="button"
-                      disabled={commentBusy || !commentText.trim()}
-                      onClick={() => void handlePostComment(selected.id)}
-                      className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-slate-950 disabled:opacity-50"
-                    >
-                      Gửi
-                    </button>
-                  </div>
-                  {commentsLoading ? (
-                    <p className="mt-2 text-[11px] text-muted">Đang tải bình luận…</p>
-                  ) : comments.length > 0 ? (
-                    <ul className="mt-2 max-h-36 space-y-1.5 overflow-y-auto">
-                      {comments.map((c) => (
-                        <li key={c.id} className="rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-cyan-300">{c.authorName}</span>
-                            <span className="text-[10px] text-muted">
-                              <TimeAgo date={c.createdAt} />
-                              {c.isOwner ? (
-                                <button
-                                  type="button"
-                                  disabled={commentBusy}
-                                  onClick={() => void handleDeleteComment(selected.id, c.id)}
-                                  className="ml-2 text-red-400 underline"
-                                >
-                                  Xóa
-                                </button>
-                              ) : null}
-                            </span>
-                          </div>
-                          <p className="mt-0.5 text-ink">{c.content}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
+                <ReportComments key={selected.id} reportId={selected.id} onNotice={setLiveToast} />
               </div>
             </div>
           ) : null}

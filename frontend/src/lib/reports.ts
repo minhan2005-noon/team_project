@@ -111,12 +111,20 @@ export function fetchInsights(): Promise<AiInsights> {
   return apiJson<AiInsights>("/api/reports/insights");
 }
 
-export function fetchComments(reportId: string): Promise<{ comments: ReportComment[] }> {
-  return apiJson<{ comments: ReportComment[] }>(`/api/reports/${reportId}/comments`);
+export function fetchComments(reportId: string, cursor?: string): Promise<{
+  comments: ReportComment[];
+  nextCursor: string | null;
+}> {
+  const query = cursor ? "?" + new URLSearchParams({ cursor }) : "";
+  return apiJson(`/api/reports/${reportId}/comments${query}`);
 }
 
 export function postComment(reportId: string, content: string): Promise<{ comment: ReportComment }> {
   return apiJson<{ comment: ReportComment }>(`/api/reports/${reportId}/comments`, "POST", { content });
+}
+
+export function updateComment(reportId: string, commentId: string, content: string): Promise<{ comment: ReportComment }> {
+  return apiJson(`/api/reports/${reportId}/comments/${commentId}`, "PATCH", { content });
 }
 
 export function removeComment(reportId: string, commentId: string): Promise<void> {

@@ -32,6 +32,7 @@ const ACTION_LABEL: Record<string, string> = {
   VOTE_CHANGE: "Đổi phiếu xác minh",
   VOTE_RETRACT: "Rút phiếu xác minh",
   COMMENT_CREATE: "Bình luận hiện trường",
+  COMMENT_UPDATE: "Sửa bình luận",
   COMMENT_DELETE: "Xóa bình luận",
   SHOP_RESERVE: "Giữ hàng 30 phút",
   SHOP_CANCEL: "Hủy giữ hàng",

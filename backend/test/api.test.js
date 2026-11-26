@@ -190,14 +190,41 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     photoUrl: "http://169.254.169.254/latest/meta-data/",
   }, 400);
 
-  // Comments + resolve on demo report
+  // Author-only comment edits, stable pagination, and audit history.
   const targetId = demo.reports[0].id;
-  const commentRes = await request("POST", `${list}/${targetId}/comments`, "reader", { content: "Nước rút bớt rồi" }, 201);
-  assert.equal(commentRes.comment.content, "Nước rút bớt rồi");
-  const commentsList = await request("GET", `${list}/${targetId}/comments`, "reader", undefined, 200);
-  assert.equal(commentsList.comments.length, 1);
-  await request("DELETE", `${list}/${targetId}/comments/${commentRes.comment.id}`, "voter1", undefined, 403);
-  await request("DELETE", `${list}/${targetId}/comments/${commentRes.comment.id}`, "reader", undefined, 204);
+  const commentListPath = `${list}/${targetId}/comments`;
+  const { comment } = await request("POST", commentListPath, "reader", { content: "Nước rút bớt rồi" }, 201);
+  const { comment: otherComment } = await request("POST", commentListPath, "voter1", { content: "Cảm ơn đã cập nhật" }, 201);
+  const commentPath = `${commentListPath}/${comment.id}`;
+  await request("GET", commentListPath, null, undefined, 401);
+  assert.equal(comment.content, "Nước rút bớt rồi");
+  assert.equal((await request("GET", commentListPath, "reader", undefined, 200)).nextCursor, null);
+  await pool.query('UPDATE report_comment SET "createdAt" = $1 WHERE "reportId" = $2', ["2026-01-01T00:00:00.000Z", targetId]);
+
+  const recentCommentPage = await request("GET", commentListPath + "?limit=1", "reader", undefined, 200);
+  const olderCommentPage = await request("GET", commentListPath + "?limit=1&cursor=" + recentCommentPage.nextCursor, "reader", undefined, 200);
+  assert.deepEqual(
+    [...recentCommentPage.comments, ...olderCommentPage.comments].map(row => row.id),
+    [comment.id, otherComment.id].sort().reverse(),
+  );
+  assert.equal(olderCommentPage.nextCursor, null);
+  await request("GET", commentListPath + "?limit=51", "reader", undefined, 400);
+  await request("GET", commentListPath + "?cursor=bad", "reader", undefined, 400);
+
+  const corrected = { content: " Xe máy đã đi qua được " };
+  await request("PATCH", commentPath, "reader", { content: " " }, 400);
+  await request("PATCH", commentPath, "voter1", corrected, 403);
+  await request("PATCH", `${list}/${demo.reports[1].id}/comments/${comment.id}`, "reader", corrected, 404);
+  const edited = (await request("PATCH", commentPath, "reader", corrected, 200)).comment;
+  assert.equal(edited.content, "Xe máy đã đi qua được");
+  assert.equal(edited.createdAt, "2026-01-01T00:00:00.000Z");
+  assert.equal(edited.isOwner, true);
+  assert.equal((await request("PATCH", commentPath, "reader", corrected, 200)).comment.content, edited.content);
+  const commentAudit = await pool.query('SELECT action FROM audit_log WHERE "targetId" = $1 AND action = $2', [comment.id, "COMMENT_UPDATE"]);
+  assert.equal(commentAudit.rowCount, 1);
+  assert.equal((await request("GET", commentListPath, "voter2", undefined, 200)).comments.find(row => row.id === comment.id).content, edited.content);
+  await request("DELETE", commentPath, "voter1", undefined, 403);
+  await request("DELETE", commentPath, "reader", undefined, 204);
 
   // Shop catalog + atomic 30-min reservation + duplicate guard + cancel restock
   const catalogBefore = await request("GET", "/api/shop", "reader", undefined, 200);

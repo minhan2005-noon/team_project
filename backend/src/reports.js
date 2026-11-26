@@ -241,19 +241,32 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
   return report;
 }
 
-export async function listComments(db, ai, userId, reportId, internalSecret = "") {
+const selectComment = `
+  SELECT c.id, c."reportId", c.content, c."createdAt",
+         u.name AS "authorName", c."userId" = $1 AS "isOwner"
+    FROM report_comment c
+    JOIN "user" u ON u.id = c."userId"`;
+
+async function readComment(db, userId, commentId) {
+  const { rows } = await db.query(selectComment + " WHERE c.id = $2", [userId, commentId]);
+  return rows[0];
+}
+
+export async function listComments(db, ai, userId, reportId, { limit, time, id }, internalSecret = "") {
   await findReport(db, ai, userId, reportId, internalSecret, { includeDisputed: true });
   const { rows } = await db.query(
-    `SELECT c.id, c."reportId", c.content, c."createdAt",
-            u.name AS "authorName", c."userId" = $1 AS "isOwner"
-       FROM report_comment c
-       JOIN "user" u ON u.id = c."userId"
-      WHERE c."reportId" = $2
-      ORDER BY c."createdAt" DESC
-      LIMIT 50`,
-    [userId, reportId],
+    selectComment + ` WHERE c."reportId" = $2
+      AND ($3::timestamptz IS NULL OR (c."createdAt", c.id) < ($3, $4::text))
+      ORDER BY c."createdAt" DESC, c.id DESC
+      LIMIT $5`,
+    [userId, reportId, time, id, limit + 1],
   );
-  return rows;
+  const comments = rows.slice(0, limit);
+  const last = comments.at(-1);
+  const nextCursor = rows.length > limit
+    ? Buffer.from(JSON.stringify([last.createdAt, last.id])).toString("base64url")
+    : null;
+  return { comments, nextCursor };
 }
 
 export async function createComment(db, ai, userId, reportId, content, ctx = {}, internalSecret = "") {
@@ -263,14 +276,6 @@ export async function createComment(db, ai, userId, reportId, content, ctx = {},
     'INSERT INTO report_comment (id, "reportId", "userId", content) VALUES ($1, $2, $3, $4)',
     [commentId, reportId, userId, content],
   );
-  const { rows } = await db.query(
-    `SELECT c.id, c."reportId", c.content, c."createdAt",
-            u.name AS "authorName", c."userId" = $1 AS "isOwner"
-       FROM report_comment c
-       JOIN "user" u ON u.id = c."userId"
-      WHERE c.id = $2`,
-    [userId, commentId],
-  );
   await recordAudit(db, {
     actorUserId: userId,
     action: "COMMENT_CREATE",
@@ -279,25 +284,35 @@ export async function createComment(db, ai, userId, reportId, content, ctx = {},
     ctx,
     metadata: { reportId },
   });
-  return rows[0];
+  return readComment(db, userId, commentId);
 }
 
-export async function deleteComment(db, userId, reportId, commentId, ctx = {}) {
+export async function changeComment(db, userId, reportId, commentId, method, content, ctx = {}) {
   const locked = await db.query(
-    'SELECT "userId" FROM report_comment WHERE id = $1 AND "reportId" = $2 FOR UPDATE',
+    'SELECT "userId", content FROM report_comment WHERE id = $1 AND "reportId" = $2 FOR UPDATE',
     [commentId, reportId],
   );
   if (!locked.rowCount) throw new HttpError(404, "Không tìm thấy bình luận này.");
-  if (locked.rows[0].userId !== userId) throw new HttpError(403, "Chỉ tác giả được xóa bình luận này.");
-  await db.query("DELETE FROM report_comment WHERE id = $1", [commentId]);
+  const editing = method === "PATCH";
+  const current = locked.rows[0];
+  if (current.userId !== userId) {
+    throw new HttpError(403, editing ? "Chỉ tác giả được sửa bình luận này." : "Chỉ tác giả được xóa bình luận này.");
+  }
+  if (editing && current.content === content) return readComment(db, userId, commentId);
+  if (editing) {
+    await db.query("UPDATE report_comment SET content = $2 WHERE id = $1", [commentId, content]);
+  } else {
+    await db.query("DELETE FROM report_comment WHERE id = $1", [commentId]);
+  }
   await recordAudit(db, {
     actorUserId: userId,
-    action: "COMMENT_DELETE",
+    action: editing ? "COMMENT_UPDATE" : "COMMENT_DELETE",
     targetType: "report_comment",
     targetId: commentId,
     ctx,
     metadata: { reportId },
   });
+  if (editing) return readComment(db, userId, commentId);
 }
 
 export async function getReportInsights(db, aiUrl, userId, internalSecret = "") {
