@@ -114,6 +114,8 @@ export type ChatIntent =
   | "route_compare"
   | "eatery_near"
   | "flood_water"
+  | "flood_forecast"
+  | "out_of_scope"
   | "fallback";
 
 /* Bang y dinh: tu khoa co trong so + vi du cau hoi (tap huan luyen).
@@ -382,6 +384,28 @@ const INTENTS: { intent: ChatIntent; keywords: { text: string; weight: number }[
       { text: "do sau", weight: 2 },
     ],
     examples: ["muc nuoc o cho Binh Tay bao nhieu", "cho Binh Tay ngap sau bao nhieu cm", "nuoc o cau Rong sau bao nhieu"],
+  },
+  {
+    intent: "flood_forecast",
+    keywords: [
+      { text: "ngay mai", weight: 3 },
+      { text: "tuan sau", weight: 3 },
+      { text: "mai", weight: 2 },
+    ],
+    examples: ["mai co ngap khong", "ngay mai co ngap khong", "tuan sau co ngap khong"],
+  },
+  {
+    intent: "out_of_scope",
+    keywords: [
+      { text: "thoi tiet", weight: 3 },
+      { text: "troi mua", weight: 3 },
+      { text: "may gio", weight: 3 },
+      { text: "gia xang", weight: 3 },
+      { text: "ket xe", weight: 3 },
+      { text: "tai sao", weight: 3 },
+      { text: "ai lam", weight: 2 },
+    ],
+    examples: ["thoi tiet hom nay the nao", "may gio roi", "ket xe khong", "hom nay troi mua khong"],
   },
 ];
 
@@ -1181,6 +1205,11 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
       break;
     case "thanks":
       reply = { text: "Không có gì! Cần gì cứ hỏi mình nhé." };
+      break;
+    case "flood_forecast":
+      reply = {
+        text: "Mình không dự đoán được ngày mai có ngập không, vì mình chỉ biết các điểm ngập đã có người báo. Bạn xem bản đồ hoặc hỏi mình \"chỗ nào đang ngập\" nhé.",
+      };
       break;
     default:
       reply = { text: FALLBACK };
