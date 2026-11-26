@@ -19,3 +19,29 @@ Lượt ghép kiểm tra đầu tiên chạy test PostgreSQL trước khi Docker
 - Nhận xét của reviewer và thay đổi đã thực hiện sau review.
 
 Lịch sử công việc trước M3 nằm trong NHAT_KY_TIEN_DO.md. Số lượng mẫu huấn luyện tổng hợp và điểm test AI cần được trình bày cùng nguồn dữ liệu và giới hạn, tránh dùng để suy ra độ chính xác ngoài thực địa.
+## Phát Nguyễn — Backend — 26/11/2026
+
+| Nhánh | Phạm vi |
+| --- | --- |
+| `feature/Phat-Nguyen/report-status` | Quyền đánh dấu nước rút và mở lại cảnh báo, cập nhật lặp, nhật ký và hiển thị nút theo quyền do API trả về |
+| `feature/Phat-Nguyen/field-comments` | Sửa cập nhật hiện trường theo quyền tác giả, phân trang theo thời điểm và ID, nối các thao tác vào giao diện |
+| `feature/Phat-Nguyen/report-workflow` | Nhánh tổng hợp hai phần |
+
+Codex hỗ trợ đọc luồng Next.js → Node.js → PostgreSQL, đề xuất phạm vi, viết mã, cập nhật tài liệu và kiểm tra các trường hợp biên. Bộ kiểm thử HTTP chạy với PostgreSQL 16 cục bộ, dùng schema tạm cùng dịch vụ xác thực và chấm điểm mô phỏng. Kiểm thử bao phủ yêu cầu đồng thời, quyền theo tài khoản, bình luận trùng thời điểm và nhật ký.
+
+Kiểm tra kiểu TypeScript và bản dựng Next.js đã chạy thành công. Kiểm thử nhanh qua Next.js dùng cookie đăng nhập Better Auth thật để kiểm tra phân trang, quyền sửa bình luận và chuyển trạng thái trên PostgreSQL. Dịch vụ chấm điểm trong lần chạy này được mô phỏng.
+
+## Các nhánh backend bổ sung — Phát Nguyễn — 26/11/2026
+
+| Nhánh | Phạm vi |
+| --- | --- |
+| `feature/Phat-Nguyen/shop-reservation-expiry` | Đồng bộ trạng thái phiếu 30 phút với tồn kho, kiểm tra điểm lấy đồ và khóa giao dịch khi giữ, hủy hoặc hoàn kho |
+| `feature/Phat-Nguyen/account-sessions` | Xem và thu hồi phiên của tài khoản, thu hồi phiên cũ sau khi đặt lại mật khẩu bằng OTP |
+| `feature/Phat-Nguyen/audit-history` | Lọc nhật ký cá nhân theo loại sự kiện, kết quả và ngày UTC, phân trang ổn định qua cursor |
+| `feature/Phat-Nguyen/backend-contributions` | Tích hợp ba phần mới với hai chức năng báo cáo đã làm trước đó |
+
+Codex hỗ trợ triển khai, rà soát ranh giới giữa các tài khoản và kiểm thử giao dịch đồng thời trên PostgreSQL 16. Luồng tài khoản được kiểm thử qua Next.js, Better Auth và SMTP cục bộ với nhiều phiên đăng nhập. Bộ kiểm thử HTTP kiểm tra riêng tình huống tranh chấp tồn kho, hết hạn, trùng thời điểm trong nhật ký và phân trang sau khi có sự kiện mới.
+
+## Bảo mật web — Phát Nguyễn — 26/11/2026
+
+Nhánh `feature/Phat-Nguyen/web-security-hardening` được phát triển từ `feature/Phat-Nguyen/backend-contributions`. Codex hỗ trợ đối chiếu hướng dẫn OWASP và Next.js, kiểm tra advisory của phụ thuộc, sửa giao dịch audit, kiểm tra nguồn yêu cầu, giới hạn stream, CSP nonce, metadata proxy, bộ nhớ rate limiter và cursor. Chi tiết kỹ thuật và giới hạn được ghi trong [backend/SECURITY.md](backend/SECURITY.md). Bộ kiểm thử có các ca lỗi chủ động và giữ luồng sử dụng hiện tại qua PostgreSQL, Next.js và SMTP cục bộ.

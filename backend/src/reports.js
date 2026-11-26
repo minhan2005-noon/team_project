@@ -44,6 +44,19 @@ const selectReport = `
 const canSee = report => !report.hidden || report.isOwner || report.myVerdict !== null;
 const missing = () => new HttpError(404, "Không tìm thấy báo cáo này.");
 
+function maySetStatus(report, status) {
+  return report.isOwner || (status === "RESOLVED" && report.myVerdict === "DUNG" && report.confirmCount >= 3);
+}
+
+async function scoreReports(ai, rows, internalSecret) {
+  const reports = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  return reports.map(report => ({
+    ...report,
+    canResolve: report.status === "ACTIVE" && maySetStatus(report, "RESOLVED"),
+    canReopen: report.status === "RESOLVED" && maySetStatus(report, "ACTIVE"),
+  }));
+}
+
 export async function listReports(
   db,
   ai,
@@ -81,7 +94,7 @@ export async function listReports(
   const nextCursor = rows.length > limit
     ? Buffer.from(JSON.stringify([last.createdAt, last.id])).toString("base64url")
     : null;
-  const scored = await withScores(ai, page, internalSecret, { allowFallback: true });
+  const scored = await scoreReports(ai, page, internalSecret);
   return {
     reports: includeDisputed ? scored : scored.filter(canSee),
     nextCursor,
@@ -91,7 +104,7 @@ export async function listReports(
 export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false } = {}) {
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   if (!rows.length) throw missing();
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await scoreReports(ai, rows, internalSecret);
   if (!includeDisputed && !canSee(report)) throw missing();
   return report;
 }
@@ -111,7 +124,7 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
     targetId: id,
     ctx,
     metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl) },
-  });
+  }, { required: true });
   return created;
 }
 
@@ -128,7 +141,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
       targetType: "flood_report",
       targetId: id,
       ctx,
-    });
+    }, { required: true });
     return;
   }
   const { photoData, ...fields } = data;
@@ -151,28 +164,39 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
     targetId: id,
     ctx,
     metadata: { fields: changes.map(([k]) => k) },
-  });
+  }, { required: true });
   return updated;
 }
 
 export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, internalSecret = "") {
   const locked = await db.query(
-    `SELECT r."userId",
-            (SELECT count(*)::int FROM report_verification v WHERE v."reportId" = r.id AND v.verdict = 'DUNG') AS confirms
-       FROM flood_report r WHERE r.id = $1 FOR UPDATE`,
-    [id],
+    'SELECT status, "userId" = $2 AS "isOwner" FROM flood_report WHERE id = $1 FOR UPDATE',
+    [id, userId],
   );
   if (!locked.rowCount) throw missing();
-  const row = locked.rows[0];
-  const isAuthor = row.userId === userId;
-  if (!isAuthor && row.confirms < 3) {
-    throw new HttpError(403, "Chỉ tác giả hoặc điểm đã được cộng đồng xác nhận cao mới đổi trạng thái rút nước.");
+  const state = locked.rows[0];
+  if (!state.isOwner && nextStatus === "RESOLVED") {
+    // Read votes after taking the same report lock used by vote changes.
+    const { rows: [votes] } = await db.query(
+      `SELECT count(*)::int AS "confirmCount",
+              CASE WHEN bool_or("userId" = $2) THEN 'DUNG' END AS "myVerdict"
+         FROM report_verification WHERE "reportId" = $1 AND verdict = 'DUNG'`,
+      [id, userId],
+    );
+    Object.assign(state, votes);
   }
+  if (!maySetStatus(state, nextStatus)) {
+    throw new HttpError(403, nextStatus === "ACTIVE"
+      ? "Chỉ tác giả được mở lại cảnh báo ngập."
+      : "Chỉ tác giả hoặc người đã xác nhận đúng trên báo cáo có ít nhất 3 lượt xác nhận đúng mới được đánh dấu đã rút nước.");
+  }
+  if (state.status === nextStatus) return findReport(db, ai, userId, id, internalSecret);
+
   await db.query(
     `UPDATE flood_report
         SET status = $2,
-            "resolvedAt" = CASE WHEN $2 = 'RESOLVED' THEN now() ELSE NULL END,
-            "updatedAt" = now()
+            "resolvedAt" = CASE WHEN $2 = 'RESOLVED' THEN statement_timestamp() ELSE NULL END,
+            "updatedAt" = statement_timestamp()
       WHERE id = $1`,
     [id, nextStatus],
   );
@@ -183,8 +207,8 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
     targetType: "flood_report",
     targetId: id,
     ctx,
-    metadata: { status: nextStatus },
-  });
+    metadata: { previousStatus: state.status, status: nextStatus },
+  }, { required: true });
   return report;
 }
 
@@ -204,7 +228,7 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
     if (!result.rowCount) throw new HttpError(404, "Không tìm thấy xác minh của bạn.");
   }
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await scoreReports(ai, rows, internalSecret);
   const action = method === "POST" ? "VOTE_CAST" : method === "PATCH" ? "VOTE_CHANGE" : "VOTE_RETRACT";
   await recordAudit(db, {
     actorUserId: userId,
@@ -213,23 +237,36 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
     targetId: id,
     ctx,
     metadata: { verdict: verdict ?? null },
-  });
+  }, { required: true });
   return report;
 }
 
-export async function listComments(db, ai, userId, reportId, internalSecret = "") {
+const selectComment = `
+  SELECT c.id, c."reportId", c.content, c."createdAt",
+         u.name AS "authorName", c."userId" = $1 AS "isOwner"
+    FROM report_comment c
+    JOIN "user" u ON u.id = c."userId"`;
+
+async function readComment(db, userId, commentId) {
+  const { rows } = await db.query(selectComment + " WHERE c.id = $2", [userId, commentId]);
+  return rows[0];
+}
+
+export async function listComments(db, ai, userId, reportId, { limit, time, id }, internalSecret = "") {
   await findReport(db, ai, userId, reportId, internalSecret, { includeDisputed: true });
   const { rows } = await db.query(
-    `SELECT c.id, c."reportId", c.content, c."createdAt",
-            u.name AS "authorName", c."userId" = $1 AS "isOwner"
-       FROM report_comment c
-       JOIN "user" u ON u.id = c."userId"
-      WHERE c."reportId" = $2
-      ORDER BY c."createdAt" DESC
-      LIMIT 50`,
-    [userId, reportId],
+    selectComment + ` WHERE c."reportId" = $2
+      AND ($3::timestamptz IS NULL OR (c."createdAt", c.id) < ($3, $4::text))
+      ORDER BY c."createdAt" DESC, c.id DESC
+      LIMIT $5`,
+    [userId, reportId, time, id, limit + 1],
   );
-  return rows;
+  const comments = rows.slice(0, limit);
+  const last = comments.at(-1);
+  const nextCursor = rows.length > limit
+    ? Buffer.from(JSON.stringify([last.createdAt, last.id])).toString("base64url")
+    : null;
+  return { comments, nextCursor };
 }
 
 export async function createComment(db, ai, userId, reportId, content, ctx = {}, internalSecret = "") {
@@ -239,14 +276,6 @@ export async function createComment(db, ai, userId, reportId, content, ctx = {},
     'INSERT INTO report_comment (id, "reportId", "userId", content) VALUES ($1, $2, $3, $4)',
     [commentId, reportId, userId, content],
   );
-  const { rows } = await db.query(
-    `SELECT c.id, c."reportId", c.content, c."createdAt",
-            u.name AS "authorName", c."userId" = $1 AS "isOwner"
-       FROM report_comment c
-       JOIN "user" u ON u.id = c."userId"
-      WHERE c.id = $2`,
-    [userId, commentId],
-  );
   await recordAudit(db, {
     actorUserId: userId,
     action: "COMMENT_CREATE",
@@ -254,26 +283,36 @@ export async function createComment(db, ai, userId, reportId, content, ctx = {},
     targetId: commentId,
     ctx,
     metadata: { reportId },
-  });
-  return rows[0];
+  }, { required: true });
+  return readComment(db, userId, commentId);
 }
 
-export async function deleteComment(db, userId, reportId, commentId, ctx = {}) {
+export async function changeComment(db, userId, reportId, commentId, method, content, ctx = {}) {
   const locked = await db.query(
-    'SELECT "userId" FROM report_comment WHERE id = $1 AND "reportId" = $2 FOR UPDATE',
+    'SELECT "userId", content FROM report_comment WHERE id = $1 AND "reportId" = $2 FOR UPDATE',
     [commentId, reportId],
   );
   if (!locked.rowCount) throw new HttpError(404, "Không tìm thấy bình luận này.");
-  if (locked.rows[0].userId !== userId) throw new HttpError(403, "Chỉ tác giả được xóa bình luận này.");
-  await db.query("DELETE FROM report_comment WHERE id = $1", [commentId]);
+  const editing = method === "PATCH";
+  const current = locked.rows[0];
+  if (current.userId !== userId) {
+    throw new HttpError(403, editing ? "Chỉ tác giả được sửa bình luận này." : "Chỉ tác giả được xóa bình luận này.");
+  }
+  if (editing && current.content === content) return readComment(db, userId, commentId);
+  if (editing) {
+    await db.query("UPDATE report_comment SET content = $2 WHERE id = $1", [commentId, content]);
+  } else {
+    await db.query("DELETE FROM report_comment WHERE id = $1", [commentId]);
+  }
   await recordAudit(db, {
     actorUserId: userId,
-    action: "COMMENT_DELETE",
+    action: editing ? "COMMENT_UPDATE" : "COMMENT_DELETE",
     targetType: "report_comment",
     targetId: commentId,
     ctx,
     metadata: { reportId },
-  });
+  }, { required: true });
+  if (editing) return readComment(db, userId, commentId);
 }
 
 export async function getReportInsights(db, aiUrl, userId, internalSecret = "") {
@@ -287,7 +326,8 @@ export async function transaction(pool, work) {
   try {
     await client.query("BEGIN");
     const value = await work(client);
-    await client.query("COMMIT");
+    const result = await client.query("COMMIT");
+    if (result.command !== "COMMIT") throw new Error("Database transaction did not commit");
     return value;
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) { releaseError = rollbackError; }

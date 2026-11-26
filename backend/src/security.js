@@ -85,28 +85,42 @@ export function isTrustedProxyAddress(ip) {
   let clean = String(ip).toLowerCase();
   if (clean.startsWith("[")) clean = clean.slice(1);
   if (clean.endsWith("]")) clean = clean.slice(0, -1);
-  if (clean === "::1" || clean === "::" || clean === "127.0.0.1") return true;
+  if (clean === "::1" || clean === "127.0.0.1") return true;
   if (clean.startsWith("::ffff:")) return isTrustedProxyAddress(clean.slice(7));
   const version = isIP(clean);
-  if (version === 4) return isPrivateIpv4(clean);
-  if (version === 6) return isPrivateIpv6(clean);
+  if (version === 4) {
+    const [a, b] = clean.split(".").map(Number);
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  if (version === 6) return clean.startsWith("fc") || clean.startsWith("fd");
   return false;
 }
 
-export function extractContext(req) {
+function canonicalIp(raw) {
+  if (typeof raw !== "string") return "";
+  const ip = raw.trim().toLowerCase();
+  if (isIP(ip) === 4) return ip;
+  if (isIP(ip) !== 6) return "";
+  const normalized = new URL(`http://[${ip}]/`).hostname.slice(1, -1);
+  const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(normalized);
+  if (!mapped) return normalized;
+  const high = parseInt(mapped[1], 16);
+  const low = parseInt(mapped[2], 16);
+  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
+}
+
+export function extractContext(req, { trustForwarded = false } = {}) {
   const rawReqId = req.headers["x-request-id"];
   const requestId = typeof rawReqId === "string" && /^[a-zA-Z0-9_-]{8,64}$/.test(rawReqId)
     ? rawReqId
     : randomUUID();
-  // X-Forwarded-For is only trusted when the direct peer is our own proxy
-  // (loopback or a private container address). A client connecting directly
-  // must not be able to spoof its IP to dodge the pre-auth rate limiter.
-  const remoteAddress = req.socket?.remoteAddress ?? "";
+  // Forwarded metadata additionally requires successful internal authentication.
+  const remoteAddress = canonicalIp(req.socket?.remoteAddress);
   const forwarded = req.headers["x-forwarded-for"];
-  const ipRaw = typeof forwarded === "string" && isTrustedProxyAddress(remoteAddress)
-    ? forwarded.split(",")[0].trim()
+  const ipRaw = trustForwarded && typeof forwarded === "string" && isTrustedProxyAddress(remoteAddress)
+    ? canonicalIp(forwarded.split(",")[0]) || remoteAddress
     : remoteAddress;
-  const ipAddress = sanitizeText(ipRaw).slice(0, 64);
+  const ipAddress = ipRaw;
   const uaRaw = req.headers["user-agent"] ?? "";
   const userAgent = sanitizeText(String(uaRaw)).slice(0, 240);
   return { requestId, ipAddress, userAgent };
@@ -133,7 +147,7 @@ export function verifyInternalSecret(req, expectedSecret, { allowEmpty = false }
 }
 
 export class SlidingRateLimiter {
-  constructor(limits = {}) {
+  constructor(limits = {}, { maxBuckets = 2_000 } = {}) {
     this.limits = {
       ipPreAuth: { max: 240, windowMs: 60_000 },
       read: { max: 180, windowMs: 60_000 },
@@ -144,16 +158,25 @@ export class SlidingRateLimiter {
       ...limits,
     };
     this.buckets = new Map();
+    this.bucketCounts = new Map();
+    this.maxBuckets = maxBuckets;
     this.lastPruned = Date.now();
   }
 
   consume(policy, actorKey) {
-    const rule = this.limits[policy] ?? this.limits.mutate;
+    if (!Object.hasOwn(this.limits, policy)) policy = "mutate";
+    const rule = this.limits[policy];
     const now = Date.now();
-    if (now - this.lastPruned > 60_000 || this.buckets.size > 5000) {
+    if (now - this.lastPruned >= 60_000) {
       this.prune(now);
     }
     const key = `${policy}:${actorKey}`;
+    // Preserve active limits when capacity is exhausted, instead of evicting
+    // existing actors and allowing requests to reset their window.
+    if (!this.buckets.has(key) && (this.bucketCounts.get(policy) ?? 0) >= this.maxBuckets) {
+      return { allowed: false, remaining: 0, limit: rule.max, resetSeconds: 60 };
+    }
+    if (!this.buckets.has(key)) this.bucketCounts.set(policy, (this.bucketCounts.get(policy) ?? 0) + 1);
     const cutoff = now - rule.windowMs;
     const entries = (this.buckets.get(key) ?? []).filter(ts => ts > cutoff);
     if (entries.length >= rule.max) {
@@ -178,7 +201,11 @@ export class SlidingRateLimiter {
     for (const [key, entries] of this.buckets.entries()) {
       const kept = entries.filter(ts => ts > cutoff);
       if (kept.length) this.buckets.set(key, kept);
-      else this.buckets.delete(key);
+      else {
+        this.buckets.delete(key);
+        const policy = key.slice(0, key.indexOf(":"));
+        this.bucketCounts.set(policy, this.bucketCounts.get(policy) - 1);
+      }
     }
     this.lastPruned = now;
   }
@@ -198,7 +225,7 @@ export async function recordAudit(db, {
   ctx = {},
   status = "SUCCESS",
   metadata = {},
-}) {
+}, { required = false } = {}) {
   try {
     await db.query(
       `INSERT INTO audit_log
@@ -218,6 +245,7 @@ export async function recordAudit(db, {
       ],
     );
   } catch (err) {
+    if (required) throw err;
     console.error("Audit log insert failed:", err.code ?? err.name ?? err.message);
   }
 }

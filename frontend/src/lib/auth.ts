@@ -8,9 +8,11 @@ import { sendOTPEmail } from "./email";
    - Hỗ trợ đồng thời chạy local Docker (localhost:3100 / 127.0.0.1:3100),
      dev local (:3000) và Vercel production/preview (BETTER_AUTH_URL, VERCEL_URL). */
 
-const baseAuthUrl = new URL(process.env.BETTER_AUTH_URL || "http://localhost:3100");
-const altHost = baseAuthUrl.hostname === "localhost" ? "127.0.0.1" : baseAuthUrl.hostname === "127.0.0.1" ? "localhost" : null;
-const altOrigin = altHost ? `${baseAuthUrl.protocol}//${altHost}${baseAuthUrl.port ? ":" + baseAuthUrl.port : ""}` : null;
+const baseAuthUrl = process.env.BETTER_AUTH_URL ? new URL(process.env.BETTER_AUTH_URL) : null;
+const altHost = baseAuthUrl?.hostname === "localhost" ? "127.0.0.1" : baseAuthUrl?.hostname === "127.0.0.1" ? "localhost" : null;
+const altOrigin = baseAuthUrl && altHost
+  ? `${baseAuthUrl.protocol}//${altHost}${baseAuthUrl.port ? ":" + baseAuthUrl.port : ""}`
+  : null;
 
 const vercelOrigins = [
   process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
@@ -18,27 +20,34 @@ const vercelOrigins = [
   process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null,
 ];
 
-const trustedOrigins = Array.from(
+const developmentOrigins = process.env.NODE_ENV === "production" ? [] : [
+  "http://localhost:3100",
+  "http://127.0.0.1:3100",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+];
+
+export const trustedAuthOrigins = Array.from(
   new Set(
     [
-      baseAuthUrl.origin,
+      baseAuthUrl?.origin,
       altOrigin,
       ...vercelOrigins,
-      "http://localhost:3100",
-      "http://127.0.0.1:3100",
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
+      ...developmentOrigins,
     ].filter((v): v is string => Boolean(v)),
   ),
 );
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
-  trustedOrigins,
+  database: prismaAdapter(prisma, { provider: "postgresql", transaction: true }),
+  trustedOrigins: trustedAuthOrigins,
+  // The account endpoint exposes device labels and IDs, never other session tokens.
+  disabledPaths: ["/list-sessions"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true,
   },
   rateLimit: {
     enabled: true,

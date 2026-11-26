@@ -20,7 +20,7 @@ function isAllowedRoute(segments: string[], method: string) {
     return false;
   }
   if (segments.length === 3 && segments[1] === "comments" && /^[a-zA-Z0-9_-]+$/.test(segments[2])) {
-    return method === "DELETE";
+    return ["PATCH", "DELETE"].includes(method);
   }
   return false;
 }
@@ -33,7 +33,7 @@ async function handle(request: NextRequest, context: Context) {
   const path = ["/api/reports", ...segments].join("/");
   const passSearch =
     request.method === "GET" &&
-    (segments.length === 0 || segments.length === 1 || (segments.length === 2 && segments[1] === "photo"))
+    (segments.length <= 1 || (segments.length === 2 && ["photo", "comments"].includes(segments[1])))
       ? request.nextUrl.search
       : "";
   return proxyToBackend(request, path, passSearch);

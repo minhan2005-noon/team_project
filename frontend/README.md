@@ -184,6 +184,14 @@ Better Auth lưu tài khoản và phiên vào PostgreSQL qua Prisma. Frontend d�
 
 Email OTP đi qua `SMTP_HOST`, `SMTP_PORT` và `SMTP_FROM`. Với Gmail, bỏ `SMTP_HOST` rồi đặt `EMAIL_USER` và `EMAIL_PASS` (App Password). Docker mặc định dùng Mailpit nội bộ. Mỗi môi trường cần chuỗi `BETTER_AUTH_SECRET` riêng. Xem hướng dẫn Docker ở thư mục gốc để chạy schema và kiểm tra toàn bộ hệ thống.
 
+### Quản lý phiên đăng nhập — Phát Nguyễn
+
+Mở **Phiên đăng nhập** trên thanh đầu bản đồ để xem các thiết bị đang đăng nhập, nhận biết phiên hiện tại và đăng xuất từng thiết bị khác hoặc tất cả thiết bị khác. Với phiên đã lâu, Better Auth yêu cầu đăng nhập lại trước khi mở danh sách.
+
+`GET /api/account/sessions` trả ID phiên, tên trình duyệt và hệ điều hành, thời điểm đăng nhập, hạn phiên và cờ `isCurrent`. `POST /api/account/sessions` nhận `{"action":"revoke","sessionId":"…"}` hoặc `{"action":"revoke-others"}`. API lấy danh tính từ cookie, kiểm tra quyền sở hữu và giữ thông tin xác thực của các phiên ở phía máy chủ. Sau khi đặt lại mật khẩu bằng OTP, Better Auth cập nhật mật khẩu và thu hồi các phiên cũ trong cùng giao dịch PostgreSQL.
+
+`node docker/smoke.mjs` kiểm tra hai thiết bị bổ sung, một tài khoản khác, đăng xuất từng phiên, đăng xuất hàng loạt và việc các phiên cũ mất quyền sau khi đặt lại mật khẩu qua Mailpit.
+
 ## 11. Chatbot trợ lý ngập — `src/lib/chatbot.ts` + `src/components/ChatbotPanel.tsx` + `src/lib/chatbot-model.json` + `src/app/api/chat/route.ts` (26/11/2026, nâng cấp lần 3, lần 4 rồi lần 5 cùng ngày)
 
 - **Chức năng:** nút chat tròn nổi góc dưới phải bản đồ (trên nút "+ Báo điểm ngập"). Bấm mở khung chat tối, hỏi bằng tiếng Việt, bot trả lời bằng dữ liệu thật trên bản đồ. 3 phạm vi trong 1 chatbot: (1) trợ lý ngập — chỗ nào ngập nặng nhất, có bao nhiêu điểm ngập, liệt kê điểm mới nhất, điểm ngập gần một chỗ, đi từ A đến B có ngập không; (2) FAQ — cách báo ngập, cách xác minh đúng/sai, app này làm gì, mua đồ đi mưa / điểm lấy đồ; (3) cả hai gộp chung. Bản nâng cấp thêm 3 ý định mới: ngập mới nhất hôm nay (lọc báo cáo trong 24 giờ qua), an toàn khi đi qua chỗ ngập / xe chết máy (câu trả lời an toàn cố định), báo cáo của tôi (liệt kê báo cáo do chính mình gửi kèm số phiếu và trạng thái).

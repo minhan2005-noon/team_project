@@ -77,28 +77,43 @@ function parseOptionalCoord(query, key, limit) {
   return val;
 }
 
-export function pagination(query) {
-  const raw = query.get("limit") ?? "100";
+function readPage(query, defaultLimit, maxLimit, itemName) {
+  const raw = query.get("limit") ?? String(defaultLimit);
   const limit = Number(raw);
-  if (!/^\d{1,3}$/.test(raw) || limit < 1 || limit > 250) {
-    throw new HttpError(400, "Mỗi trang có từ 1 đến 250 báo cáo.");
+  if (!/^\d{1,3}$/.test(raw) || limit < 1 || limit > maxLimit) {
+    throw new HttpError(400, `Mỗi trang có từ 1 đến ${maxLimit} ${itemName}.`);
   }
   const cursor = query.get("cursor");
   let time = null;
   let id = null;
   if (cursor !== null) {
     try {
-      if (cursor.length > 400) throw new Error();
-      const key = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-      if (!Array.isArray(key) || key.length !== 2 || typeof key[1] !== "string" || key[1].length > 128 ||
-          typeof key[0] !== "string" || new Date(key[0]).toISOString() !== key[0]) throw new Error();
-      time = key[0];
-      id = key[1];
+      if (!/^[a-zA-Z0-9_-]{1,400}$/.test(cursor)) throw new Error();
+      const bytes = Buffer.from(cursor, "base64url");
+      if (bytes.toString("base64url") !== cursor) throw new Error();
+      const key = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      if (!Array.isArray(key) || key.length !== 2) throw new Error();
+
+      const [createdAt, rowId] = key;
+      if (typeof createdAt !== "string" || !/^(?!0000)\d{4}-/.test(createdAt) ||
+          new Date(createdAt).toISOString() !== createdAt ||
+          typeof rowId !== "string" || !rowId || rowId.length > 128 || rowId.includes("\0") ||
+          !rowId.isWellFormed()) throw new Error();
+      time = createdAt;
+      id = rowId;
     } catch {
       throw new HttpError(400, "Con trỏ phân trang không hợp lệ.");
     }
   }
+  return { limit, time, id };
+}
 
+export function commentPagination(query) {
+  return readPage(query, 50, 50, "bình luận");
+}
+
+export function pagination(query) {
+  const page = readPage(query, 100, 250, "báo cáo");
   const statusRaw = query.get("status") ?? "ALL";
   if (!["ALL", "ACTIVE", "RESOLVED"].includes(statusRaw)) {
     throw new HttpError(400, "Trạng thái lọc phải là ALL, ACTIVE hoặc RESOLVED.");
@@ -122,12 +137,33 @@ export function pagination(query) {
   }
 
   return {
-    limit,
-    time,
-    id,
+    ...page,
     status: statusRaw,
     severity: severityRaw,
     includeDisputed: query.get("includeDisputed") === "true",
     bbox: minLat !== null ? { minLat, maxLat, minLng, maxLng } : null,
   };
+}
+
+const auditDateSchema = z.iso.date().refine(value => !value.startsWith("0000"));
+
+export function auditPagination(query) {
+  const page = readPage(query, 40, 100, "sự kiện");
+
+  const status = query.get("status");
+  if (status !== null && !["SUCCESS", "BLOCKED", "ERROR"].includes(status)) {
+    throw new HttpError(400, "Kết quả sự kiện phải là SUCCESS, BLOCKED hoặc ERROR.");
+  }
+  const action = query.get("action");
+  if (action !== null && !/^[A-Z][A-Z0-9_]{0,63}$/.test(action)) {
+    throw new HttpError(400, "Loại sự kiện không hợp lệ.");
+  }
+  const from = query.get("from");
+  const to = query.get("to");
+  if ((from !== null && !auditDateSchema.safeParse(from).success) ||
+      (to !== null && !auditDateSchema.safeParse(to).success) ||
+      (from !== null && to !== null && from > to)) {
+    throw new HttpError(400, "Khoảng ngày không hợp lệ. Dùng định dạng YYYY-MM-DD theo UTC.");
+  }
+  return { ...page, status, action, from, to };
 }

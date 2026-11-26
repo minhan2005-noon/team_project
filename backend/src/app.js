@@ -1,6 +1,8 @@
 import { createServer } from "node:http";
 import {
   HttpError,
+  auditPagination,
+  commentPagination,
   commentSchema,
   createSchema,
   pagination,
@@ -12,11 +14,11 @@ import {
 } from "./validation.js";
 import { currentUser } from "./services.js";
 import {
+  changeComment,
   changeReport,
   changeVote,
   createComment,
   createReport,
-  deleteComment,
   findReport,
   getReportInsights,
   listComments,
@@ -82,9 +84,22 @@ export function createApi({
         });
       }
 
-      // 1. Pre-auth IP rate limiting before calling auth service to prevent auth DoS amplification.
-      const preAuthRate = limiter.consume("ipPreAuth", ctx.ipAddress || "unknown");
-      if (!preAuthRate.allowed) {
+      let internalAuthError;
+      let trustedUserId = null;
+      try {
+        verifyInternalSecret(req, internalSecret, { allowEmpty: allowEmptyInternalSecret });
+        const forwardedUser = internalSecret ? req.headers["x-authenticated-user-id"] : null;
+        if (typeof forwardedUser === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(forwardedUser)) {
+          trustedUserId = forwardedUser;
+        }
+      } catch (error) {
+        internalAuthError = error;
+      }
+
+      // Direct or unauthenticated traffic is limited before calling Better Auth.
+      // Authenticated proxy users each have their own read/write limits below.
+      const preAuthRate = trustedUserId ? null : limiter.consume("ipPreAuth", ctx.ipAddress || "unknown");
+      if (preAuthRate && !preAuthRate.allowed) {
         await recordAudit(pool, {
           action: "SECURITY_RATE_LIMIT",
           targetType: "ip_pre_auth",
@@ -98,12 +113,10 @@ export function createApi({
       }
 
       // 2. Fail-closed internal service authentication (unless explicitly relaxed for local tests).
-      verifyInternalSecret(req, internalSecret, { allowEmpty: allowEmptyInternalSecret });
+      if (internalAuthError) throw internalAuthError;
+      Object.assign(ctx, extractContext(req, { trustForwarded: Boolean(internalSecret) }));
 
-      const trustedUserId = internalSecret ? req.headers["x-authenticated-user-id"] : null;
-      userId = typeof trustedUserId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(trustedUserId)
-        ? trustedUserId
-        : await currentUser(authUrl, req.headers.cookie);
+      userId = trustedUserId ?? await currentUser(authUrl, req.headers.cookie);
 
       // 3. Per-user sliding-window rate limiting.
       const ratePolicy = method === "GET" ? "read" : "mutate";
@@ -134,7 +147,8 @@ export function createApi({
       // Audit & security posture endpoint
       if (/^\/api\/audit\/?$/.test(url.pathname)) {
         if (method !== "GET") methodNotAllowed(res, "GET");
-        return json(res, 200, await listAuditAndSecurity(pool, userId, limiter));
+        const page = auditPagination(url.searchParams);
+        return json(res, 200, await listAuditAndSecurity(pool, userId, limiter, page));
       }
 
       // Shop & 30-minute reservation endpoints
@@ -160,23 +174,28 @@ export function createApi({
             throw new HttpError(429, "Bạn giữ hàng quá nhanh. Vui lòng đợi một lát.");
           }
           const { productId } = await readBody(req, reservationSchema);
-          const reservation = await transaction(pool, db => createReservation(db, userId, productId, ctx));
+          const { reservation, conflict } = await transaction(pool, db => createReservation(db, userId, productId, ctx));
+          // An HTTP conflict can still commit expiry and restock.
+          if (conflict) throw new HttpError(409, conflict);
           return json(res, 201, { reservation });
         }
         if (reservationId && method === "DELETE") {
-          await transaction(pool, db => cancelReservation(db, userId, reservationId, ctx));
+          const cancelled = await transaction(pool, db => cancelReservation(db, userId, reservationId, ctx));
+          if (!cancelled) throw new HttpError(409, "Phiếu giữ hàng đã hết hạn hoặc đã hủy trước đó.");
           res.writeHead(204, SECURITY_HEADERS);
           return res.end();
         }
         methodNotAllowed(res, reservationId ? "DELETE" : "POST");
       }
 
-      // Comment delete route: /api/reports/:id/comments/:commentId
+      // Individual comment route: /api/reports/:id/comments/:commentId
       const commentItemRoute = /^\/api\/reports\/([a-zA-Z0-9_-]{1,128})\/comments\/([a-zA-Z0-9_-]{1,128})\/?$/.exec(url.pathname);
       if (commentItemRoute) {
-        if (method !== "DELETE") methodNotAllowed(res, "DELETE");
+        if (method !== "PATCH" && method !== "DELETE") methodNotAllowed(res, "PATCH, DELETE");
         const [, reportId, commentId] = commentItemRoute;
-        await transaction(pool, db => deleteComment(db, userId, reportId, commentId, ctx));
+        const content = method === "PATCH" ? (await readBody(req, commentSchema)).content : undefined;
+        const comment = await transaction(pool, db => changeComment(db, userId, reportId, commentId, method, content, ctx));
+        if (method === "PATCH") return json(res, 200, { comment });
         res.writeHead(204, SECURITY_HEADERS);
         return res.end();
       }
@@ -207,8 +226,8 @@ export function createApi({
 
       if (child === "comments") {
         if (method === "GET") {
-          const comments = await listComments(pool, aiUrl, userId, id, internalSecret);
-          return json(res, 200, { comments });
+          const page = await listComments(pool, aiUrl, userId, id, commentPagination(url.searchParams), internalSecret);
+          return json(res, 200, page);
         }
         if (method === "POST") {
           const cRate = limiter.consume("commentCreate", userId);
