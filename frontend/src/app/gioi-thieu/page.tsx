@@ -67,7 +67,7 @@ const TEAM = [
   { name: "Phát", role: "Auth + Backend — đăng nhập, CRUD" },
   { name: "Quân", role: "Database — schema + Neon" },
   { name: "Tuấn", role: "AI — lọc báo cáo sai" },
-  { name: "Ngọc", role: "Deploy + Môi trường" },
+  { name: "Ngọc", role: "Deploy + Môi trường + viết case + tester" },
 ];
 
 function CardIcon({ kind }: { kind: string }) {
@@ -337,15 +337,8 @@ export default function GioiThieuPage() {
       <main className="mx-auto w-full max-w-6xl px-4">
         <section className="pb-10 pt-10 text-center lg:pt-14">
           <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-cyan-300">
-            Việt Nam — do người dân báo
+            Việt Nam
           </p>
-          <h1 className="mx-auto mt-3 max-w-3xl text-4xl font-extrabold leading-tight text-white lg:text-6xl">
-            Biết đường nào ngập,
-            <span className="bg-gradient-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-transparent">
-              {" "}
-              trước khi đi.
-            </span>
-          </h1>
           <div
             className="intro-ring-scene"
             onMouseEnter={() => {
@@ -449,35 +442,6 @@ export default function GioiThieuPage() {
 
         <Reveal>
           <section className="py-12">
-            <h2 className="text-center text-2xl font-extrabold text-white lg:text-3xl">Vì sao tin được?</h2>
-            <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-300">
-              Dữ liệu do người dân báo nên cần lọc — app dùng 3 lớp để giữ độ tin cậy.
-            </p>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
-                <h3 className="text-base font-extrabold text-white">Xác minh Đúng / Sai</h3>
-                <p className="mt-1 text-sm leading-relaxed text-slate-300">
-                  Người đi đường khác bấm xác nhận. Báo cáo bị nhiều người đánh sai sẽ bị hạ độ tin cậy.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
-                <h3 className="text-base font-extrabold text-white">Ảnh thật theo vùng</h3>
-                <p className="mt-1 text-sm leading-relaxed text-slate-300">
-                  Mỗi điểm ngập gắn ảnh thật của vùng đó, không phải ảnh ngẫu nhiên — đúng vùng, đúng thực tế.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
-                <h3 className="text-base font-extrabold text-white">Điểm cũ tự mờ dần</h3>
-                <p className="mt-1 text-sm leading-relaxed text-slate-300">
-                  Điểm ngập càng cũ càng mờ trên bản đồ, để người xem luôn thấy tình hình mới nhất.
-                </p>
-              </div>
-            </div>
-          </section>
-        </Reveal>
-
-        <Reveal>
-          <section className="py-12">
             <h2 className="text-center text-2xl font-extrabold text-white lg:text-3xl">Nhóm thực hiện</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               {TEAM.map((m) => (
@@ -499,7 +463,7 @@ export default function GioiThieuPage() {
       </main>
 
       <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-400">
-        Bản đồ điểm ngập do người dân báo — Đồ án nhóm PHY10615.
+        Bản đồ điểm ngập do người dân báo — Nhóm APQTN_team.
       </footer>
     </div>
   );

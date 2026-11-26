@@ -1,7 +1,16 @@
+import random
 import unittest
 from datetime import datetime, timezone
 
-from scoring import analyze_insights, score_reports
+from scoring import (
+    analyze_insights,
+    load_model,
+    ml_predict,
+    model_available,
+    score_reports,
+    score_reports_ml,
+)
+from train_model import generate_parsed_batch, v2_labels
 
 
 NOW = datetime(2026, 11, 26, 12, tzinfo=timezone.utc)
@@ -191,6 +200,92 @@ class ScoringTests(unittest.TestCase):
         # New confirms can rescue an old-disputed report.
         rescued = self.score(confirmCount=2, disputeCount=4, confirmRecent=2, disputeRecent=0)
         self.assertFalse(rescued["hidden"])
+
+
+class MLTests(unittest.TestCase):
+    """Scoring v3: the trained model (logistic regression, model.json)."""
+
+    def score_ml(self, **changes):
+        report = {**REPORT, **changes}
+        return score_reports_ml({"reports": [report]}, now=NOW)["results"][0]
+
+    def _cluster_ml(self, main_changes, neighbour_count=2):
+        base = {
+            "latitude": 10.7475,
+            "longitude": 106.6413,
+            "waterLevelCm": 30,
+            "confirmCount": 1,
+            "disputeCount": 0,
+            "createdAt": "2026-11-26T12:00:00Z",
+        }
+        main = {"id": "main", **base, **main_changes}
+        neighbours = []
+        for i in range(neighbour_count):
+            neighbours.append(
+                {
+                    "id": f"nb-{i}",
+                    **base,
+                    "latitude": 10.7475 + 0.0004 * (i + 1),
+                    "longitude": 106.6413 + 0.0004 * (i + 1),
+                    "createdAt": "2026-11-26T11:40:00Z",
+                }
+            )
+        return score_reports_ml({"reports": [main, *neighbours]}, now=NOW)["results"]
+
+    def test_model_file_loads(self):
+        self.assertTrue(model_available())
+        model = load_model()
+        self.assertEqual(model["version"], "v3")
+        self.assertEqual(len(model["features"]), 10)
+        self.assertEqual(len(model["credibility"]["weights"]), 10)
+        self.assertEqual(len(model["hidden"]["weights"]), 10)
+        self.assertTrue(0.0 < model["hidden"]["threshold"] < 1.0)
+        self.assertIn("metrics", model)
+
+    def test_ml_agrees_with_v2_on_clear_cases(self):
+        # Lone report with 5 disputes and no confirms is hidden by both engines.
+        lone = self.score_ml(disputeCount=5)
+        self.assertTrue(lone["hidden"])
+        self.assertEqual(lone["confidenceLevel"], "SUSPICIOUS")
+        # Strong confirms, no disputes: visible with positive trust.
+        strong = self.score_ml(confirmCount=5)
+        self.assertFalse(strong["hidden"])
+        self.assertGreater(strong["trustScore"], 0)
+        self.assertEqual(strong["confidenceLevel"], "HIGH")
+        # Corroborated report survives 4 disputes vs 1 confirm; unbacked does not.
+        backed = self._cluster_ml({"confirmCount": 1, "disputeCount": 4})[0]
+        self.assertFalse(backed["hidden"])
+        crushed = self._cluster_ml({"confirmCount": 0, "disputeCount": 5})[0]
+        self.assertTrue(crushed["hidden"])
+        # Same shape as the v2 result, with the model named in the reason.
+        self.assertIn("nearbyCount", backed)
+        self.assertIn("Model", backed["aiReason"])
+
+    def test_ml_heldout_accuracy(self):
+        # Fresh synthetic scenarios the model never trained on (seed 999).
+        rng = random.Random(999)
+        correct_cred = correct_hid = total = 0
+        for _ in range(300):
+            parsed = generate_parsed_batch(rng, NOW)
+            cred_label, hid_label = v2_labels(parsed, 0, NOW)
+            p_cred, _p_hid, _trust, hidden = ml_predict(parsed, 0, NOW)
+            correct_cred += int((p_cred >= 0.5) == bool(cred_label))
+            correct_hid += int(hidden == bool(hid_label))
+            total += 1
+        self.assertGreaterEqual(correct_cred / total, 0.80)
+        self.assertGreaterEqual(correct_hid / total, 0.90)
+
+    def test_ml_missing_model_raises_instead_of_silently_using_rules(self):
+        import scoring
+
+        saved_cache, saved_tried = scoring._MODEL_CACHE, scoring._MODEL_TRIED
+        try:
+            scoring._MODEL_CACHE = None
+            scoring._MODEL_TRIED = True
+            with self.assertRaises(RuntimeError):
+                score_reports_ml({"reports": [REPORT]}, now=NOW)
+        finally:
+            scoring._MODEL_CACHE, scoring._MODEL_TRIED = saved_cache, saved_tried
 
 
 if __name__ == "__main__":

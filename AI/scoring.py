@@ -20,9 +20,19 @@ judged with five signals:
 
 All new inputs are optional with safe defaults, so old callers that only send
 votes + createdAt get exactly the v1 behaviour.
+
+Scoring v3 (26/11/2026) — a trained model replaces the hand-written trust
+formula on the /score path (see train_model.py). Two logistic regressions
+(pure Python, no dependencies) learn from synthetic scenarios labelled by
+the v2 rules: one predicts credibility (mapped to trustScore), one predicts
+hidden. Every signal is continuous, so the 650 m / 25 cm / 6 h cliffs are
+gone. Risk flags and the /insights clustering still use the v2 rules, and
+when model.json is missing the service falls back to v2 entirely.
 """
 
+import json
 import math
+import os
 import statistics
 from datetime import datetime, timezone
 
@@ -36,6 +46,176 @@ BURST_WINDOW_SECONDS = 3 * 60 * 60
 WATER_DEVIATION_CM = 25
 HIDE_THRESHOLD = -3
 HIDE_THRESHOLD_CORROBORATED = -5
+
+
+# ---- Scoring v3: trained model (logistic regression, see train_model.py) ----
+# Same 10 signals as v2, but every signal is continuous: corroboration decays
+# with distance and time instead of flipping at 650 m / 24 h, and water
+# deviation is a ratio instead of a 25 cm cliff. The weights live in
+# model.json (trained offline); when the file is missing or invalid the
+# service falls back to the v2 rules, so scoring never breaks.
+ML_FEATURES = (
+    "balance",
+    "log_confirm",
+    "log_dispute",
+    "freshness",
+    "nearby_weight",
+    "nearest_dist",
+    "water_dev",
+    "reputation",
+    "duplicate",
+    "water",
+)
+ML_MODEL_FILE = "model.json"
+_MODEL_CACHE = None
+_MODEL_TRIED = False
+
+
+def _model_path():
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(here, ML_MODEL_FILE)
+
+
+def load_model():
+    """Load model.json once; return None when it is missing or invalid."""
+    global _MODEL_CACHE, _MODEL_TRIED
+    if _MODEL_TRIED:
+        return _MODEL_CACHE
+    _MODEL_TRIED = True
+    try:
+        with open(_model_path(), encoding="utf-8") as handle:
+            data = json.load(handle)
+        if data.get("features") != list(ML_FEATURES):
+            raise ValueError("model features do not match ML_FEATURES")
+        for head in ("credibility", "hidden"):
+            weights = data[head]["weights"]
+            if len(weights) != len(ML_FEATURES) or len(data["mean"]) != len(ML_FEATURES):
+                raise ValueError("model weights do not match feature count")
+        if not 0.0 < data["hidden"]["threshold"] < 1.0:
+            raise ValueError("model hidden threshold out of range")
+        _MODEL_CACHE = data
+    except (OSError, ValueError, KeyError, TypeError):
+        _MODEL_CACHE = None
+    return _MODEL_CACHE
+
+
+def model_available():
+    return load_model() is not None
+
+
+def ml_features(parsed, index, now):
+    """Continuous features for the trained model, from one parsed report."""
+    target = parsed[index]
+    age_seconds = max(0.0, (now - target["created_at"]).total_seconds())
+    freshness = max(0.0, 1.0 - age_seconds / FRESHNESS_SECONDS)
+    balance = weighted_balance(
+        target["confirm"], target["dispute"],
+        target["confirm_recent"], target["dispute_recent"],
+    )
+    _reputation, reputation_bonus = author_reputation(
+        target["prior_confirm"], target["prior_dispute"]
+    )
+    nearby_count, _burst_count, nearby_median_water = nearby_stats(parsed, index)
+    nearby_weight = 0.0
+    nearest_dist = 2.0  # 2.0 = no neighbour within range
+    if target["latitude"] is not None and target["longitude"] is not None:
+        for j, other in enumerate(parsed):
+            if j == index or other["status"] != "ACTIVE":
+                continue
+            if other["latitude"] is None or other["longitude"] is None:
+                continue
+            dt_hours = abs((target["created_at"] - other["created_at"]).total_seconds()) / 3600.0
+            if dt_hours > 24.0:
+                continue
+            dist = haversine_m(
+                target["latitude"], target["longitude"],
+                other["latitude"], other["longitude"],
+            )
+            if dist > 1500.0:
+                continue
+            nearby_weight += math.exp(-dist / 650.0) * math.exp(-dt_hours / 24.0)
+            nearest_dist = min(nearest_dist, dist / 650.0)
+    nearby_weight = min(nearby_weight, 3.0)
+    if target["water_level"] is not None and nearby_median_water is not None:
+        water_dev = min(abs(target["water_level"] - nearby_median_water) / WATER_DEVIATION_CM, 3.0)
+    else:
+        water_dev = 0.0
+    water = 0.0 if target["water_level"] is None else min(target["water_level"] / 100.0, 1.5)
+    return [
+        balance,
+        math.log1p(target["confirm"]),
+        math.log1p(target["dispute"]),
+        freshness,
+        nearby_weight,
+        nearest_dist,
+        water_dev,
+        reputation_bonus,
+        1.0 if target["duplicate_photo"] else 0.0,
+        water,
+    ]
+
+
+def ml_predict(parsed, index, now):
+    """Return (p_credibility, p_hidden, trust_score, hidden) from the model.
+
+    Raises RuntimeError when no model is loaded; callers fall back to v2.
+    """
+    model = load_model()
+    if model is None:
+        raise RuntimeError("trained model is not available")
+
+    feats = ml_features(parsed, index, now)
+
+    def _prob(head):
+        z = head["bias"]
+        for weight, mean, std, value in zip(head["weights"], model["mean"], model["std"], feats):
+            z += weight * ((value - mean) / std if std else 0.0)
+        if z >= 0:
+            return 1.0 / (1.0 + math.exp(-z))
+        exp_z = math.exp(z)
+        return exp_z / (1.0 + exp_z)
+
+    p_cred = _prob(model["credibility"])
+    p_hid = _prob(model["hidden"])
+    trust = round((p_cred - 0.5) * 10.0, 3)
+    hidden = p_hid >= model["hidden"]["threshold"]
+    return p_cred, p_hid, trust, hidden
+
+
+def _ml_confidence(p_cred, *, confirm, dispute, duplicate_photo, water_level, inconsistent):
+    """Confidence from the model probability, with hard-evidence overrides."""
+    if (
+        (dispute >= 2 and dispute > confirm)
+        or (duplicate_photo and confirm == 0 and (water_level or 0) >= 80)
+        or (inconsistent and confirm == 0)
+    ):
+        return "SUSPICIOUS"
+    if p_cred >= 0.8:
+        return "HIGH"
+    if p_cred >= 0.55:
+        return "MEDIUM"
+    if p_cred >= 0.35:
+        return "LOW"
+    return "SUSPICIOUS"
+
+
+def _ml_reason(p_cred, trust, risk_flags, *, nearby_count, inconsistent,
+               water_level, nearby_median_water, reputation):
+    parts = [f"Model huấn luyện chấm độ tin cậy {p_cred:.0%} (điểm {trust})"]
+    if nearby_count >= 2:
+        parts.append(f"có {nearby_count} báo cáo độc lập khác cùng khu vực củng cố")
+    if inconsistent:
+        parts.append(
+            f"mức nước lệch {abs(water_level - nearby_median_water):.0f} cm "
+            f"so với trung vị khu vực ({nearby_median_water:.0f} cm)"
+        )
+    if "DUPLICATE_PHOTO" in risk_flags:
+        parts.append("ảnh trùng SHA-256 với báo cáo khác")
+    if reputation == "TRUSTED":
+        parts.append("tác giả có lịch sử báo cáo được xác nhận tốt")
+    elif reputation == "UNRELIABLE":
+        parts.append("tác giả có lịch sử báo cáo bị phản đối nhiều")
+    return "; ".join(parts)
 
 
 def vote_count(report, field):
@@ -332,6 +512,86 @@ def score_reports(payload, *, now=None):
     return {"results": results}
 
 
+def score_reports_ml(payload, *, now=None):
+    """Score with the trained model (v3). Same result shape as score_reports.
+
+    trustScore comes from the credibility probability ((p - 0.5) * 10) and
+    hidden from the hidden probability against the tuned threshold. Risk
+    flags still come from the v2 rules (they are hard evidence, not learned).
+    Raises RuntimeError when no model is loaded; server.py then uses v2.
+    """
+    if load_model() is None:
+        raise RuntimeError("trained model is not available")
+    reports = payload.get("reports") if isinstance(payload, dict) else None
+    if not isinstance(reports, list) or len(reports) > MAX_REPORTS:
+        raise ValueError(f"reports must be an array with at most {MAX_REPORTS} items")
+
+    now = now or datetime.now(timezone.utc)
+    parsed = [_parse_report(report, i) for i, report in enumerate(reports)]
+
+    results = []
+    for index, report in enumerate(parsed):
+        age_seconds = max(0, (now - report["created_at"]).total_seconds())
+        freshness = max(0.0, 1 - age_seconds / FRESHNESS_SECONDS)
+        balance = weighted_balance(
+            report["confirm"], report["dispute"],
+            report["confirm_recent"], report["dispute_recent"],
+        )
+        nearby_count, burst_count, nearby_median_water = nearby_stats(parsed, index)
+        reputation, reputation_bonus = author_reputation(
+            report["prior_confirm"], report["prior_dispute"]
+        )
+        inconsistent = (
+            report["water_level"] is not None
+            and nearby_median_water is not None
+            and abs(report["water_level"] - nearby_median_water) > WATER_DEVIATION_CM
+        )
+        p_cred, _p_hid, trust, hidden = ml_predict(parsed, index, now)
+        _confidence_v2, risk_flags, _reason_v2 = assess_credibility(
+            report["confirm"],
+            report["dispute"],
+            freshness,
+            duplicate_photo=report["duplicate_photo"],
+            water_level=report["water_level"],
+            status=report["status"],
+            nearby_count=nearby_count,
+            burst_count=burst_count,
+            nearby_median_water=nearby_median_water,
+            reputation=reputation,
+            reputation_bonus=reputation_bonus,
+            balance=balance,
+        )
+        confidence = _ml_confidence(
+            p_cred,
+            confirm=report["confirm"],
+            dispute=report["dispute"],
+            duplicate_photo=report["duplicate_photo"],
+            water_level=report["water_level"],
+            inconsistent=inconsistent,
+        )
+        ai_reason = _ml_reason(
+            p_cred, trust, risk_flags,
+            nearby_count=nearby_count,
+            inconsistent=inconsistent,
+            water_level=report["water_level"],
+            nearby_median_water=nearby_median_water,
+            reputation=reputation,
+        )
+        results.append(
+            {
+                "id": report["id"],
+                "trustScore": trust,
+                "hidden": hidden,
+                "confidenceLevel": confidence,
+                "riskFlags": risk_flags,
+                "aiReason": ai_reason,
+                "nearbyCount": nearby_count,
+                "authorReputation": reputation,
+            }
+        )
+    return {"results": results}
+
+
 def analyze_insights(payload, *, now=None):
     reports = payload.get("reports") if isinstance(payload, dict) else None
     if not isinstance(reports, list) or len(reports) > MAX_REPORTS:
@@ -363,6 +623,12 @@ def analyze_insights(payload, *, now=None):
             reputation_bonus=reputation_bonus, balance=balance,
         )
         hidden = is_hidden(balance, nearby_count)
+        if model_available():
+            # v3: let the trained model decide visibility; v2 stays as fallback.
+            try:
+                _p_cred, _p_hid, _trust, hidden = ml_predict(parsed, index, now)
+            except RuntimeError:
+                pass
 
         if confidence == "SUSPICIOUS":
             suspicious_count += 1
