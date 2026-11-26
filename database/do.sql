@@ -1,0 +1,35 @@
+-- Áp dụng sau frontend/prisma/migrations/auth.sql.
+BEGIN;
+
+DO $$
+BEGIN
+  CREATE TYPE "Verdict" AS ENUM ('DUNG', 'SAI');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+CREATE TABLE IF NOT EXISTS flood_report (
+  id TEXT PRIMARY KEY,
+  "userId" TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+  longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+  address TEXT NOT NULL CHECK (length(trim(address)) BETWEEN 1 AND 300),
+  "waterLevelCm" INTEGER NOT NULL CHECK ("waterLevelCm" BETWEEN 0 AND 500),
+  "photoUrl" TEXT NOT NULL DEFAULT '' CHECK (length("photoUrl") <= 2048),
+  description TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 2000),
+  "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS report_verification (
+  "reportId" TEXT NOT NULL REFERENCES flood_report(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  "userId" TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  verdict "Verdict" NOT NULL,
+  "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now(),
+  PRIMARY KEY ("reportId", "userId")
+);
+
+CREATE INDEX IF NOT EXISTS flood_report_created_id_idx ON flood_report ("createdAt", id);
+CREATE INDEX IF NOT EXISTS flood_report_location_idx ON flood_report (latitude, longitude);
+CREATE INDEX IF NOT EXISTS flood_report_user_idx ON flood_report ("userId");
+CREATE INDEX IF NOT EXISTS report_verification_user_idx ON report_verification ("userId");
+
+COMMIT;

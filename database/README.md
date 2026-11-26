@@ -1,25 +1,23 @@
-# Database — Schema + Migration + Seed
+# Cơ sở dữ liệu PostgreSQL
 
-Người phụ trách: _(điền tên)_
+Người phụ trách của nhóm là Quân. Better Auth, báo cáo điểm ngập và xác minh cộng đồng dùng chung PostgreSQL. Prisma mô tả quan hệ trong `frontend/prisma/schema.prisma`. Khi nhiều người cùng xác minh một báo cáo, backend khoá hàng dữ liệu của báo cáo đó trong lúc cập nhật phiếu và tính điểm.
 
-## Schema đề xuất (Prisma, PostgreSQL Neon)
+## Khởi tạo và nâng cấp
 
-- **User** — bảng auth do Better Auth sinh (id, name, email, ...).
-- **FloodReport** — id, userId, latitude (Float), longitude (Float), address (String?), waterLevelCm (Int, mức nước ước lượng theo cm), photoUrl (String?), description (String?), createdAt. Quan hệ user onDelete Cascade.
-- **Verification** — id, reportId, userId, verdict (enum ĐÚNG/SAI), createdAt. `@@unique([reportId, userId])` — 1 người chỉ xác minh 1 lần cho 1 báo cáo. Quan hệ report + user onDelete Cascade.
+Dịch vụ `migrate` trong Docker Compose chạy các file dưới đây theo thứ tự. Trên PostgreSQL riêng, chạy lần lượt bằng `psql -v ON_ERROR_STOP=1` hoặc SQL Editor của Neon. Các file hỗ trợ chạy lại trên cùng cơ sở dữ liệu.
 
-## Việc phải làm cho M2
+1. `frontend/prisma/migrations/auth.sql` tạo bảng người dùng, tài khoản, phiên và OTP.
+2. `database/do.sql` tạo bảng `flood_report` và `report_verification`, enum `Verdict`, chỉ mục theo thời gian, vị trí và chủ sở hữu.
+3. `database/photos.sql` tạo bảng `report_photo`, ràng buộc kích thước ảnh và chỉ mục SHA-256.
+4. `database/security_audit.sql` mở rộng trạng thái báo cáo (`ACTIVE`/`RESOLVED`), tạo bảng `report_comment` (bình luận hiện trường) và `audit_log` (nhật ký bảo mật & truy vết hành động).
+5. `database/shop.sql` tạo bảng `pickup_point`, `shop_product`, `shop_reservation` cùng enum `ReservationStatus`, chỉ mục giữ hàng 30 phút duy nhất cho mỗi người/sản phẩm và dữ liệu sản phẩm đi mưa ban đầu.
 
-1. Viết schema (file `prisma/schema.prisma` trong folder này).
-2. Migration lên Neon (dùng SQL trực tiếp trong Neon Console nếu mạng chặn cổng 5432).
-3. Seed dữ liệu mẫu: vài điểm ngập ở Quận 6 (đường Hậu Giang, Minh Phụng, Phạm Đình Hổ...) để test bản đồ.
-4. Index theo vị trí + thời gian để bản đồ load nhanh.
-5. Kiểm tra dữ liệu đúng userId, xoá user thì xoá luôn báo cáo + xác minh của user đó (Cascade).
+Khoá chính `(reportId, userId)` giữ một phiếu xác minh cho mỗi người và báo cáo. Xoá người dùng sẽ xoá các báo cáo và phiếu xác minh của họ. Xoá báo cáo sẽ xoá các phiếu liên quan và ảnh tải lên. Dữ liệu ảnh nằm trong cùng giao dịch với báo cáo. Hai tệp có cùng SHA-256 được gắn cờ trùng khi đọc báo cáo.
 
-## 5 PR gợi ý
+## Dữ liệu mẫu Quận 6
 
-1. Schema (User + FloodReport + Verification).
-2. Migration lên Neon.
-3. Seed điểm ngập mẫu Quận 6.
-4. Index + kiểm tra query.
-5. Sửa lỗi schema sau khi test với backend.
+Trên môi trường phát triển, có thể thêm ba điểm có nhãn **[DỮ LIỆU MẪU]** bằng lệnh dưới đây từ thư mục gốc. Chạy lại lệnh sẽ giữ nguyên các bản ghi đã có. Tài khoản tác giả mẫu không có thông tin đăng nhập.
+
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/seed-demo.sql
+```

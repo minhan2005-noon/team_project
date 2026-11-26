@@ -1,0 +1,82 @@
+{
+  "version": "v3",
+  "features": [
+    "balance",
+    "log_confirm",
+    "log_dispute",
+    "freshness",
+    "nearby_weight",
+    "nearest_dist",
+    "water_dev",
+    "reputation",
+    "duplicate",
+    "water"
+  ],
+  "mean": [
+    0.059792,
+    0.691909,
+    0.678423,
+    0.613748,
+    0.320926,
+    1.233278,
+    0.143533,
+    -0.031458,
+    0.047917,
+    0.478971
+  ],
+  "std": [
+    2.056866,
+    0.660658,
+    0.65781,
+    0.313044,
+    0.345579,
+    0.711472,
+    0.400454,
+    0.256478,
+    0.21359,
+    0.390751
+  ],
+  "credibility": {
+    "weights": [
+      2.88018,
+      1.845582,
+      -2.010309,
+      1.366037,
+      0.337389,
+      0.108592,
+      -0.266483,
+      0.088298,
+      -0.143885,
+      -0.152786
+    ],
+    "bias": 1.840435
+  },
+  "hidden": {
+    "weights": [
+      -4.534277,
+      0.141436,
+      0.636517,
+      0.230453,
+      -0.759986,
+      -0.069306,
+      0.095599,
+      0.125536,
+      0.063186,
+      -0.040749
+    ],
+    "bias": -7.684932,
+    "threshold": 0.4
+  },
+  "trained_at": "2026-11-26T06:46:47.154994+00:00",
+  "samples": 3000,
+  "train_seed": 42,
+  "metrics": {
+    "credibility_accuracy": 0.8783,
+    "hidden_accuracy": 0.9833,
+    "hidden_f1_train": 0.9353,
+    "hidden_rate_train": 0.0704,
+    "hidden_threshold": 0.4,
+    "validation_samples": 600
+  },
+  "notes": "Synthetic data labelled by the v2 expert rules (train_model.py); retrain on real community labels when they accumulate."
+}
