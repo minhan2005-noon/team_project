@@ -137,3 +137,31 @@ export function pagination(query) {
     bbox: minLat !== null ? { minLat, maxLat, minLng, maxLng } : null,
   };
 }
+
+const auditDateSchema = z.iso.date().refine(value => !value.startsWith("0000"));
+
+export function auditPagination(query) {
+  const cursor = query.get("cursor");
+  const page = readPage(query, 40, 100, "sự kiện");
+  if (cursor !== null && (!/^[a-zA-Z0-9_-]+$/.test(cursor) || !page.id || page.id.includes("\0") ||
+      !/^(?!0000)\d{4}-/.test(page.time))) {
+    throw new HttpError(400, "Con trỏ phân trang không hợp lệ.");
+  }
+
+  const status = query.get("status");
+  if (status !== null && !["SUCCESS", "BLOCKED", "ERROR"].includes(status)) {
+    throw new HttpError(400, "Kết quả sự kiện phải là SUCCESS, BLOCKED hoặc ERROR.");
+  }
+  const action = query.get("action");
+  if (action !== null && !/^[A-Z][A-Z0-9_]{0,63}$/.test(action)) {
+    throw new HttpError(400, "Loại sự kiện không hợp lệ.");
+  }
+  const from = query.get("from");
+  const to = query.get("to");
+  if ((from !== null && !auditDateSchema.safeParse(from).success) ||
+      (to !== null && !auditDateSchema.safeParse(to).success) ||
+      (from !== null && to !== null && from > to)) {
+    throw new HttpError(400, "Khoảng ngày không hợp lệ. Dùng định dạng YYYY-MM-DD theo UTC.");
+  }
+  return { ...page, status, action, from, to };
+}

@@ -26,7 +26,7 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 | `GET /api/shop` | Lấy danh sách điểm lấy đồ, sản phẩm, tồn kho thực và phiếu giữ hàng 30 phút của người dùng |
 | `POST /api/shop/reservations` | Giữ hàng 30 phút nguyên tử với khoá `FOR UPDATE` (trả mã `RSV-XXXXXX`) |
 | `DELETE /api/shop/reservations/:id` | Hủy phiếu giữ hàng và hoàn trả tồn kho |
-| `GET /api/audit` | Xem nhật ký hoạt động, sự kiện bảo mật bị chặn (`audit_log`) và trạng thái lá chắn bảo mật |
+| `GET /api/audit` | Xem nhật ký cá nhân, bộ đếm, trạng thái bảo mật và `nextCursor` để đọc tiếp |
 | `GET /health` | HTTP 200 khi kết nối được đủ bảng nghiệp vụ |
 | `GET /api/reports?limit=100&cursor=…` | `{reports, nextCursor}`, mới nhất trước. Gọi tiếp với cursor đến khi nhận null. Mỗi trang đọc tối đa 250 báo cáo trước khi lọc quyền hiển thị. |
 | `POST /api/reports` | Tạo báo cáo, trả HTTP 201 và `{report}` |
@@ -47,6 +47,12 @@ Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`.
 Mỗi trang bình luận trả từ 1 đến 50 mục, mặc định 50. Dùng `nextCursor` để tải tiếp bình luận cũ. Giá trị `null` báo đã hết danh sách. Thứ tự ổn định khi nhiều bình luận có cùng thời điểm tạo.
 
 Gửi `{"content":"…"}` khi tạo hoặc sửa. Backend kiểm tra tác giả khi sửa hoặc xoá và ghi `COMMENT_UPDATE` khi nội dung thay đổi. Giao diện chi tiết điểm ngập cho phép sửa bình luận của mình và tải thêm bình luận cũ. Kiểm thử PostgreSQL bao phủ quyền sở hữu, dữ liệu không hợp lệ, phân trang trùng thời điểm và nhật ký sửa.
+
+## Nhật ký hoạt động cá nhân — Phát Nguyễn
+
+`GET /api/audit` đọc sự kiện của tài khoản đang đăng nhập. Dùng `action` để lọc loại sự kiện, ví dụ `REPORT_CREATE`, và `status` để lọc `SUCCESS`, `BLOCKED` hoặc `ERROR`. `from` và `to` dùng định dạng `YYYY-MM-DD` theo UTC và bao gồm cả hai ngày. Mỗi trang trả tối đa `limit` sự kiện, mặc định 40 và hỗ trợ từ 1 đến 100. Gửi `nextCursor` trong tham số `cursor` để đọc trang tiếp theo với cùng bộ lọc. Giá trị `null` báo đã hết danh sách.
+
+Các bộ đếm trong `summary` vẫn tính trên toàn bộ nhật ký cá nhân. Giao diện **Bảo mật & Audit** hiển thị bộ lọc và nút xem sự kiện cũ hơn. Kiểm thử PostgreSQL bao phủ trùng thời điểm, sự kiện mới chèn giữa hai trang, ranh giới ngày UTC và cách ly giữa các tài khoản.
 
 ## Kiểm thử
 

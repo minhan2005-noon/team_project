@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import {
   HttpError,
+  auditPagination,
   commentPagination,
   commentSchema,
   createSchema,
@@ -135,7 +136,8 @@ export function createApi({
       // Audit & security posture endpoint
       if (/^\/api\/audit\/?$/.test(url.pathname)) {
         if (method !== "GET") methodNotAllowed(res, "GET");
-        return json(res, 200, await listAuditAndSecurity(pool, userId, limiter));
+        const page = auditPagination(url.searchParams);
+        return json(res, 200, await listAuditAndSecurity(pool, userId, limiter, page));
       }
 
       // Shop & 30-minute reservation endpoints
