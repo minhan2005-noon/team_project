@@ -123,6 +123,48 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal((await request("GET", path, "author", undefined, 200)).report.address, "Hậu Giang");
   await request("GET", path + "/photo", "author", undefined, 200);
   assert.equal((await request("GET", list, "author", undefined, 200)).reports.length, 2);
+
+  const statusPath = path + "/resolve";
+  const activeReport = (await request("GET", path, "author", undefined, 200)).report;
+  assert.equal(activeReport.canResolve, true);
+  assert.equal(activeReport.canReopen, false);
+  await request("PATCH", statusPath, "author", { status: "INVALID" }, 400);
+  const ownerClosed = (await request("PATCH", statusPath, "author", { status: "RESOLVED" }, 200)).report;
+  assert.equal(ownerClosed.status, "RESOLVED");
+  assert.equal(ownerClosed.canResolve, false);
+  assert.equal(ownerClosed.canReopen, true);
+  assert.ok(ownerClosed.resolvedAt);
+  const reopened = (await request("PATCH", statusPath, "author", { status: "ACTIVE" }, 200)).report;
+  assert.equal(reopened.status, "ACTIVE");
+  assert.equal(reopened.resolvedAt, null);
+
+  await request("PATCH", vote, "voter1", { verdict: "DUNG" }, 200);
+  await request("POST", vote, "voter2", { verdict: "DUNG" }, 201);
+  await request("PATCH", statusPath, "voter1", { status: "RESOLVED" }, 403);
+  const thirdConfirmation = (await request("PATCH", vote, "voter3", { verdict: "DUNG" }, 200)).report;
+  assert.equal(thirdConfirmation.canResolve, true);
+  const activeReports = await request("GET", list + "?status=ACTIVE", "voter1", undefined, 200);
+  assert.equal(activeReports.reports.find(report => report.id === first.id).canResolve, true);
+  await request("PATCH", statusPath, "reader", { status: "RESOLVED" }, 403);
+
+  const [{ report: closed }, { report: retry }] = await Promise.all(
+    ["voter1", "voter1"].map(user => request("PATCH", statusPath, user, { status: "RESOLVED" }, 200)),
+  );
+  assert.equal(closed.status, "RESOLVED");
+  assert.equal(closed.canResolve, false);
+  assert.equal(closed.canReopen, false);
+  assert.ok(closed.resolvedAt);
+  assert.equal(retry.resolvedAt, closed.resolvedAt);
+  assert.equal(retry.updatedAt, closed.updatedAt);
+  await request("PATCH", statusPath, "voter1", { status: "ACTIVE" }, 403);
+  const resolvedReports = await request("GET", list + "?status=RESOLVED", "reader", undefined, 200);
+  assert.deepEqual(resolvedReports.reports.map(report => report.id), [first.id]);
+  const { rows: communityEvents } = await pool.query(
+    `SELECT metadata FROM audit_log WHERE action = 'REPORT_RESOLVE' AND "targetId" = $1 AND "actorUserId" = $2`,
+    [first.id, "voter1"],
+  );
+  assert.deepEqual(communityEvents, [{ metadata: { previousStatus: "ACTIVE", status: "RESOLVED" } }]);
+
   const removed = (await request("PATCH", path, "author", { photoData: null }, 200)).report;
   assert.equal(removed.photoUrl, "");
   await request("GET", path + "/photo", "author", undefined, 404);

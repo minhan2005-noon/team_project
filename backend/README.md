@@ -18,7 +18,7 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 | Phương thức và đường dẫn | Kết quả |
 | --- | --- |
 | `GET /api/reports/insights` | Gọi AI gom cụm điểm nóng ngập (bán kính 650m) và đánh giá mức rủi ro toàn mạng |
-| `PATCH /api/reports/:id/resolve` | Đổi trạng thái báo cáo (`ACTIVE` / `RESOLVED` đã rút nước) |
+| `PATCH /api/reports/:id/resolve` | Đổi trạng thái báo cáo, trả `{report}` với quyền thao tác của người đang đăng nhập |
 | `GET /api/reports/:id/comments` | Lấy danh sách cập nhật hiện trường của báo cáo |
 | `POST /api/reports/:id/comments` | Gửi bình luận cập nhật hiện trường (tối đa 500 ký tự) |
 | `DELETE /api/reports/:id/comments/:commentId` | Tác giả xoá bình luận của chính mình |
@@ -52,3 +52,9 @@ Trong `backend/`, chạy `npm test`. Đặt `TEST_DATABASE_URL` trỏ đến Pos
 - **Kiểm tra session hết hạn:** `currentUser` kiểm tra thêm `session.expiresAt` từ Better Auth, không chỉ tin có user object.
 - **Audit trail thật:** `GET /api/audit` không còn ghi cứng `immutableAuditTrail: true` mà kiểm tra trigger `audit_log_immutable_trg` trong DB.
 - **Tín hiệu AI mới:** `selectReport` gửi thêm cho AI tọa độ, phiếu 6 giờ gần nhất (`confirmRecent`/`disputeRecent`) và lịch sử tác giả (`authorPriorConfirm`/`authorPriorDispute`, tính trên các báo cáo khác của cùng tác giả). `withScores` chuyển tiếp các trường này và trả thêm `nearbyCount`, `authorReputation` cho frontend. Khi AI chết, `localScoreReports` trong `services.js` tính dự phòng bằng đúng luật scoring v2 (bản sao tay, tham chiếu là test trong `AI/test_scoring.py`).
+
+## Trạng thái điểm ngập — Phát Nguyễn
+
+Gửi `{"status":"RESOLVED"}` để đánh dấu đã rút nước. Tác giả có thể thực hiện ngay. Thành viên cộng đồng cần có phiếu `DUNG` của mình và báo cáo cần ít nhất 3 phiếu `DUNG`. Chỉ tác giả được mở lại cảnh báo bằng `{"status":"ACTIVE"}`. Backend trả HTTP 403 nếu người gọi thiếu quyền.
+
+API danh sách, chi tiết và thao tác báo cáo trả `canResolve` và `canReopen` theo quyền của tài khoản đang đăng nhập. Giao diện dùng hai cờ này để hiện đúng nút. Yêu cầu lặp lại cùng trạng thái trả báo cáo hiện tại. Mỗi lần đổi trạng thái ghi một sự kiện `REPORT_RESOLVE` chứa trạng thái trước và sau. Kiểm thử PostgreSQL bao phủ quyền tác giả, ngưỡng xác nhận, lọc theo trạng thái và hai yêu cầu cập nhật đồng thời.

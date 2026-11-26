@@ -696,7 +696,7 @@ export default function FloodApp() {
                 ) : null}
                 {selected.duplicatePhoto && <p className="mb-2 text-xs text-amber-400">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
                 <VerifyButtons report={selected} busy={saving} onVote={handleVote} />
-                {(selected.isOwner || selected.confirmCount >= 3) ? (
+                {(selected.canResolve || selected.canReopen) ? (
                   <button
                     type="button"
                     disabled={saving}

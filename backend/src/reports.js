@@ -44,6 +44,19 @@ const selectReport = `
 const canSee = report => !report.hidden || report.isOwner || report.myVerdict !== null;
 const missing = () => new HttpError(404, "Không tìm thấy báo cáo này.");
 
+function maySetStatus(report, status) {
+  return report.isOwner || (status === "RESOLVED" && report.myVerdict === "DUNG" && report.confirmCount >= 3);
+}
+
+async function scoreReports(ai, rows, internalSecret) {
+  const reports = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  return reports.map(report => ({
+    ...report,
+    canResolve: report.status === "ACTIVE" && maySetStatus(report, "RESOLVED"),
+    canReopen: report.status === "RESOLVED" && maySetStatus(report, "ACTIVE"),
+  }));
+}
+
 export async function listReports(
   db,
   ai,
@@ -81,7 +94,7 @@ export async function listReports(
   const nextCursor = rows.length > limit
     ? Buffer.from(JSON.stringify([last.createdAt, last.id])).toString("base64url")
     : null;
-  const scored = await withScores(ai, page, internalSecret, { allowFallback: true });
+  const scored = await scoreReports(ai, page, internalSecret);
   return {
     reports: includeDisputed ? scored : scored.filter(canSee),
     nextCursor,
@@ -91,7 +104,7 @@ export async function listReports(
 export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false } = {}) {
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   if (!rows.length) throw missing();
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await scoreReports(ai, rows, internalSecret);
   if (!includeDisputed && !canSee(report)) throw missing();
   return report;
 }
@@ -157,22 +170,33 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
 
 export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, internalSecret = "") {
   const locked = await db.query(
-    `SELECT r."userId",
-            (SELECT count(*)::int FROM report_verification v WHERE v."reportId" = r.id AND v.verdict = 'DUNG') AS confirms
-       FROM flood_report r WHERE r.id = $1 FOR UPDATE`,
-    [id],
+    'SELECT status, "userId" = $2 AS "isOwner" FROM flood_report WHERE id = $1 FOR UPDATE',
+    [id, userId],
   );
   if (!locked.rowCount) throw missing();
-  const row = locked.rows[0];
-  const isAuthor = row.userId === userId;
-  if (!isAuthor && row.confirms < 3) {
-    throw new HttpError(403, "Chỉ tác giả hoặc điểm đã được cộng đồng xác nhận cao mới đổi trạng thái rút nước.");
+  const state = locked.rows[0];
+  if (!state.isOwner && nextStatus === "RESOLVED") {
+    // Read votes after taking the same report lock used by vote changes.
+    const { rows: [votes] } = await db.query(
+      `SELECT count(*)::int AS "confirmCount",
+              CASE WHEN bool_or("userId" = $2) THEN 'DUNG' END AS "myVerdict"
+         FROM report_verification WHERE "reportId" = $1 AND verdict = 'DUNG'`,
+      [id, userId],
+    );
+    Object.assign(state, votes);
   }
+  if (!maySetStatus(state, nextStatus)) {
+    throw new HttpError(403, nextStatus === "ACTIVE"
+      ? "Chỉ tác giả được mở lại cảnh báo ngập."
+      : "Chỉ tác giả hoặc người đã xác nhận đúng trên báo cáo có ít nhất 3 lượt xác nhận đúng mới được đánh dấu đã rút nước.");
+  }
+  if (state.status === nextStatus) return findReport(db, ai, userId, id, internalSecret);
+
   await db.query(
     `UPDATE flood_report
         SET status = $2,
-            "resolvedAt" = CASE WHEN $2 = 'RESOLVED' THEN now() ELSE NULL END,
-            "updatedAt" = now()
+            "resolvedAt" = CASE WHEN $2 = 'RESOLVED' THEN statement_timestamp() ELSE NULL END,
+            "updatedAt" = statement_timestamp()
       WHERE id = $1`,
     [id, nextStatus],
   );
@@ -183,7 +207,7 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
     targetType: "flood_report",
     targetId: id,
     ctx,
-    metadata: { status: nextStatus },
+    metadata: { previousStatus: state.status, status: nextStatus },
   });
   return report;
 }
@@ -204,7 +228,7 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
     if (!result.rowCount) throw new HttpError(404, "Không tìm thấy xác minh của bạn.");
   }
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await scoreReports(ai, rows, internalSecret);
   const action = method === "POST" ? "VOTE_CAST" : method === "PATCH" ? "VOTE_CHANGE" : "VOTE_RETRACT";
   await recordAudit(db, {
     actorUserId: userId,

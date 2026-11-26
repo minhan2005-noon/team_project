@@ -11,6 +11,8 @@ export interface StoredReport extends FloodReport {
   duplicatePhoto: boolean;
   trustScore: number;
   status?: ReportStatus;
+  canResolve: boolean;
+  canReopen: boolean;
   resolvedAt?: string | null;
   updatedAt?: string;
   commentCount?: number;
