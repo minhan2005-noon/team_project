@@ -113,7 +113,7 @@ export async function createReservation(db, userId, productId, ctx = {}) {
     targetId: reservationId,
     ctx,
     metadata: { productId, code },
-  });
+  }, { required: true });
   return { reservation: rows[0] };
 }
 
@@ -153,6 +153,6 @@ export async function cancelReservation(db, userId, reservationId, ctx = {}) {
     targetId: reservationId,
     ctx,
     metadata: { productId: reservation.productId },
-  });
+  }, { required: true });
   return true;
 }

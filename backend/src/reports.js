@@ -124,7 +124,7 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
     targetId: id,
     ctx,
     metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl) },
-  });
+  }, { required: true });
   return created;
 }
 
@@ -141,7 +141,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
       targetType: "flood_report",
       targetId: id,
       ctx,
-    });
+    }, { required: true });
     return;
   }
   const { photoData, ...fields } = data;
@@ -164,7 +164,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
     targetId: id,
     ctx,
     metadata: { fields: changes.map(([k]) => k) },
-  });
+  }, { required: true });
   return updated;
 }
 
@@ -208,7 +208,7 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
     targetId: id,
     ctx,
     metadata: { previousStatus: state.status, status: nextStatus },
-  });
+  }, { required: true });
   return report;
 }
 
@@ -237,7 +237,7 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
     targetId: id,
     ctx,
     metadata: { verdict: verdict ?? null },
-  });
+  }, { required: true });
   return report;
 }
 
@@ -283,7 +283,7 @@ export async function createComment(db, ai, userId, reportId, content, ctx = {},
     targetId: commentId,
     ctx,
     metadata: { reportId },
-  });
+  }, { required: true });
   return readComment(db, userId, commentId);
 }
 
@@ -311,7 +311,7 @@ export async function changeComment(db, userId, reportId, commentId, method, con
     targetId: commentId,
     ctx,
     metadata: { reportId },
-  });
+  }, { required: true });
   if (editing) return readComment(db, userId, commentId);
 }
 
@@ -326,7 +326,8 @@ export async function transaction(pool, work) {
   try {
     await client.query("BEGIN");
     const value = await work(client);
-    await client.query("COMMIT");
+    const result = await client.query("COMMIT");
+    if (result.command !== "COMMIT") throw new Error("Database transaction did not commit");
     return value;
   } catch (error) {
     try { await client.query("ROLLBACK"); } catch (rollbackError) { releaseError = rollbackError; }

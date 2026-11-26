@@ -3,6 +3,34 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: flood_test
+          POSTGRES_PASSWORD: ci-test-only
+          POSTGRES_DB: flood_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U flood_test -d flood_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install backend dependencies
+        run: npm ci --prefix backend --no-audit --no-fund
+      - name: Check backend and transactional security
+        run: npm test --prefix backend
+        env:
+          TEST_DATABASE_URL: postgresql://flood_test:ci-test-only@localhost:5432/flood_test
+      - name: Check browser security policy
+        run: node --test frontend/test/*.test.mjs
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -20,6 +48,8 @@ jobs:
           docker compose up -d --build --wait --wait-timeout 180
       - name: Exercise the application
         run: node docker/smoke.mjs
+      - name: Exercise browser-facing security boundaries
+        run: node docker/security-smoke.mjs
       - name: Show service status
         if: failure()
         run: docker compose ps -a

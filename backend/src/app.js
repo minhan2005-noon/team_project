@@ -84,9 +84,22 @@ export function createApi({
         });
       }
 
-      // 1. Pre-auth IP rate limiting before calling auth service to prevent auth DoS amplification.
-      const preAuthRate = limiter.consume("ipPreAuth", ctx.ipAddress || "unknown");
-      if (!preAuthRate.allowed) {
+      let internalAuthError;
+      let trustedUserId = null;
+      try {
+        verifyInternalSecret(req, internalSecret, { allowEmpty: allowEmptyInternalSecret });
+        const forwardedUser = internalSecret ? req.headers["x-authenticated-user-id"] : null;
+        if (typeof forwardedUser === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(forwardedUser)) {
+          trustedUserId = forwardedUser;
+        }
+      } catch (error) {
+        internalAuthError = error;
+      }
+
+      // Direct or unauthenticated traffic is limited before calling Better Auth.
+      // Authenticated proxy users each have their own read/write limits below.
+      const preAuthRate = trustedUserId ? null : limiter.consume("ipPreAuth", ctx.ipAddress || "unknown");
+      if (preAuthRate && !preAuthRate.allowed) {
         await recordAudit(pool, {
           action: "SECURITY_RATE_LIMIT",
           targetType: "ip_pre_auth",
@@ -100,12 +113,10 @@ export function createApi({
       }
 
       // 2. Fail-closed internal service authentication (unless explicitly relaxed for local tests).
-      verifyInternalSecret(req, internalSecret, { allowEmpty: allowEmptyInternalSecret });
+      if (internalAuthError) throw internalAuthError;
+      Object.assign(ctx, extractContext(req, { trustForwarded: Boolean(internalSecret) }));
 
-      const trustedUserId = internalSecret ? req.headers["x-authenticated-user-id"] : null;
-      userId = typeof trustedUserId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(trustedUserId)
-        ? trustedUserId
-        : await currentUser(authUrl, req.headers.cookie);
+      userId = trustedUserId ?? await currentUser(authUrl, req.headers.cookie);
 
       // 3. Per-user sliding-window rate limiting.
       const ratePolicy = method === "GET" ? "read" : "mutate";

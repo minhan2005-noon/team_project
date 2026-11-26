@@ -1,5 +1,7 @@
 # Backend bản đồ ngập
 
+Phần bảo mật do **Phát Nguyễn** bổ sung trên nhánh `feature/Phat-Nguyen/web-security-hardening` được mô tả trong [SECURITY.md](SECURITY.md), gồm vấn đề, biện pháp, kiểm thử và điều kiện vận hành.
+
 Người phụ trách của nhóm là Phát. Dịch vụ Node.js nhận yêu cầu từ Next.js qua đường dẫn cùng origin `/api/reports`. Backend chuyển cookie đến Better Auth để lấy danh tính, đọc và ghi PostgreSQL, sau đó lấy điểm tin cậy từ dịch vụ AI. Yêu cầu có phiên hết hạn trả HTTP 401. Người dùng đã đăng nhập xem được báo cáo cộng đồng và chỉ sửa hoặc xoá báo cáo của chính mình.
 
 ## Chạy dịch vụ

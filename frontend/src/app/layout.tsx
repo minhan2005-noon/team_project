@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
+// Each HTML response needs a fresh CSP nonce for its framework scripts.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Bản đồ điểm ngập — Quận 6",
   description:

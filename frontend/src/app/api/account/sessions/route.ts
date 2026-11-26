@@ -1,6 +1,7 @@
 import { isAPIError } from "better-auth/api";
 import { NextResponse, userAgentFromString } from "next/server";
 import { auth, trustedAuthOrigins } from "@/lib/auth";
+import { hasJsonContentType, isTrustedMutation, readBoundedBody, RequestBodyTimeout, RequestBodyTooLarge } from "@/lib/requestSecurity";
 
 export const dynamic = "force-dynamic";
 
@@ -49,16 +50,21 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (!origin || !trustedAuthOrigins.includes(origin) || (fetchSite && fetchSite !== "same-origin")) {
+  if (!isTrustedMutation(request, trustedAuthOrigins)) {
     return json({ error: "Yêu cầu khác nguồn." }, 403);
   }
-  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+  if (!hasJsonContentType(request)) {
     return json({ error: "Cần gửi dữ liệu JSON." }, 415);
   }
 
-  const body: unknown = await request.json().catch(() => null);
+  let body: unknown;
+  try {
+    body = JSON.parse(new TextDecoder().decode(await readBoundedBody(request, 1024, AbortSignal.timeout(10_000))));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) return json({ error: "Dữ liệu gửi lên quá lớn." }, 413);
+    if (error instanceof RequestBodyTimeout) return json({ error: "Hết thời gian nhận dữ liệu." }, 408);
+    return json({ error: "Thao tác quản lý phiên không hợp lệ." }, 400);
+  }
   if (!body || typeof body !== "object" || !("action" in body)) {
     return json({ error: "Thao tác quản lý phiên không hợp lệ." }, 400);
   }

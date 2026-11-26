@@ -65,24 +65,45 @@ test("SlidingRateLimiter enforces per-policy limits and reports resetSeconds", (
   assert.equal(limiter.consume("reportCreate", "user-2").allowed, true);
 });
 
-test("extractContext only trusts X-Forwarded-For from loopback or private proxy addresses", () => {
+test("forwarded IP requires internal authentication and a private proxy peer", () => {
   const viaProxy = extractContext({
     headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.5" },
     socket: { remoteAddress: "172.18.0.3" },
-  });
+  }, { trustForwarded: true });
   assert.equal(viaProxy.ipAddress, "203.0.113.9");
   const viaLoopback = extractContext({
     headers: { "x-forwarded-for": "203.0.113.9" },
     socket: { remoteAddress: "::ffff:127.0.0.1" },
-  });
+  }, { trustForwarded: true });
   assert.equal(viaLoopback.ipAddress, "203.0.113.9");
   // Direct public client: a spoofed X-Forwarded-For must be ignored so the
   // pre-auth rate limiter keys on the real peer address.
   const spoofed = extractContext({
     headers: { "x-forwarded-for": "1.2.3.4" },
     socket: { remoteAddress: "203.0.113.77" },
-  });
+  }, { trustForwarded: true });
   assert.equal(spoofed.ipAddress, "203.0.113.77");
+  assert.equal(extractContext({
+    headers: { "x-forwarded-for": "1.2.3.4" }, socket: { remoteAddress: "172.18.0.3" },
+  }).ipAddress, "172.18.0.3");
+  assert.equal(extractContext({
+    headers: { "x-forwarded-for": "invalid" }, socket: { remoteAddress: "::ffff:127.0.0.1" },
+  }, { trustForwarded: true }).ipAddress, "127.0.0.1");
+  assert.equal(extractContext({
+    headers: {}, socket: { remoteAddress: "2001:0DB8:0000:0000:0000:0000:0000:0001" },
+  }).ipAddress, "2001:db8::1");
+});
+
+test("rate limiter bounds new actor state without resetting active limits", () => {
+  const limiter = new SlidingRateLimiter({ read: { max: 1, windowMs: 60_000 } }, { maxBuckets: 2 });
+  assert.equal(limiter.consume("read", "first").allowed, true);
+  assert.equal(limiter.consume("read", "second").allowed, true);
+  for (let i = 0; i < 100; i++) assert.equal(limiter.consume("read", "new-" + i).allowed, false);
+  assert.equal(limiter.buckets.size, 2);
+  assert.equal(limiter.consume("read", "first").allowed, false);
+  assert.equal(limiter.consume("mutate", "first").allowed, true);
+  limiter.prune(Date.now() + 60_001);
+  assert.equal(limiter.consume("read", "new").allowed, true);
 });
 
 test("decodePhoto rejects PNG polyglot containing embedded <script> or <svg> anywhere in buffer", () => {

@@ -72,6 +72,38 @@ function target(service: string, params: URLSearchParams): { url: URL; method: "
   return { url, method: "GET" };
 }
 
+const MAX_PROVIDER_RESPONSE_BYTES = 2 * 1024 * 1024;
+
+async function readMapResponse(response: Response) {
+  const mime = response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+  if (!response.ok || !response.body || !mime || !/^application\/(?:json|[a-z0-9!#$&^_.+-]+\+json)$/.test(mime)) {
+    await response.body?.cancel().catch(() => {});
+    throw new Error("Phản hồi từ dịch vụ bản đồ không hợp lệ.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let totalBytes = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_PROVIDER_RESPONSE_BYTES) {
+        throw new Error("Phản hồi từ dịch vụ bản đồ quá lớn.");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return JSON.stringify(JSON.parse(text + decoder.decode()));
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 function json(body: string, status = 200) {
   return new Response(body, {
     status,
@@ -116,9 +148,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ ser
         redirect: "error",
         headers,
       });
-      if (!response.ok) throw new Error("Map provider unavailable");
-      const data = await response.json();
-      const body = JSON.stringify(data);
+      const body = await readMapResponse(response);
       if (body.length <= 250_000) {
         if (cache.size >= 128) cache.delete(cache.keys().next().value!);
         cache.set(key, { body, expires: Date.now() + 15 * 60_000 });

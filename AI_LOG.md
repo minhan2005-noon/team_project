@@ -22,3 +22,7 @@ Kiểm tra kiểu TypeScript và bản dựng Next.js đã chạy thành công. 
 | `feature/Phat-Nguyen/backend-contributions` | Tích hợp ba phần mới với hai chức năng báo cáo đã làm trước đó |
 
 Codex hỗ trợ triển khai, rà soát ranh giới giữa các tài khoản và kiểm thử giao dịch đồng thời trên PostgreSQL 16. Luồng tài khoản được kiểm thử qua Next.js, Better Auth và SMTP cục bộ với nhiều phiên đăng nhập. Bộ kiểm thử HTTP kiểm tra riêng tình huống tranh chấp tồn kho, hết hạn, trùng thời điểm trong nhật ký và phân trang sau khi có sự kiện mới.
+
+## Bảo mật web — Phát Nguyễn — 26/11/2026
+
+Nhánh `feature/Phat-Nguyen/web-security-hardening` được phát triển từ `feature/Phat-Nguyen/backend-contributions`. Codex hỗ trợ đối chiếu hướng dẫn OWASP và Next.js, kiểm tra advisory của phụ thuộc, sửa giao dịch audit, kiểm tra nguồn yêu cầu, giới hạn stream, CSP nonce, metadata proxy, bộ nhớ rate limiter và cursor. Chi tiết kỹ thuật và giới hạn được ghi trong [backend/SECURITY.md](backend/SECURITY.md). Bộ kiểm thử có các ca lỗi chủ động và giữ luồng sử dụng hiện tại qua PostgreSQL, Next.js và SMTP cục bộ.

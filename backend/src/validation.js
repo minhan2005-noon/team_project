@@ -88,12 +88,19 @@ function readPage(query, defaultLimit, maxLimit, itemName) {
   let id = null;
   if (cursor !== null) {
     try {
-      if (cursor.length > 400) throw new Error();
-      const key = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-      if (!Array.isArray(key) || key.length !== 2 || typeof key[1] !== "string" || key[1].length > 128 ||
-          typeof key[0] !== "string" || new Date(key[0]).toISOString() !== key[0]) throw new Error();
-      time = key[0];
-      id = key[1];
+      if (!/^[a-zA-Z0-9_-]{1,400}$/.test(cursor)) throw new Error();
+      const bytes = Buffer.from(cursor, "base64url");
+      if (bytes.toString("base64url") !== cursor) throw new Error();
+      const key = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      if (!Array.isArray(key) || key.length !== 2) throw new Error();
+
+      const [createdAt, rowId] = key;
+      if (typeof createdAt !== "string" || !/^(?!0000)\d{4}-/.test(createdAt) ||
+          new Date(createdAt).toISOString() !== createdAt ||
+          typeof rowId !== "string" || !rowId || rowId.length > 128 || rowId.includes("\0") ||
+          !rowId.isWellFormed()) throw new Error();
+      time = createdAt;
+      id = rowId;
     } catch {
       throw new HttpError(400, "Con trỏ phân trang không hợp lệ.");
     }
@@ -141,12 +148,7 @@ export function pagination(query) {
 const auditDateSchema = z.iso.date().refine(value => !value.startsWith("0000"));
 
 export function auditPagination(query) {
-  const cursor = query.get("cursor");
   const page = readPage(query, 40, 100, "sự kiện");
-  if (cursor !== null && (!/^[a-zA-Z0-9_-]+$/.test(cursor) || !page.id || page.id.includes("\0") ||
-      !/^(?!0000)\d{4}-/.test(page.time))) {
-    throw new HttpError(400, "Con trỏ phân trang không hợp lệ.");
-  }
 
   const status = query.get("status");
   if (status !== null && !["SUCCESS", "BLOCKED", "ERROR"].includes(status)) {
