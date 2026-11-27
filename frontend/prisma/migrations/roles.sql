@@ -4,7 +4,7 @@
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'Role') THEN
+  IF to_regtype('"Role"') IS NULL THEN
     CREATE TYPE "Role" AS ENUM ('MEMBER', 'ADMIN');
   END IF;
 END $$;
