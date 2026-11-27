@@ -341,6 +341,8 @@ TEMPLATES = {
         "{place} ngập không vậy",
         "{place} ngập không thế",
         "mưa to {place} có ngập không",
+        "{place}",
+        "{place} ?",
     ],
     "route_compare": [
         "đi bộ hay đi xe từ {from} đến {to}",
@@ -429,7 +431,7 @@ SUGGESTION_EXAMPLES = {
     "how_verify": ["Cách xác minh báo cáo"],
     "my_reports": ["Báo cáo của tôi thế nào?", "Mấy điểm tôi báo giờ sao rồi?"],
     "flood_hotspot": ["Vùng nào ngập nhiều nhất?"],
-    "flood_area": ["Quận 6 ngập chỗ nào?", "Chợ Bến Thành ngập không?", "Khu vực cầu Rồng có ngập không?"],
+    "flood_area": ["Quận 6 ngập chỗ nào?", "Chợ Bến Thành ngập không?", "Khu vực cầu Rồng có ngập không?", "Quận 6 ?", "Quận 6"],
     "route_compare": ["Đi từ chợ Bình Tây đến cầu Rồng đi bộ hay đi xe?"],
     "eatery_near": ["Quán ăn gần chợ Bình Tây?"],
     "flood_water": ["Mực nước ở chợ Bình Tây bao nhiêu?"],

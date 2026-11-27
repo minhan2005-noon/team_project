@@ -359,7 +359,7 @@ const INTENTS: { intent: ChatIntent; keywords: { text: string; weight: number }[
       { text: "vung ngap", weight: 2 },
       { text: "ngap cho nao", weight: 1 },
     ],
-    examples: ["quan 6 ngap cho nao", "tinh hinh ngap o quan 1", "danh sach ngap o quan 6"],
+    examples: ["quan 6 ngap cho nao", "tinh hinh ngap o quan 1", "danh sach ngap o quan 6", "quan 6", "quan 1"],
   },
   {
     intent: "route_compare",
@@ -450,7 +450,7 @@ const GREETING =
   "Chào bạn! Mình là trợ lý bản đồ ngập. Bạn có thể hỏi mình: \"chỗ nào ngập nặng nhất\", \"hôm nay có điểm ngập mới nào\", \"đi từ chợ Bình Tây đến cầu Rồng có ngập không\", \"chỉ đường tránh ngập tới chợ Bình Tây\", \"đi bộ hay đi xe thì ít ngập hơn\", \"quận 6 ngập chỗ nào\", \"vùng nào ngập nhiều nhất\", \"quán ăn gần chợ Bình Tây\", \"mực nước ở chợ Bình Tây bao nhiêu\", \"đi qua chỗ ngập có an toàn không\", \"báo cáo của tôi thế nào\", hoặc \"cách báo ngập\", \"cách xác minh\".";
 
 const FALLBACK =
-  "Mình chưa hiểu câu này. Bạn thử hỏi: \"chỗ nào ngập nặng nhất\", \"hôm nay có điểm ngập mới nào\", \"đi từ A đến B có ngập không\", \"chỉ đường tránh ngập tới [tên chỗ]\", \"đi bộ hay đi xe từ A đến B\", \"gần [tên chỗ] có ngập không\", \"[quận] ngập chỗ nào\", \"vùng nào ngập nhiều nhất\", \"quán ăn gần [tên chỗ]\", \"mực nước ở [tên chỗ] bao nhiêu\", \"đi qua chỗ ngập có an toàn không\", \"báo cáo của tôi thế nào\", \"cách báo ngập\" hoặc \"cách xác minh\" nhé.";
+  "Mình chưa hiểu câu này. Bạn thử hỏi: \"chỗ nào ngập nặng nhất\", \"quận 6 ngập chỗ nào\" hoặc \"đi từ A đến B có ngập không\" nhé.";
 
 const FAQ_REPORT =
   "Để báo điểm ngập:\n1) Bấm nút \"+ Báo điểm ngập\" ở góc dưới phải bản đồ.\n2) Bấm vào vị trí ngập trên bản đồ (ghim đỏ sẽ rơi đúng chỗ).\n3) Nhập mực nước ước lượng (cm), mô tả, kèm ảnh nếu có.\n4) Bấm Gửi. Báo cáo của bạn sẽ hiện lên bản đồ cho mọi người cùng thấy.";
@@ -459,7 +459,7 @@ const FAQ_VERIFY =
   "Mỗi báo cáo đều có nút xác minh: bấm ĐÚNG nếu bạn thấy chỗ đó ngập thật, bấm SAI nếu không ngập hoặc sai vị trí. Mỗi người chỉ được 1 phiếu cho 1 báo cáo, đổi phiếu lúc nào cũng được. Điểm nào bị nhiều phiếu SAI sẽ tự động ẩn và gắn cờ cảnh báo. Tác giả không tự xác minh báo cáo của mình được.";
 
 const FAQ_APP =
-  "Đây là Bản đồ điểm ngập do người dân báo: người đi đường báo điểm ngập kèm ảnh và mực nước ước lượng, bản đồ hiển thị theo thời gian, điểm cũ tự mờ dần. Ngoài ra app còn có tìm đường tránh ngập, quán ăn gần đó, mua đồ đi mưa và giữ hàng 30 phút, cùng tab AI & An ninh để xem vùng ngập và độ tin cậy.";
+  "Đây là Bản đồ điểm ngập do người dân báo: người đi đường báo điểm ngập kèm ảnh và mực nước ước lượng, bản đồ hiển thị theo thời gian, điểm cũ tự mờ dần.";
 
 const FAQ_SHOP =
   "Bạn cần đồ đi mưa? Mở tab \"Mua nhanh\" ở sidebar: có áo mưa, ô, ủng, túi chống nước... Bấm \"Giữ hàng 30 phút\" rồi tới điểm lấy đọc tên là lấy ngay, không cần xếp hàng. Có 3 điểm lấy: chợ Bình Tây (Quận 6), ngã tư Sở (Hà Nội), cầu Rồng (Đà Nẵng), mở 6:00-22:00.";
@@ -544,6 +544,10 @@ export function detectIntent(text: string): ChatIntent {
   /* Chi duong toi 1 diem (khong co diem di): nhan bang mau cau chac chan
      truoc ca model, vi model cu chua co y dinh nay. */
   if (parseRouteTo(text)) return "flood_route_to";
+  /* Chi go ten dia diem (vd "quan 6 ?"): hieu la hoi ngap o khu vuc do.
+     Can truoc ca model, vi model chi hoc mau cau co tu "ngap". */
+  const barePlace = normalizeText(text).replace(/[?!.]+$/g, "").trim();
+  if (barePlace && findKnownPlace(barePlace) === barePlace) return "flood_area";
   /* Lop 1: mo hinh Naive Bayes huan luyen tren 100k+ cau hoi mau. */
   const byModel = classifyWithModel(text);
   const kw = scoreKeywords(text);
