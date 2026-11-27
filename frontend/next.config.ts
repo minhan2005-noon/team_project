@@ -6,7 +6,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://salt.tikicdn.com https://cf.shopee.vn https://down-vn.img.susercontent.com https:",
-  "connect-src 'self'",
+  "connect-src 'self' https://server.arcgisonline.com https://tile.openstreetmap.org https://api.open-meteo.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
