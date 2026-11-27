@@ -43,6 +43,11 @@ export const auth = betterAuth({
   trustedOrigins: trustedAuthOrigins,
   // The account endpoint exposes device labels and IDs, never other session tokens.
   disabledPaths: ["/list-sessions"],
+  user: {
+    additionalFields: {
+      role: { type: "string", defaultValue: "MEMBER", input: false },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

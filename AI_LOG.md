@@ -48,4 +48,4 @@ Nhánh `feature/Phat-Nguyen/web-security-hardening` được phát triển từ 
 
 ## Bảo vệ dữ liệu — Phát Nguyễn — 26/11/2026
 
-Nhánh `feature/Phat-Nguyen/privacy-protection` tích hợp bảo mật trước đó với mã nhóm tại `e0fca32`, xử lý log chatbot, yêu cầu đồng ý khi dùng Gemini, loại metadata ảnh tải lên và ảnh cũ, thu gọn dữ liệu báo cáo và thay báo cáo QA thô bằng bảng kết quả đã lọc. Codex hỗ trợ triển khai và viết kiểm thử hồi quy. Phạm vi và giới hạn được ghi trong [backend/PRIVACY.md](backend/PRIVACY.md).
+Nhánh `feature/Phat-Nguyen/privacy-protection` tích hợp bảo mật trước đó với mã nhóm tại `e0fca32` và phân quyền tại `21cfdbf`, xử lý log chatbot, yêu cầu đồng ý khi dùng Gemini, loại metadata ảnh tải lên và ảnh cũ, thu gọn dữ liệu báo cáo và thay báo cáo QA thô bằng bảng kết quả đã lọc. Codex hỗ trợ triển khai và viết kiểm thử hồi quy, gồm trường hợp ứng dụng cũ ghi đè ảnh trong lúc nâng cấp. Phạm vi và giới hạn được ghi trong [backend/PRIVACY.md](backend/PRIVACY.md).

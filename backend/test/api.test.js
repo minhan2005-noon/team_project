@@ -30,6 +30,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   });
   for (const file of [
     "frontend/prisma/migrations/auth.sql",
+    "frontend/prisma/migrations/roles.sql",
     "database/do.sql",
     "database/photos.sql",
     "database/security_audit.sql",
@@ -39,15 +40,16 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     await pool.query(sql);
     await pool.query(sql); // An existing database volume receives the same migrations on restart.
   }
-  const users = ["author", "voter1", "voter2", "voter3", "reader", "cascade-user"];
+  const users = ["author", "voter1", "voter2", "voter3", "reader", "admin"];
   for (const id of users) {
     await pool.query('INSERT INTO "user" (id,name,email,"emailVerified","createdAt","updatedAt") VALUES ($1,$1,$2,true,now(),now())',
       [id, id + "@example.test"]);
   }
+  await pool.query('UPDATE "user" SET role = $1 WHERE id = $2', ["ADMIN", "admin"]);
   const auth = await listen(createServer((req, res) => {
     const id = req.headers.cookie?.slice(3);
     assert.equal(req.url, "/api/auth/get-session");
-    res.end(JSON.stringify(users.includes(id) ? { user: { id }, session: { id: "test-session" } } : null));
+    res.end(JSON.stringify(users.includes(id) ? { user: { id, role: id === "admin" ? "ADMIN" : "MEMBER" }, session: { id: "test-session" } } : null));
   }), t);
   let scoringAvailable = true;
   const ai = await listen(createServer(async (req, res) => {
@@ -89,11 +91,13 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     photoData: "data:image/png;base64," + photo.toString("base64") };
   await request("POST", list, "author", { ...data, waterLevelCm: -1 }, 400);
   await request("POST", list, "author", { ...data, photoData: "data:image/png;base64,YWJj" }, 415);
+  await request("POST", list, "author", { ...data, photoUrl: "https://images.example.test/tracker.png" }, 400);
   const first = (await request("POST", list, "author", data, 201)).report;
   assert.equal(first.isOwner, true);
   assert.equal(first.duplicatePhoto, false);
   assertPrivateReportFields(first);
   const path = list + "/" + first.id;
+  await request("PATCH", path, "author", { photoUrl: "https://images.example.test/tracker.png" }, 400);
   const { rows: [stored] } = await pool.query('SELECT data, hash, "sanitizationVersion", "sanitizedHash" FROM report_photo WHERE "reportId" = $1', [first.id]);
   assert.equal(stored.sanitizationVersion, 1);
   assert.equal(stored.hash, createHash("sha256").update(photo).digest("hex"));
@@ -144,6 +148,31 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   await request("GET", path + "/photo", "reader", undefined, 404);
   assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 1);
   assert.equal((await request("GET", path, "voter1", undefined, 200)).report.myVerdict, "SAI");
+
+  // Quản trị viên: xem báo cáo bị ẩn, sửa và đổi trạng thái báo của người khác
+  const adminView = (await request("GET", path, "admin", undefined, 200)).report;
+  assert.equal(adminView.id, first.id);
+  assert.equal(adminView.isOwner, false);
+  assert.equal(adminView.canResolve, true);
+  assert.equal(adminView.canReopen, false);
+  assertPrivateReportFields(adminView);
+  await request("GET", path + "/photo", "admin", undefined, 200);
+  assert.equal((await request("GET", list, "admin", undefined, 200)).reports.length, 2);
+  const adminEdit = (await request("PATCH", path, "admin", { address: "Admin kiểm duyệt" }, 200)).report;
+  assert.equal(adminEdit.address, "Admin kiểm duyệt");
+  assert.equal(adminEdit.canResolve, true);
+  const adminResolve = (await request("PATCH", path + "/resolve", "admin", { status: "RESOLVED" }, 200)).report;
+  assert.equal(adminResolve.status, "RESOLVED");
+  assert.equal(adminResolve.canResolve, false);
+  assert.equal(adminResolve.canReopen, true);
+  const adminReopen = (await request("PATCH", path + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(adminReopen.status, "ACTIVE");
+  assert.equal(adminReopen.canResolve, true);
+  assert.equal(adminReopen.canReopen, false);
+  const adminVote = (await request("POST", vote, "admin", { verdict: "SAI" }, 201)).report;
+  assert.equal(adminVote.canResolve, true);
+  const adminRetraction = (await request("DELETE", vote, "admin", undefined, 200)).report;
+  assert.equal(adminRetraction.canResolve, true);
   const revised = (await request("PATCH", vote, "voter2", { verdict: "DUNG" }, 200)).report;
   assert.equal(revised.hidden, false);
   assert.equal(revised.disputeCount, 2);
@@ -196,7 +225,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     `SELECT metadata FROM audit_log WHERE action = 'REPORT_RESOLVE' AND "targetId" = $1 AND "actorUserId" = $2`,
     [first.id, "voter1"],
   );
-  assert.deepEqual(communityEvents, [{ metadata: { previousStatus: "ACTIVE", status: "RESOLVED" } }]);
+  assert.deepEqual(communityEvents, [{ metadata: { previousStatus: "ACTIVE", status: "RESOLVED", byAdmin: false } }]);
 
   const removed = (await request("PATCH", path, "author", { photoData: null }, 200)).report;
   assert.equal(removed.photoUrl, "");
@@ -208,6 +237,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(reportList.reports.find(report => report.id === first.id).photoUrl, "");
   assert.equal((await pool.query('SELECT "photoUrl" FROM flood_report WHERE id = $1', [first.id])).rows[0].photoUrl, legacyUrl);
   await request("DELETE", path, "author", undefined, 204);
+  await request("DELETE", list + "/" + second.id, "admin", undefined, 204);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_verification")).rows[0].n, 0);
   const historyBeforeDeletion = (await pool.query(
     'SELECT * FROM audit_log WHERE "actorUserId" = $1 ORDER BY id', ["author"])).rows;
@@ -272,6 +302,9 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal((await request("GET", commentListPath, "voter2", undefined, 200)).comments.find(row => row.id === comment.id).content, edited.content);
   await request("DELETE", commentPath, "voter1", undefined, 403);
   await request("DELETE", commentPath, "reader", undefined, 204);
+  const otherCommentPath = `${commentListPath}/${otherComment.id}`;
+  await request("PATCH", otherCommentPath, "admin", corrected, 403);
+  await request("DELETE", otherCommentPath, "admin", undefined, 204);
 
   // Shop catalog + atomic 30-min reservation + duplicate guard + cancel restock
   const catalogBefore = await request("GET", "/api/shop", "reader", undefined, 200);

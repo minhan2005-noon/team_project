@@ -7,10 +7,11 @@ Người phụ trách của nhóm là Quân. Better Auth, báo cáo điểm ng�
 Dịch vụ `migrate` trong Docker Compose chạy các file dưới đây theo thứ tự. Trên PostgreSQL riêng, chạy lần lượt bằng `psql -v ON_ERROR_STOP=1` hoặc SQL Editor của Neon. Các file hỗ trợ chạy lại trên cùng cơ sở dữ liệu.
 
 1. `frontend/prisma/migrations/auth.sql` tạo bảng người dùng, tài khoản, phiên và OTP.
-2. `database/do.sql` tạo bảng `flood_report` và `report_verification`, enum `Verdict`, chỉ mục theo thời gian, vị trí và chủ sở hữu.
-3. `database/photos.sql` tạo bảng `report_photo`, ràng buộc kích thước ảnh và chỉ mục SHA-256.
-4. `database/security_audit.sql` mở rộng trạng thái báo cáo (`ACTIVE`/`RESOLVED`), tạo bảng `report_comment` (bình luận hiện trường) và `audit_log` (nhật ký bảo mật & truy vết hành động).
-5. `database/shop.sql` tạo bảng `pickup_point`, `shop_product`, `shop_reservation` cùng enum `ReservationStatus`, chỉ mục giữ hàng 30 phút duy nhất cho mỗi người/sản phẩm và dữ liệu sản phẩm đi mưa ban đầu.
+2. `frontend/prisma/migrations/roles.sql` thêm vai trò `MEMBER` mặc định và `ADMIN` vào người dùng.
+3. `database/do.sql` tạo bảng `flood_report` và `report_verification`, enum `Verdict`, chỉ mục theo thời gian, vị trí và chủ sở hữu.
+4. `database/photos.sql` tạo bảng `report_photo`, ràng buộc kích thước ảnh và chỉ mục SHA-256.
+5. `database/security_audit.sql` mở rộng trạng thái báo cáo (`ACTIVE`/`RESOLVED`), tạo bảng `report_comment` (bình luận hiện trường) và `audit_log` (nhật ký bảo mật & truy vết hành động).
+6. `database/shop.sql` tạo bảng `pickup_point`, `shop_product`, `shop_reservation` cùng enum `ReservationStatus`, chỉ mục giữ hàng 30 phút duy nhất cho mỗi người/sản phẩm và dữ liệu sản phẩm đi mưa ban đầu.
 
 Khoá chính `(reportId, userId)` giữ một phiếu xác minh cho mỗi người và báo cáo. Xoá người dùng sẽ xoá các báo cáo và phiếu xác minh của họ. Xoá báo cáo sẽ xoá các phiếu liên quan và ảnh tải lên. Dữ liệu ảnh nằm trong cùng giao dịch với báo cáo. Hai tệp có cùng SHA-256 được gắn cờ trùng khi đọc báo cáo.
 

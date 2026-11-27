@@ -4,7 +4,13 @@ Phần bảo mật do **Phát Nguyễn** bổ sung trên nhánh `feature/Phat-Ng
 
 Phần bảo vệ dữ liệu trên nhánh `feature/Phat-Nguyen/privacy-protection` được mô tả trong [PRIVACY.md](PRIVACY.md), gồm ảnh mới/cũ, dữ liệu API, chatbot và báo cáo QA.
 
-Người phụ trách của nhóm là Phát. Dịch vụ Node.js nhận yêu cầu từ Next.js qua đường dẫn cùng origin `/api/reports`. Backend chuyển cookie đến Better Auth để lấy danh tính, đọc và ghi PostgreSQL, sau đó lấy điểm tin cậy từ dịch vụ AI. Yêu cầu có phiên hết hạn trả HTTP 401. Người dùng đã đăng nhập xem được báo cáo cộng đồng và chỉ sửa hoặc xoá báo cáo của chính mình.
+Người phụ trách của nhóm là Phát. Dịch vụ Node.js nhận yêu cầu từ Next.js qua đường dẫn cùng origin `/api/reports`. Backend xác minh phiên, đọc và ghi PostgreSQL, sau đó lấy điểm tin cậy từ dịch vụ AI. Yêu cầu có phiên hết hạn trả HTTP 401. Thành viên được sửa hoặc xoá báo cáo của chính mình. Quản trị viên được kiểm duyệt và thay đổi báo cáo theo vai trò.
+
+## Phân quyền theo vai trò (M2, 26/11/2026)
+
+Hai vai trò gồm `MEMBER` mặc định và `ADMIN` quản trị viên. Vai trò lưu tại `user.role` theo `frontend/prisma/migrations/roles.sql`. Better Auth khai báo trường vai trò với `input: false`, nên việc cấp quyền quản trị thực hiện qua tài khoản quản trị cơ sở dữ liệu. Compose chạy `roles.sql` sau `auth.sql`.
+
+Backend lấy vai trò từ phiên hoặc từ frontend đã xác thực qua khóa nội bộ. Chỉ giá trị `ADMIN` được cấp quyền quản trị. Quản trị viên được xem báo cáo ẩn, sửa/xoá báo cáo, đổi trạng thái và xoá bình luận để kiểm duyệt. Sửa nội dung bình luận vẫn dành cho tác giả. Các thay đổi quản trị ghi `byAdmin: true` vào audit cùng giao dịch. Kiểm thử nằm trong `backend/test/api.test.js` và `backend/test/roles.test.js`.
 
 ## Chạy dịch vụ
 
@@ -78,6 +84,6 @@ Trong `backend/`, chạy `npm test`. Đặt `TEST_DATABASE_URL` trỏ đến Pos
 
 ## Trạng thái điểm ngập — Phát Nguyễn
 
-Gửi `{"status":"RESOLVED"}` để đánh dấu đã rút nước. Tác giả có thể thực hiện ngay. Thành viên cộng đồng cần có phiếu `DUNG` của mình và báo cáo cần ít nhất 3 phiếu `DUNG`. Chỉ tác giả được mở lại cảnh báo bằng `{"status":"ACTIVE"}`. Backend trả HTTP 403 nếu người gọi thiếu quyền.
+Gửi `{"status":"RESOLVED"}` để đánh dấu đã rút nước. Tác giả và quản trị viên có thể thực hiện ngay. Thành viên cộng đồng cần có phiếu `DUNG` của mình và báo cáo cần ít nhất 3 phiếu `DUNG`. Tác giả và quản trị viên được mở lại cảnh báo bằng `{"status":"ACTIVE"}`. Backend trả HTTP 403 nếu người gọi thiếu quyền.
 
 API danh sách, chi tiết và thao tác báo cáo trả `canResolve` và `canReopen` theo quyền của tài khoản đang đăng nhập. Giao diện dùng hai cờ này để hiện đúng nút. Yêu cầu lặp lại cùng trạng thái trả báo cáo hiện tại. Mỗi lần đổi trạng thái ghi một sự kiện `REPORT_RESOLVE` chứa trạng thái trước và sau. Kiểm thử PostgreSQL bao phủ quyền tác giả, ngưỡng xác nhận, lọc theo trạng thái và hai yêu cầu cập nhật đồng thời.

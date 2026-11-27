@@ -1,6 +1,6 @@
 # Bảo vệ dữ liệu — Phát Nguyễn
 
-Nhánh `feature/Phat-Nguyen/privacy-protection` được tạo từ commit `e0fca32` và tích hợp các thay đổi của `feature/Phat-Nguyen/web-security-hardening` trên nhánh riêng.
+Nhánh `feature/Phat-Nguyen/privacy-protection` được tạo từ commit `e0fca32`, tích hợp `feature/Phat-Nguyen/web-security-hardening` và phần phân quyền của nhóm tại `21cfdbf` trên nhánh riêng.
 
 ## Phạm vi đã xử lý
 
@@ -17,6 +17,8 @@ Nhánh `feature/Phat-Nguyen/privacy-protection` được tạo từ commit `e0fc
 ## Chạy và kiểm thử
 
 Áp dụng lại `database/photos.sql` theo thứ tự migration trong [hướng dẫn database](../database/README.md) trước khi chạy backend mới. Docker Compose tự thực hiện bước này. Sau khi cập nhật mã, cài phụ thuộc bằng `npm ci` trong `backend/` và `frontend/`, rồi chạy `npx prisma generate` trong `frontend/`.
+
+Hoàn tất thay thế các tiến trình phiên bản cũ khi triển khai để mọi yêu cầu đều được xử lý bằng API mới. Checksum bảo vệ đường đọc của API mới khi ảnh bị tiến trình cũ ghi đè trong giai đoạn nâng cấp.
 
 Trong `backend/`, chạy `npm test` với `TEST_DATABASE_URL` để kiểm tra metadata trong ảnh JPEG/PNG/WebP, phục vụ ảnh cũ, giới hạn ảnh, ảnh trùng, quyền truy cập và nội dung JSON của báo cáo. Trong `frontend/`, `npm test` kiểm tra sự đồng ý và cấu trúc payload Gemini bằng dịch vụ giả lập. Playwright kiểm tra giao diện trên desktop/mobile, log cũ và trạng thái đồng ý. `node docker/smoke.mjs` cùng `node docker/security-smoke.mjs` kiểm tra luồng API với PostgreSQL và Better Auth.
 

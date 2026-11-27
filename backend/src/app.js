@@ -12,7 +12,7 @@ import {
   updateSchema,
   voteSchema,
 } from "./validation.js";
-import { currentUser } from "./services.js";
+import { currentUserWithRole } from "./services.js";
 import {
   changeComment,
   changeReport,
@@ -116,7 +116,15 @@ export function createApi({
       if (internalAuthError) throw internalAuthError;
       Object.assign(ctx, extractContext(req, { trustForwarded: Boolean(internalSecret) }));
 
-      userId = trustedUserId ?? await currentUser(authUrl, req.headers.cookie);
+      let isAdmin = false;
+      if (trustedUserId) {
+        userId = trustedUserId;
+        isAdmin = req.headers["x-authenticated-user-role"] === "ADMIN";
+      } else {
+        const user = await currentUserWithRole(authUrl, req.headers.cookie);
+        userId = user.id;
+        isAdmin = user.role === "ADMIN";
+      }
 
       // 3. Per-user sliding-window rate limiting.
       const ratePolicy = method === "GET" ? "read" : "mutate";
@@ -194,7 +202,7 @@ export function createApi({
         if (method !== "PATCH" && method !== "DELETE") methodNotAllowed(res, "PATCH, DELETE");
         const [, reportId, commentId] = commentItemRoute;
         const content = method === "PATCH" ? (await readBody(req, commentSchema)).content : undefined;
-        const comment = await transaction(pool, db => changeComment(db, userId, reportId, commentId, method, content, ctx));
+        const comment = await transaction(pool, db => changeComment(db, userId, reportId, commentId, method, content, ctx, isAdmin));
         if (method === "PATCH") return json(res, 200, { comment });
         res.writeHead(204, SECURITY_HEADERS);
         return res.end();
@@ -210,7 +218,7 @@ export function createApi({
         const includeDisputed = url.searchParams.get("includeDisputed") === "true";
         const storedPhoto = await transaction(pool, async db => {
           await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
-          await findReport(db, aiUrl, userId, id, internalSecret, { includeDisputed });
+          await findReport(db, aiUrl, userId, id, internalSecret, { includeDisputed, isAdmin });
           return loadPhoto(db, id);
         });
         const photo = await prepareStoredPhoto(storedPhoto);
@@ -246,23 +254,23 @@ export function createApi({
       if (child === "resolve") {
         if (method !== "PATCH") methodNotAllowed(res, "PATCH");
         const { status } = await readBody(req, resolveSchema);
-        const report = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret));
+        const report = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret, isAdmin));
         return json(res, 200, { report });
       }
 
       if (child === "verification") {
         if (!["POST", "PATCH", "DELETE"].includes(method)) methodNotAllowed(res, "POST, PATCH, DELETE");
         const verdict = method === "DELETE" ? undefined : (await readBody(req, voteSchema)).verdict;
-        const report = await transaction(pool, db => changeVote(db, aiUrl, userId, id, method, verdict, ctx, internalSecret));
+        const report = await transaction(pool, db => changeVote(db, aiUrl, userId, id, method, verdict, ctx, internalSecret, isAdmin));
         return json(res, method === "POST" ? 201 : 200, { report });
       }
 
       if (method === "GET") {
         if (id) {
           const includeDisputed = url.searchParams.get("includeDisputed") === "true";
-          return json(res, 200, { report: await findReport(pool, aiUrl, userId, id, internalSecret, { includeDisputed }) });
+          return json(res, 200, { report: await findReport(pool, aiUrl, userId, id, internalSecret, { includeDisputed, isAdmin }) });
         }
-        return json(res, 200, await listReports(pool, aiUrl, userId, pagination(url.searchParams), internalSecret));
+        return json(res, 200, await listReports(pool, aiUrl, userId, pagination(url.searchParams), internalSecret, isAdmin));
       }
       if (!id && method === "POST") {
         const rRate = limiter.consume("reportCreate", userId);
@@ -278,11 +286,11 @@ export function createApi({
           throw new HttpError(429, "Bạn gửi quá nhiều báo cáo trong thời gian ngắn. Vui lòng đợi.");
         }
         const data = await readBody(req, createSchema);
-        return json(res, 201, { report: await transaction(pool, db => createReport(db, aiUrl, userId, data, ctx, internalSecret)) });
+        return json(res, 201, { report: await transaction(pool, db => createReport(db, aiUrl, userId, data, ctx, internalSecret, isAdmin)) });
       }
       if (id && (method === "PATCH" || method === "DELETE")) {
         const data = method === "PATCH" ? await readBody(req, updateSchema) : null;
-        const report = await transaction(pool, db => changeReport(db, aiUrl, userId, id, method, data, ctx, internalSecret));
+        const report = await transaction(pool, db => changeReport(db, aiUrl, userId, id, method, data, ctx, internalSecret, isAdmin));
         if (method === "PATCH") return json(res, 200, { report });
         res.writeHead(204, SECURITY_HEADERS);
         return res.end();
