@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reportRequest, type ReportInput, type StoredReport, type Verdict } from "./reports";
+import { loadOutbox, removeQueued } from "./offlineOutbox";
 
 export function useReports(live: boolean, includeDisputed = false) {
   const [reports, setReports] = useState<StoredReport[]>([]);
@@ -33,6 +34,49 @@ export function useReports(live: boolean, includeDisputed = false) {
       if (revision.current === version) setLoadError(error instanceof Error ? error.message : "Chưa tải được báo cáo.");
     }
   }, [includeDisputed]);
+
+  /* Hang doi offline (xem lib/offlineOutbox): bao cao gui luc mat mang
+     duoc luu o localStorage, flushOutbox gui lai tung bao cao khi co
+     mang; gap loi thi dung lai de lan sau gui tiep, khong lam mat doi. */
+  const [outboxCount, setOutboxCount] = useState(0);
+  const refreshOutbox = useCallback(() => {
+    try {
+      setOutboxCount(loadOutbox().length);
+    } catch {
+      setOutboxCount(0);
+    }
+  }, []);
+  useEffect(() => {
+    refreshOutbox();
+  }, [refreshOutbox]);
+
+  const flushOutbox = useCallback(async (): Promise<number> => {
+    const queued = loadOutbox();
+    if (queued.length === 0) {
+      refreshOutbox();
+      return 0;
+    }
+    let sent = 0;
+    for (const item of queued) {
+      try {
+        await reportRequest("", "POST", {
+          address: item.address,
+          waterLevelCm: item.waterLevelCm,
+          photoUrl: item.photoUrl,
+          description: item.description,
+          latitude: item.latitude,
+          longitude: item.longitude,
+        });
+        removeQueued(item.queueId);
+        sent++;
+      } catch {
+        break;
+      }
+    }
+    refreshOutbox();
+    if (sent > 0) void refresh();
+    return sent;
+  }, [refresh, refreshOutbox]);
 
   useEffect(() => {
     let active = true;
@@ -69,5 +113,5 @@ export function useReports(live: boolean, includeDisputed = false) {
     }
   }
 
-  return { reports, refresh, loadError, lastSync, saving, change };
+  return { reports, refresh, loadError, lastSync, saving, change, outboxCount, flushOutbox, refreshOutbox };
 }

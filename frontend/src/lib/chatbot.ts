@@ -104,6 +104,7 @@ export type ChatIntent =
   | "flood_latest"
   | "flood_list"
   | "flood_route"
+  | "flood_route_to"
   | "flood_near"
   | "flood_safety"
   | "my_reports"
@@ -193,6 +194,22 @@ const INTENTS: { intent: ChatIntent; keywords: { text: string; weight: number }[
       "di tu cho Binh Tay den cau Rong co ngap khong",
       "tu quan 6 den quan 1 di duong nao tranh ngap",
       "di tu Nha Trang den Da Nang co ngap khong",
+    ],
+  },
+  {
+    intent: "flood_route_to",
+    keywords: [
+      { text: "chi duong tranh ngap toi", weight: 3 },
+      { text: "chi duong toi", weight: 3 },
+      { text: "chi duong den", weight: 3 },
+      { text: "chi duong tranh ngap", weight: 2 },
+      { text: "duong toi", weight: 2 },
+      { text: "di toi", weight: 2 },
+    ],
+    examples: [
+      "chi duong tranh ngap toi cho Binh Tay",
+      "chi duong toi cho Binh Tay",
+      "di toi cho Binh Tay",
     ],
   },
   {
@@ -426,13 +443,14 @@ export const SUGGESTIONS = [
   "Đi bộ hay đi xe từ chợ Bình Tây đến cầu Rồng?",
   "Quán ăn gần chợ Bình Tây?",
   "Mực nước ở chợ Bình Tây bao nhiêu?",
+  "Chỉ đường tránh ngập tới chợ Bình Tây",
 ];
 
 const GREETING =
-  "Chào bạn! Mình là trợ lý bản đồ ngập. Bạn có thể hỏi mình: \"chỗ nào ngập nặng nhất\", \"hôm nay có điểm ngập mới nào\", \"đi từ chợ Bình Tây đến cầu Rồng có ngập không\", \"đi bộ hay đi xe thì ít ngập hơn\", \"quận 6 ngập chỗ nào\", \"vùng nào ngập nhiều nhất\", \"quán ăn gần chợ Bình Tây\", \"mực nước ở chợ Bình Tây bao nhiêu\", \"đi qua chỗ ngập có an toàn không\", \"báo cáo của tôi thế nào\", hoặc \"cách báo ngập\", \"cách xác minh\".";
+  "Chào bạn! Mình là trợ lý bản đồ ngập. Bạn có thể hỏi mình: \"chỗ nào ngập nặng nhất\", \"hôm nay có điểm ngập mới nào\", \"đi từ chợ Bình Tây đến cầu Rồng có ngập không\", \"chỉ đường tránh ngập tới chợ Bình Tây\", \"đi bộ hay đi xe thì ít ngập hơn\", \"quận 6 ngập chỗ nào\", \"vùng nào ngập nhiều nhất\", \"quán ăn gần chợ Bình Tây\", \"mực nước ở chợ Bình Tây bao nhiêu\", \"đi qua chỗ ngập có an toàn không\", \"báo cáo của tôi thế nào\", hoặc \"cách báo ngập\", \"cách xác minh\".";
 
 const FALLBACK =
-  "Mình chưa hiểu câu này. Bạn thử hỏi: \"chỗ nào ngập nặng nhất\", \"hôm nay có điểm ngập mới nào\", \"đi từ A đến B có ngập không\", \"đi bộ hay đi xe từ A đến B\", \"gần [tên chỗ] có ngập không\", \"[quận] ngập chỗ nào\", \"vùng nào ngập nhiều nhất\", \"quán ăn gần [tên chỗ]\", \"mực nước ở [tên chỗ] bao nhiêu\", \"đi qua chỗ ngập có an toàn không\", \"báo cáo của tôi thế nào\", \"cách báo ngập\" hoặc \"cách xác minh\" nhé.";
+  "Mình chưa hiểu câu này. Bạn thử hỏi: \"chỗ nào ngập nặng nhất\", \"hôm nay có điểm ngập mới nào\", \"đi từ A đến B có ngập không\", \"chỉ đường tránh ngập tới [tên chỗ]\", \"đi bộ hay đi xe từ A đến B\", \"gần [tên chỗ] có ngập không\", \"[quận] ngập chỗ nào\", \"vùng nào ngập nhiều nhất\", \"quán ăn gần [tên chỗ]\", \"mực nước ở [tên chỗ] bao nhiêu\", \"đi qua chỗ ngập có an toàn không\", \"báo cáo của tôi thế nào\", \"cách báo ngập\" hoặc \"cách xác minh\" nhé.";
 
 const FAQ_REPORT =
   "Để báo điểm ngập:\n1) Bấm nút \"+ Báo điểm ngập\" ở góc dưới phải bản đồ.\n2) Bấm vào vị trí ngập trên bản đồ (ghim đỏ sẽ rơi đúng chỗ).\n3) Nhập mực nước ước lượng (cm), mô tả, kèm ảnh nếu có.\n4) Bấm Gửi. Báo cáo của bạn sẽ hiện lên bản đồ cho mọi người cùng thấy.";
@@ -523,6 +541,9 @@ function scoreKeywords(text: string): { intent: ChatIntent; score: number } {
 }
 
 export function detectIntent(text: string): ChatIntent {
+  /* Chi duong toi 1 diem (khong co diem di): nhan bang mau cau chac chan
+     truoc ca model, vi model cu chua co y dinh nay. */
+  if (parseRouteTo(text)) return "flood_route_to";
   /* Lop 1: mo hinh Naive Bayes huan luyen tren 100k+ cau hoi mau. */
   const byModel = classifyWithModel(text);
   const kw = scoreKeywords(text);
@@ -1011,6 +1032,60 @@ async function answerNear(text: string, ctx: ChatContext): Promise<ChatReply> {
   return nearestAnswer(pos.lat, pos.lng, "vị trí của bạn", ctx);
 }
 
+/* "Chi duong tranh ngap toi X" / "di toi X" / "chi duong toi X": chi co
+   diem den, khong co diem di — diem di mac dinh la vi tri cua nguoi dung.
+   Tra ve ten diem den da chuan hoa (khong dau), null neu khong khop mau
+   hoac diem den chi la tu chi dinh ("do", "day") cua cau hoi tiep. */
+const ROUTE_TO_PLACEHOLDERS = ["do", "day", "cho do", "cho ay", "o do", "noi do", "cho nay", "o day"];
+
+export function parseRouteTo(text: string): string | null {
+  const norm = normalizeText(text);
+  const patterns = [
+    /^chi duong(?: tranh ngap)?\s+(?:toi|den)\s+(.+)$/,
+    /^duong(?: tranh ngap)?\s+(?:toi|den)\s+(.+)$/,
+    /^di\s+(?:toi|den)\s+(.+)$/,
+    /^den\s+(.+)$/,
+  ];
+  for (const re of patterns) {
+    const m = norm.match(re);
+    if (!m) continue;
+    const place = cleanPlace(m[1]);
+    if (!place || ROUTE_TO_PLACEHOLDERS.includes(place)) return null;
+    return place;
+  }
+  return null;
+}
+
+/* Diem den da co, diem di lay tu vi tri GPS cua nguoi dung; khong lay
+   duoc GPS thi dung dia diem cua luot chat truoc; khong co gi thi hoi
+   lai diem di thay vi doan mo. Tra ve giong answerRoute: text + action
+   { routeFrom, routeTo } de FloodApp ve tuyen tranh ngap len ban do. */
+async function answerRouteTo(place: string, ctx: ChatContext, mem: ChatMemory): Promise<ChatReply> {
+  let to: GeoPoint;
+  try {
+    const toRes = await geocode(place);
+    if (!toRes.length) {
+      return { text: `Mình chưa tìm được địa chỉ "${place}". Bạn thử ghi rõ hơn nhé, ví dụ "chợ Bình Tây, Quận 6".` };
+    }
+    to = toRes[0];
+  } catch {
+    return { text: "Chưa tra được địa chỉ lúc này, bạn thử lại sau nhé." };
+  }
+  const pos = await getMyPosition().catch(() => null);
+  let from: GeoPoint | null = null;
+  if (pos) {
+    from = { lat: pos.lat, lng: pos.lng, label: "Vị trí của bạn" };
+  } else if (mem.lastPlaceLatLng) {
+    from = { lat: mem.lastPlaceLatLng[0], lng: mem.lastPlaceLatLng[1], label: mem.lastPlace ?? "chỗ đó" };
+  }
+  if (!from) {
+    return {
+      text: `Mình tìm được ${shortLabel(to.label)} rồi, nhưng chưa biết bạn đang ở đâu để tính đường tránh ngập. Bạn đang ở đâu? Ghi "đi từ [chỗ bạn] đến ${shortLabel(to.label)}" hoặc bấm "Vị trí của tôi" ở tab Tìm đường rồi hỏi lại nhé.`,
+    };
+  }
+  return answerRoutePoints(from, to, ctx);
+}
+
 async function answerRoute(fromName: string, toName: string, ctx: ChatContext): Promise<ChatReply> {
   let from: GeoPoint;
   let to: GeoPoint;
@@ -1028,6 +1103,13 @@ async function answerRoute(fromName: string, toName: string, ctx: ChatContext): 
   } catch {
     return { text: "Chưa tra được địa chỉ lúc này, bạn thử lại sau nhé." };
   }
+  return answerRoutePoints(from, to, ctx);
+}
+
+/* Tim duong OSRM giua 2 diem da co toa do, xep hang tranh ngap (vung dem
+   Nhe 60m / Vua 100m / Nang 150m, xem routing.ts) roi tra ve tuyen tot
+   nhat kem action de FloodApp ve len ban do. */
+async function answerRoutePoints(from: GeoPoint, to: GeoPoint, ctx: ChatContext): Promise<ChatReply> {
   let routes;
   try {
     routes = await getRoutes(from, to, "driving");
@@ -1185,6 +1267,22 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
   if (follow) {
     follow.memory = mem;
     return follow;
+  }
+  /* Chi duong toi 1 diem: khong co "tu ... den ..." nen parseRoute khong
+     bat duoc; xu ly rieng o day (lay GPS lam diem di, ve tuyen len ban do). */
+  const routeTo = parseRouteTo(trimmed);
+  if (routeTo) {
+    mem.lastIntent = "flood_route_to";
+    const reply = await answerRouteTo(routeTo, ctx, mem);
+    if (reply.action?.routeFrom && reply.action?.routeTo) {
+      mem.lastRoute = {
+        from: shortLabel(reply.action.routeFrom.label),
+        to: shortLabel(reply.action.routeTo.label),
+      };
+    }
+    reply.source = "local";
+    reply.memory = mem;
+    return reply;
   }
   const intent = detectIntent(trimmed);
   mem.lastIntent = intent;

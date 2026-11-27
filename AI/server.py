@@ -11,6 +11,7 @@ from scoring import (
     score_reports,
     score_reports_ml,
 )
+from water_estimator import ESTIMATOR_AVAILABLE
 
 
 MAX_BODY_BYTES = 512 * 1024
@@ -54,7 +55,7 @@ class ScoringHandler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "unknown endpoint"})
 
     def do_POST(self):
-        if self.path not in ("/score", "/insights"):
+        if self.path not in ("/score", "/insights", "/estimate-water"):
             self.send_json(404, {"error": "unknown endpoint"})
             return
         if not self.is_authorized():
@@ -78,6 +79,27 @@ class ScoringHandler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length))
         except (ValueError, RecursionError):
             self.send_json(400, {"error": "invalid JSON"})
+            return
+        if self.path == "/estimate-water":
+            # Fail-closed: chua co mo hinh uoc luong that (xem
+            # water_estimator.py) nen khong tra so bia. Chi tra lai muc
+            # nguoi dung nhap (neu co) kem bao loi ro rang.
+            reported = payload.get("reportedWaterLevelCm") if isinstance(payload, dict) else None
+            if type(reported) is not int or not 0 <= reported <= 500:
+                reported = None
+            if not ESTIMATOR_AVAILABLE:
+                self.send_json(503, {
+                    "error": "chua co mo hinh uoc luong, dung muc nguoi bao",
+                    "method": "user_reported",
+                    "waterLevelCm": reported,
+                    "confidence": "LOW",
+                })
+                return
+            self.send_json(200, {
+                "method": "user_reported",
+                "waterLevelCm": reported,
+                "confidence": "LOW",
+            })
             return
         try:
             if self.path == "/score":

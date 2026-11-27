@@ -52,14 +52,17 @@ export function decodePhoto(value) {
 }
 
 // The caller holds the report row lock or created the report in this transaction.
-export async function savePhoto(db, id, photo) {
+// reportedWaterLevelCm la nhan anh (muc nuoc nguoi bao, muc 8). Truyen null thi
+// giu nhan cu khi thay anh moi; xoa anh thi xoa luon nhan theo hang anh.
+export async function savePhoto(db, id, photo, reportedWaterLevelCm = null) {
   if (!photo) {
     await db.query('DELETE FROM report_photo WHERE "reportId" = $1', [id]);
     return;
   }
-  await db.query(`INSERT INTO report_photo ("reportId", data, mime, hash) VALUES ($1, $2, $3, $4)
-    ON CONFLICT ("reportId") DO UPDATE SET data = EXCLUDED.data, mime = EXCLUDED.mime, hash = EXCLUDED.hash`,
-    [id, photo.bytes, photo.mime, photo.hash]);
+  await db.query(`INSERT INTO report_photo ("reportId", data, mime, hash, "reportedWaterLevelCm") VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT ("reportId") DO UPDATE SET data = EXCLUDED.data, mime = EXCLUDED.mime, hash = EXCLUDED.hash,
+    "reportedWaterLevelCm" = COALESCE(EXCLUDED."reportedWaterLevelCm", report_photo."reportedWaterLevelCm")`,
+    [id, photo.bytes, photo.mime, photo.hash, reportedWaterLevelCm]);
 }
 
 export async function loadPhoto(db, id) {

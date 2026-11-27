@@ -11,6 +11,13 @@ Dịch vụ `migrate` trong Docker Compose chạy các file dưới đây theo t
 3. `database/photos.sql` tạo bảng `report_photo`, ràng buộc kích thước ảnh và chỉ mục SHA-256.
 4. `database/security_audit.sql` mở rộng trạng thái báo cáo (`ACTIVE`/`RESOLVED`), tạo bảng `report_comment` (bình luận hiện trường) và `audit_log` (nhật ký bảo mật & truy vết hành động).
 5. `database/shop.sql` tạo bảng `pickup_point`, `shop_product`, `shop_reservation` cùng enum `ReservationStatus`, chỉ mục giữ hàng 30 phút duy nhất cho mỗi người/sản phẩm và dữ liệu sản phẩm đi mưa ban đầu.
+6. `database/alerts.sql` tạo bảng `alert_subscriptions` (khu vực người dùng theo dõi: tọa độ + bán kính 100-50000 m) và `alert_notifications` (thông báo ngập mới cho từng người, một thông báo cho mỗi cặp người/báo cáo), đồng thời thêm cột `reportedWaterLevelCm` (nhãn ảnh = mức nước người báo) và `createdAt` vào bảng `report_photo`.
+
+Lưu ý: `compose.yaml` hiện chưa mount `database/alerts.sql` vào dịch vụ `migrate`, nên migration này chưa tự chạy khi `docker compose up`. Chạy tay bằng lệnh dưới đây từ thư mục gốc (local Docker), hoặc chạy nội dung file trong SQL Editor của Neon (production). Cần chạy migration này trước khi deploy backend mới, vì code mới ghi cột `reportedWaterLevelCm` của bảng `report_photo`.
+
+```sh
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/alerts.sql
+```
 
 Khoá chính `(reportId, userId)` giữ một phiếu xác minh cho mỗi người và báo cáo. Xoá người dùng sẽ xoá các báo cáo và phiếu xác minh của họ. Xoá báo cáo sẽ xoá các phiếu liên quan và ảnh tải lên. Dữ liệu ảnh nằm trong cùng giao dịch với báo cáo. Hai tệp có cùng SHA-256 được gắn cờ trùng khi đọc báo cáo.
 
