@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { HttpError } from "./validation.js";
 import { fetchAiInsights, withScores } from "./services.js";
 import { decodePhoto, savePhoto } from "./photos.js";
+import { notifySubscribers } from "./alerts.js";
 import { recordAudit } from "./security.js";
 
 const selectReport = `
@@ -103,8 +104,11 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
     (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [id, userId, data.latitude, data.longitude, data.address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? ""]);
-  if (data.photoData != null) await savePhoto(db, id, decodePhoto(data.photoData));
+  if (data.photoData != null) await savePhoto(db, id, decodePhoto(data.photoData), data.waterLevelCm);
   const created = await findReport(db, ai, userId, id, internalSecret);
+  // Thong bao canh bao ghi cung transaction voi bao cao; gui email do app.js
+  // lam sau khi commit, loi gui mail khong lam fail viec tao bao cao.
+  const alertRecipients = await notifySubscribers(db, created);
   await recordAudit(db, {
     actorUserId: userId,
     action: "REPORT_CREATE",
@@ -113,7 +117,7 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
     ctx,
     metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl) },
   });
-  return created;
+  return { report: created, alertRecipients };
 }
 
 export async function changeReport(db, ai, userId, id, method, data, ctx = {}, internalSecret = "", isAdmin = false) {
@@ -136,7 +140,8 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
   const { photoData, ...fields } = data;
   if (photoData !== undefined || fields.photoUrl !== undefined) {
     const photo = photoData != null ? decodePhoto(photoData) : null;
-    await savePhoto(db, id, photo);
+    // Nhan anh theo muc nuoc moi neu co sua, khong thi giu nhan cu.
+    await savePhoto(db, id, photo, fields.waterLevelCm ?? null);
     fields.photoUrl ??= "";
   }
   // Column names come only from the strict schema in readBody.

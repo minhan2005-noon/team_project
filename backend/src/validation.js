@@ -31,6 +31,11 @@ export const createSchema = z.strictObject(fields).refine(hasSinglePhoto);
 export const updateSchema = z.strictObject(fields).partial().refine(hasSinglePhoto)
   .refine(obj => Object.keys(obj).length > 0);
 export const voteSchema = z.strictObject({ verdict: z.enum(["DUNG", "SAI"]) });
+export const alertSubscriptionSchema = z.strictObject({
+  latitude: fields.latitude,
+  longitude: fields.longitude,
+  radiusM: z.number().int().min(100).max(50000),
+});
 export const resolveSchema = z.strictObject({ status: z.enum(["ACTIVE", "RESOLVED"]) });
 export const commentSchema = z.strictObject({ content: safeString(1, 500) });
 export const reservationSchema = z.strictObject({ productId: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/) });

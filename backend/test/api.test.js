@@ -34,6 +34,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     "database/photos.sql",
     "database/security_audit.sql",
     "database/shop.sql",
+    "database/alerts.sql",
   ]) {
     const sql = await readFile(new URL("../../" + file, import.meta.url), "utf8");
     await pool.query(sql);

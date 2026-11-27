@@ -42,14 +42,36 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 | `PATCH /api/reports/:id/verification` | Đổi phiếu của mình, trả `{report}` |
 | `DELETE /api/reports/:id/verification` | Rút phiếu của mình, trả `{report}` |
 | `GET /api/reports/:id/photo` | Trả ảnh tải lên khi được phép xem báo cáo |
+| `POST /api/alert-subscriptions` | Đăng ký theo dõi một khu vực (tọa độ + bán kính 100-50000 m), trả HTTP 201 và `{subscription}` |
+| `GET /api/alert-subscriptions` | Liệt kê các đăng ký theo dõi của chính mình |
+| `DELETE /api/alert-subscriptions/:id` | Xóa đăng ký theo dõi của chính mình, trả HTTP 204 (động vào của người khác trả 403) |
+| `GET /api/alerts?limit=100` | Liệt kê thông báo ngập mới của chính mình, mới nhất trước, mỗi mục có `read` và thông tin báo cáo |
+| `POST /api/alerts/:id/read` | Đánh dấu một thông báo của chính mình là đã đọc, trả `{alert}` |
+| `GET /api/admin/export-votes` | Chỉ ADMIN: xuất toàn bộ báo cáo, phiếu xác minh và nhãn ảnh cho pipeline train lại, trả `{exportedAt, reports, votes, labels}` |
 
 Khi tạo báo cáo, gửi `latitude`, `longitude`, `address`, `waterLevelCm` và các trường tuỳ chọn `description`, `photoUrl` hoặc `photoData`. Mức nước là số nguyên từ 0 đến 500 cm. Tên địa điểm tối đa 300 ký tự và mô tả tối đa 2.000 ký tự. Máy chủ kiểm tra dữ liệu bằng Zod. Trường `photoData` nhận data URL base64 của tệp JPEG, PNG hoặc WebP tối đa 2 MiB. Nếu sửa báo cáo, gửi `photoData: null` để gỡ ảnh file hoặc gửi `photoUrl` để thay bằng liên kết.
 
 Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`. Báo cáo trả về có lượt xác nhận/phản đối, `myVerdict`, `isOwner`, `trustScore`, `hidden` và `duplicatePhoto`. Tác giả và người đã xác minh vẫn đọc được báo cáo bị ẩn để có thể điều chỉnh. Mỗi người có một phiếu cho mỗi báo cáo, tạo trùng trả HTTP 409. Backend đặt khoá theo báo cáo, chấm điểm trong giao dịch và hoàn tác khi dịch vụ chấm điểm gặp lỗi. Endpoint lỗi trả JSON `{"error":"…"}`.
 
+## Cảnh báo ngập mới gần vị trí theo dõi (mục 6)
+
+Người dùng đăng ký một hoặc nhiều khu vực theo dõi bằng `POST /api/alert-subscriptions` với `latitude`, `longitude` và `radiusM` (số nguyên, 100-50000 m). Khi có báo cáo mới, backend tìm các đăng ký mà hình tròn chứa điểm báo cáo (khoảng cách haversine) và tạo một thông báo trong bảng `alert_notifications` cho mỗi người đăng ký, kèm gửi email cảnh báo. Tác giả không nhận thông báo về chính báo cáo của mình; một người có nhiều đăng ký trùng nhau cũng chỉ nhận một thông báo cho mỗi báo cáo. Thông báo được ghi cùng transaction với báo cáo nên không mất khi gửi mail lỗi; email gửi sau khi commit, lỗi gửi chỉ ghi log, không làm fail việc tạo báo cáo.
+
+Email dùng lại hệ mail của project (Gmail SMTP như `frontend/src/lib/email.ts`, biến `SMTP_HOST`/`SMTP_PORT`/`EMAIL_USER`/`EMAIL_PASS`/`SMTP_FROM`). Backend tự có SMTP client tối thiểu bằng `node:net`/`node:tls` trong `backend/src/mail.js` nên không thêm dependency. Khi chạy local Docker, mặc định gửi qua `mailpit:1025` (giống frontend trong `compose.yaml`) để xem mail trong Mailpit; production cần cấu hình `SMTP_HOST`, `EMAIL_USER`, `EMAIL_PASS` cho backend (ví dụ Gmail `smtp.gmail.com:587` với STARTTLS, hoặc `465` với TLS trực tiếp). Nếu không nối được SMTP thì chỉ log lỗi, thông báo trong app vẫn có.
+
+## Export votes và nhãn ảnh cho pipeline train lại (mục 1 và 8)
+
+`GET /api/admin/export-votes` chỉ dành cho ADMIN (kiểm tra session + role `ADMIN`, hoặc header `x-authenticated-user-role` khi đi qua frontend kèm `INTERNAL_API_SECRET`, giống các route nội bộ khác; người thường gọi trả HTTP 403). Trả đúng JSON `{exportedAt, reports, votes, labels}`:
+
+- `reports`: mọi báo cáo gồm `id`, `latitude`, `longitude`, `waterLevelCm`, `createdAt`, `hidden`. Trường `hidden` tính theo luật phía DB (số phiếu `SAI` trừ `DUNG` từ 3 trở lên) vì `flood_report` không có cột `hidden`; đây không phải điểm của dịch vụ AI.
+- `votes`: mọi phiếu xác minh gồm `reportId`, `userId`, `verdict` (`DUNG` hoặc `SAI` đúng như trong DB), `createdAt`.
+- `labels`: mỗi ảnh tải lên có một nhãn gồm `reportId`, `photoId`, `reportedWaterLevelCm` (mức nước người báo lúc tải ảnh), `createdAt`. `photoId` chính là `reportId` vì ảnh khóa chính theo báo cáo trong bảng `report_photo`. Ảnh tải lên bằng liên kết ngoài (`photoUrl`, không có file) không có nhãn; ảnh tải lên trước migration `alerts.sql` có nhãn `NULL` nên không xuất hiện trong `labels`.
+
+Khi lưu ảnh của báo cáo, backend lưu kèm nhãn là mức nước người báo (`reportedWaterLevelCm`) vào bảng `report_photo` (cột thêm bởi `database/alerts.sql`). Tạo báo cáo mới thì nhãn bằng `waterLevelCm` lúc tạo; sửa báo cáo kèm ảnh mới thì nhãn cập nhật theo mức nước mới nếu có sửa, không thì giữ nhãn cũ; gỡ ảnh thì xóa luôn nhãn theo hàng ảnh.
+
 ## Kiểm thử
 
-Trong `backend/`, chạy `npm test`. Đặt `TEST_DATABASE_URL` trỏ đến PostgreSQL kiểm thử để chạy bộ tích hợp. Bộ này tự tạo một schema riêng, áp dụng SQL, mô phỏng phản hồi Better Auth và AI, rồi kiểm tra CRUD, phân trang, bỏ phiếu đồng thời, ngưỡng ẩn, ảnh, rollback và cascade qua HTTP. Schema tạm được xoá cuối bài kiểm tra. Nếu thiếu URL kiểm thử, bài tích hợp hiển thị trạng thái bỏ qua.
+Trong `backend/`, chạy `npm test`. Đặt `TEST_DATABASE_URL` trỏ đến PostgreSQL kiểm thử để chạy bộ tích hợp. Bộ này tự tạo một schema riêng, áp dụng SQL, mô phỏng phản hồi Better Auth và AI, rồi kiểm tra CRUD, phân trang, bỏ phiếu đồng thời, ngưỡng ẩn, ảnh, rollback và cascade qua HTTP. Schema tạm được xoá cuối bài kiểm tra. Nếu thiếu URL kiểm thử, bài tích hợp hiển thị trạng thái bỏ qua. `backend/test/alerts.test.js` kiểm tra thêm đăng ký theo dõi, sinh thông báo khi có báo cáo mới trong bán kính, đánh dấu đã đọc, phân quyền 401/403 và endpoint export của ADMIN. `backend/test/mail.test.js` kiểm tra SMTP client bằng máy SMTP giả, không cần database nên chạy được ngay trên VM.
 
 ## Bảo mật sâu + nối tín hiệu AI mới (26/11/2026)
 

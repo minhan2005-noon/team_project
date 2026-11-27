@@ -31,6 +31,7 @@ services:
       - ./frontend/prisma/migrations/auth.sql:/sql/auth.sql:ro
       - ./database/do.sql:/sql/reports.sql:ro
       - ./database/photos.sql:/sql/photos.sql:ro
+      - ./database/alerts.sql:/sql/alerts.sql:ro
       - ./database/security_audit.sql:/sql/security_audit.sql:ro
       - ./database/shop.sql:/sql/shop.sql:ro
       - ./frontend/prisma/migrations/roles.sql:/sql/roles.sql:ro
@@ -41,6 +42,7 @@ services:
         "-f", "/sql/roles.sql",
         "-f", "/sql/reports.sql",
         "-f", "/sql/photos.sql",
+        "-f", "/sql/alerts.sql",
         "-f", "/sql/security_audit.sql",
         "-f", "/sql/shop.sql"
       ]
