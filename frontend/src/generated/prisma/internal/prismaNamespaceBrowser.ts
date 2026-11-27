@@ -171,7 +171,9 @@ export const ReportPhotoScalarFieldEnum = {
   reportId: 'reportId',
   data: 'data',
   mime: 'mime',
-  hash: 'hash'
+  hash: 'hash',
+  sanitizationVersion: 'sanitizationVersion',
+  sanitizedHash: 'sanitizedHash'
 } as const
 
 export type ReportPhotoScalarFieldEnum = (typeof ReportPhotoScalarFieldEnum)[keyof typeof ReportPhotoScalarFieldEnum]

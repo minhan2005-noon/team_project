@@ -1,5 +1,0 @@
-
-> flood-map-frontend@0.1.0 lighthouse
-> node scripts/lighthouse.mjs
-
-{"url":"http://localhost:3111/login","scores":{"performance":86,"accessibility":100,"best-practices":100,"seo":91,"agentic-browsing":50},"fetchTime":"2026-11-26T08:31:12.809Z"}

@@ -780,6 +780,7 @@ export default function FloodApp() {
       ) : null}
       {showCosmic ? <div className="map-cosmic-entrance" /> : null}
       <ChatbotPanel
+        key={session?.user.id}
         reports={reports}
         visibleReports={visibleReports}
         onFocusReport={(id) => handleChatFocus(id)}

@@ -20,8 +20,18 @@ export type ReportPhotoModel = runtime.Types.Result.DefaultSelection<Prisma.$Rep
 
 export type AggregateReportPhoto = {
   _count: ReportPhotoCountAggregateOutputType | null
+  _avg: ReportPhotoAvgAggregateOutputType | null
+  _sum: ReportPhotoSumAggregateOutputType | null
   _min: ReportPhotoMinAggregateOutputType | null
   _max: ReportPhotoMaxAggregateOutputType | null
+}
+
+export type ReportPhotoAvgAggregateOutputType = {
+  sanitizationVersion: number | null
+}
+
+export type ReportPhotoSumAggregateOutputType = {
+  sanitizationVersion: number | null
 }
 
 export type ReportPhotoMinAggregateOutputType = {
@@ -29,6 +39,8 @@ export type ReportPhotoMinAggregateOutputType = {
   data: runtime.Bytes | null
   mime: string | null
   hash: string | null
+  sanitizationVersion: number | null
+  sanitizedHash: string | null
 }
 
 export type ReportPhotoMaxAggregateOutputType = {
@@ -36,6 +48,8 @@ export type ReportPhotoMaxAggregateOutputType = {
   data: runtime.Bytes | null
   mime: string | null
   hash: string | null
+  sanitizationVersion: number | null
+  sanitizedHash: string | null
 }
 
 export type ReportPhotoCountAggregateOutputType = {
@@ -43,15 +57,27 @@ export type ReportPhotoCountAggregateOutputType = {
   data: number
   mime: number
   hash: number
+  sanitizationVersion: number
+  sanitizedHash: number
   _all: number
 }
 
+
+export type ReportPhotoAvgAggregateInputType = {
+  sanitizationVersion?: true
+}
+
+export type ReportPhotoSumAggregateInputType = {
+  sanitizationVersion?: true
+}
 
 export type ReportPhotoMinAggregateInputType = {
   reportId?: true
   data?: true
   mime?: true
   hash?: true
+  sanitizationVersion?: true
+  sanitizedHash?: true
 }
 
 export type ReportPhotoMaxAggregateInputType = {
@@ -59,6 +85,8 @@ export type ReportPhotoMaxAggregateInputType = {
   data?: true
   mime?: true
   hash?: true
+  sanitizationVersion?: true
+  sanitizedHash?: true
 }
 
 export type ReportPhotoCountAggregateInputType = {
@@ -66,6 +94,8 @@ export type ReportPhotoCountAggregateInputType = {
   data?: true
   mime?: true
   hash?: true
+  sanitizationVersion?: true
+  sanitizedHash?: true
   _all?: true
 }
 
@@ -106,6 +136,18 @@ export type ReportPhotoAggregateArgs<ExtArgs extends runtime.Types.Extensions.In
   _count?: true | ReportPhotoCountAggregateInputType
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to average
+  **/
+  _avg?: ReportPhotoAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+  **/
+  _sum?: ReportPhotoSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
    * Select which fields to find the minimum value
   **/
@@ -137,6 +179,8 @@ export type ReportPhotoGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   _count?: ReportPhotoCountAggregateInputType | true
+  _avg?: ReportPhotoAvgAggregateInputType
+  _sum?: ReportPhotoSumAggregateInputType
   _min?: ReportPhotoMinAggregateInputType
   _max?: ReportPhotoMaxAggregateInputType
 }
@@ -146,7 +190,11 @@ export type ReportPhotoGroupByOutputType = {
   data: runtime.Bytes
   mime: string
   hash: string
+  sanitizationVersion: number
+  sanitizedHash: string | null
   _count: ReportPhotoCountAggregateOutputType | null
+  _avg: ReportPhotoAvgAggregateOutputType | null
+  _sum: ReportPhotoSumAggregateOutputType | null
   _min: ReportPhotoMinAggregateOutputType | null
   _max: ReportPhotoMaxAggregateOutputType | null
 }
@@ -174,6 +222,8 @@ export type ReportPhotoWhereInput = {
   data?: Prisma.BytesFilter<"ReportPhoto"> | runtime.Bytes
   mime?: Prisma.StringFilter<"ReportPhoto"> | string
   hash?: Prisma.StringFilter<"ReportPhoto"> | string
+  sanitizationVersion?: Prisma.IntFilter<"ReportPhoto"> | number
+  sanitizedHash?: Prisma.StringNullableFilter<"ReportPhoto"> | string | null
   report?: Prisma.XOR<Prisma.FloodReportScalarRelationFilter, Prisma.FloodReportWhereInput>
 }
 
@@ -182,6 +232,8 @@ export type ReportPhotoOrderByWithRelationInput = {
   data?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   hash?: Prisma.SortOrder
+  sanitizationVersion?: Prisma.SortOrder
+  sanitizedHash?: Prisma.SortOrderInput | Prisma.SortOrder
   report?: Prisma.FloodReportOrderByWithRelationInput
 }
 
@@ -193,6 +245,8 @@ export type ReportPhotoWhereUniqueInput = Prisma.AtLeast<{
   data?: Prisma.BytesFilter<"ReportPhoto"> | runtime.Bytes
   mime?: Prisma.StringFilter<"ReportPhoto"> | string
   hash?: Prisma.StringFilter<"ReportPhoto"> | string
+  sanitizationVersion?: Prisma.IntFilter<"ReportPhoto"> | number
+  sanitizedHash?: Prisma.StringNullableFilter<"ReportPhoto"> | string | null
   report?: Prisma.XOR<Prisma.FloodReportScalarRelationFilter, Prisma.FloodReportWhereInput>
 }, "reportId">
 
@@ -201,9 +255,13 @@ export type ReportPhotoOrderByWithAggregationInput = {
   data?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   hash?: Prisma.SortOrder
+  sanitizationVersion?: Prisma.SortOrder
+  sanitizedHash?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ReportPhotoCountOrderByAggregateInput
+  _avg?: Prisma.ReportPhotoAvgOrderByAggregateInput
   _max?: Prisma.ReportPhotoMaxOrderByAggregateInput
   _min?: Prisma.ReportPhotoMinOrderByAggregateInput
+  _sum?: Prisma.ReportPhotoSumOrderByAggregateInput
 }
 
 export type ReportPhotoScalarWhereWithAggregatesInput = {
@@ -214,12 +272,16 @@ export type ReportPhotoScalarWhereWithAggregatesInput = {
   data?: Prisma.BytesWithAggregatesFilter<"ReportPhoto"> | runtime.Bytes
   mime?: Prisma.StringWithAggregatesFilter<"ReportPhoto"> | string
   hash?: Prisma.StringWithAggregatesFilter<"ReportPhoto"> | string
+  sanitizationVersion?: Prisma.IntWithAggregatesFilter<"ReportPhoto"> | number
+  sanitizedHash?: Prisma.StringNullableWithAggregatesFilter<"ReportPhoto"> | string | null
 }
 
 export type ReportPhotoCreateInput = {
   data: runtime.Bytes
   mime: string
   hash: string
+  sanitizationVersion?: number
+  sanitizedHash?: string | null
   report: Prisma.FloodReportCreateNestedOneWithoutPhotoInput
 }
 
@@ -228,12 +290,16 @@ export type ReportPhotoUncheckedCreateInput = {
   data: runtime.Bytes
   mime: string
   hash: string
+  sanitizationVersion?: number
+  sanitizedHash?: string | null
 }
 
 export type ReportPhotoUpdateInput = {
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   hash?: Prisma.StringFieldUpdateOperationsInput | string
+  sanitizationVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  sanitizedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   report?: Prisma.FloodReportUpdateOneRequiredWithoutPhotoNestedInput
 }
 
@@ -242,6 +308,8 @@ export type ReportPhotoUncheckedUpdateInput = {
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   hash?: Prisma.StringFieldUpdateOperationsInput | string
+  sanitizationVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  sanitizedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ReportPhotoCreateManyInput = {
@@ -249,12 +317,16 @@ export type ReportPhotoCreateManyInput = {
   data: runtime.Bytes
   mime: string
   hash: string
+  sanitizationVersion?: number
+  sanitizedHash?: string | null
 }
 
 export type ReportPhotoUpdateManyMutationInput = {
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   hash?: Prisma.StringFieldUpdateOperationsInput | string
+  sanitizationVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  sanitizedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ReportPhotoUncheckedUpdateManyInput = {
@@ -262,6 +334,8 @@ export type ReportPhotoUncheckedUpdateManyInput = {
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   hash?: Prisma.StringFieldUpdateOperationsInput | string
+  sanitizationVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  sanitizedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ReportPhotoNullableScalarRelationFilter = {
@@ -274,6 +348,12 @@ export type ReportPhotoCountOrderByAggregateInput = {
   data?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   hash?: Prisma.SortOrder
+  sanitizationVersion?: Prisma.SortOrder
+  sanitizedHash?: Prisma.SortOrder
+}
+
+export type ReportPhotoAvgOrderByAggregateInput = {
+  sanitizationVersion?: Prisma.SortOrder
 }
 
 export type ReportPhotoMaxOrderByAggregateInput = {
@@ -281,6 +361,8 @@ export type ReportPhotoMaxOrderByAggregateInput = {
   data?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   hash?: Prisma.SortOrder
+  sanitizationVersion?: Prisma.SortOrder
+  sanitizedHash?: Prisma.SortOrder
 }
 
 export type ReportPhotoMinOrderByAggregateInput = {
@@ -288,6 +370,12 @@ export type ReportPhotoMinOrderByAggregateInput = {
   data?: Prisma.SortOrder
   mime?: Prisma.SortOrder
   hash?: Prisma.SortOrder
+  sanitizationVersion?: Prisma.SortOrder
+  sanitizedHash?: Prisma.SortOrder
+}
+
+export type ReportPhotoSumOrderByAggregateInput = {
+  sanitizationVersion?: Prisma.SortOrder
 }
 
 export type ReportPhotoCreateNestedOneWithoutReportInput = {
@@ -330,12 +418,16 @@ export type ReportPhotoCreateWithoutReportInput = {
   data: runtime.Bytes
   mime: string
   hash: string
+  sanitizationVersion?: number
+  sanitizedHash?: string | null
 }
 
 export type ReportPhotoUncheckedCreateWithoutReportInput = {
   data: runtime.Bytes
   mime: string
   hash: string
+  sanitizationVersion?: number
+  sanitizedHash?: string | null
 }
 
 export type ReportPhotoCreateOrConnectWithoutReportInput = {
@@ -358,12 +450,16 @@ export type ReportPhotoUpdateWithoutReportInput = {
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   hash?: Prisma.StringFieldUpdateOperationsInput | string
+  sanitizationVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  sanitizedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ReportPhotoUncheckedUpdateWithoutReportInput = {
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
   mime?: Prisma.StringFieldUpdateOperationsInput | string
   hash?: Prisma.StringFieldUpdateOperationsInput | string
+  sanitizationVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  sanitizedHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -373,6 +469,8 @@ export type ReportPhotoSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   data?: boolean
   mime?: boolean
   hash?: boolean
+  sanitizationVersion?: boolean
+  sanitizedHash?: boolean
   report?: boolean | Prisma.FloodReportDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["reportPhoto"]>
 
@@ -381,6 +479,8 @@ export type ReportPhotoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   data?: boolean
   mime?: boolean
   hash?: boolean
+  sanitizationVersion?: boolean
+  sanitizedHash?: boolean
   report?: boolean | Prisma.FloodReportDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["reportPhoto"]>
 
@@ -389,6 +489,8 @@ export type ReportPhotoSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   data?: boolean
   mime?: boolean
   hash?: boolean
+  sanitizationVersion?: boolean
+  sanitizedHash?: boolean
   report?: boolean | Prisma.FloodReportDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["reportPhoto"]>
 
@@ -397,9 +499,11 @@ export type ReportPhotoSelectScalar = {
   data?: boolean
   mime?: boolean
   hash?: boolean
+  sanitizationVersion?: boolean
+  sanitizedHash?: boolean
 }
 
-export type ReportPhotoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"reportId" | "data" | "mime" | "hash", ExtArgs["result"]["reportPhoto"]>
+export type ReportPhotoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"reportId" | "data" | "mime" | "hash" | "sanitizationVersion" | "sanitizedHash", ExtArgs["result"]["reportPhoto"]>
 export type ReportPhotoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   report?: boolean | Prisma.FloodReportDefaultArgs<ExtArgs>
 }
@@ -420,6 +524,8 @@ export type $ReportPhotoPayload<ExtArgs extends runtime.Types.Extensions.Interna
     data: runtime.Bytes
     mime: string
     hash: string
+    sanitizationVersion: number
+    sanitizedHash: string | null
   }, ExtArgs["result"]["reportPhoto"]>
   composites: {}
 }
@@ -848,6 +954,8 @@ export interface ReportPhotoFieldRefs {
   readonly data: Prisma.FieldRef<"ReportPhoto", 'Bytes'>
   readonly mime: Prisma.FieldRef<"ReportPhoto", 'String'>
   readonly hash: Prisma.FieldRef<"ReportPhoto", 'String'>
+  readonly sanitizationVersion: Prisma.FieldRef<"ReportPhoto", 'Int'>
+  readonly sanitizedHash: Prisma.FieldRef<"ReportPhoto", 'String'>
 }
     
 

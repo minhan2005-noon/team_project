@@ -122,11 +122,13 @@ model ReportVerification {
 }
 
 model ReportPhoto {
-  reportId String      @id
-  report   FloodReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  data     Bytes
-  mime     String
-  hash     String
+  reportId            String      @id
+  report              FloodReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  data                Bytes
+  mime                String
+  hash                String
+  sanitizationVersion Int         @default(0) @db.SmallInt
+  sanitizedHash       String?
 
   @@index([hash], map: "report_photo_hash_idx")
   @@map("report_photo")

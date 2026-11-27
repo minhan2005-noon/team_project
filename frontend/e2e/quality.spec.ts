@@ -36,6 +36,52 @@ test("touch tabs, loading recovery and persistent report editing", async ({ page
   await expect(page.getByText("Trực tiếp",{exact:true})).toBeVisible();
   await expect(page.locator(".leaflet-container")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+
+  await page.evaluate(() => localStorage.setItem("flood-chat-log", '["Minh chứng chat cũ"]'));
+  await page.reload();
+  await expect(page.locator(".leaflet-container")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("flood-chat-log"))).toBeNull();
+
+  const chatRequests: unknown[] = [];
+  await page.route("**/api/chat", async route => {
+    chatRequests.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true, text: "Phản hồi QA đã giả lập." } });
+  });
+  const chatButton = page.getByRole("button", { name: "Mở trợ lý chat" });
+  const closeChat = page.getByRole("button", { name: "Đóng chat" });
+  await chatButton.click();
+  const consent = page.getByRole("checkbox", { name: "Cho phép gửi câu hỏi này đến Gemini" });
+  const question = "Vì sao đường hay ngập?";
+  const chatInput = page.getByRole("textbox", { name: "Nhập câu hỏi" });
+  const sendChat = page.locator("form").filter({ has: chatInput }).getByRole("button", { name: "Gửi", exact: true });
+  await expect(consent).not.toBeChecked();
+  await chatInput.fill(question);
+  await sendChat.click();
+  await expect(page.getByText(question, { exact: true })).toBeVisible();
+  await expect(consent).toBeEnabled();
+  expect(chatRequests).toHaveLength(0);
+
+  await consent.check();
+  await chatInput.fill(question);
+  await sendChat.click();
+  await expect(page.getByText("Phản hồi QA đã giả lập.", { exact: true })).toBeVisible();
+  expect(chatRequests).toEqual([{
+    consent: true,
+    question,
+    intent: expect.any(String),
+    visibleReports: expect.any(String),
+    severeReports: expect.any(String),
+  }]);
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  await closeChat.click();
+  await chatButton.click();
+  await expect(consent).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Tải log" })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("flood-chat-log"))).toBeNull();
+  await closeChat.click();
+  await page.unroute("**/api/chat");
+
   await page.getByRole("button",{name:"Mua nhanh",exact:true}).click();
   await expect(page.getByText("Mua nhanh",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:/^Điểm ngập/}).click();
@@ -47,7 +93,8 @@ test("touch tabs, loading recovery and persistent report editing", async ({ page
   await page.getByRole("button",{name:"Thử lại",exact:true}).click();
   await expect(page.getByText("Trực tiếp",{exact:true})).toBeVisible();
   // Create through the authenticated API, then verify editing/deletion using the UI.
-  const response=await page.request.post("/api/reports",{data:{address,latitude:10.75,longitude:106.64,waterLevelCm:20}});
+  const headers = { origin: new URL(page.url()).origin };
+  const response=await page.request.post("/api/reports",{headers,data:{address,latitude:10.75,longitude:106.64,waterLevelCm:20}});
   expect(response.status()).toBe(201);
   const {report}=await response.json();
   try {
@@ -60,7 +107,7 @@ test("touch tabs, loading recovery and persistent report editing", async ({ page
     await expect(page.getByText(address+" updated",{exact:true}).first()).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
-    const deletion=await page.request.delete("/api/reports/"+report.id);
+    const deletion=await page.request.delete("/api/reports/"+report.id,{headers});
     expect(deletion.status()).toBe(204);
   }
 });

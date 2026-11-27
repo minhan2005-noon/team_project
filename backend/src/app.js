@@ -26,7 +26,7 @@ import {
   resolveReport,
   transaction,
 } from "./reports.js";
-import { loadPhoto } from "./photos.js";
+import { loadPhoto, prepareStoredPhoto } from "./photos.js";
 import { cancelReservation, createReservation, listShop } from "./shop.js";
 import { listAuditAndSecurity } from "./audit.js";
 import {
@@ -208,11 +208,12 @@ export function createApi({
       if (child === "photo") {
         if (method !== "GET") methodNotAllowed(res, "GET");
         const includeDisputed = url.searchParams.get("includeDisputed") === "true";
-        const photo = await transaction(pool, async db => {
+        const storedPhoto = await transaction(pool, async db => {
           await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
           await findReport(db, aiUrl, userId, id, internalSecret, { includeDisputed });
           return loadPhoto(db, id);
         });
+        const photo = await prepareStoredPhoto(storedPhoto);
         if (!photo) throw new HttpError(404, "Báo cáo không có ảnh tải lên.");
         res.writeHead(200, {
           ...SECURITY_HEADERS,

@@ -7,7 +7,7 @@ const origin = `http://localhost:${process.env.APP_PORT || "3100"}`;
 const inbox = `http://localhost:${process.env.MAILPIT_PORT || "8025"}`;
 const run = randomUUID();
 const password = randomUUID() + "Aa1!";
-const photo = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64");
+const photo = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAcAAAADCAIAAADQoYKSAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWMQWm2CiRhIEAUAifsTxpUauvAAAAAASUVORK5CYII=", "base64");
 
 async function api(path, { method = "GET", body, user, status } = {}) {
   const headers = { origin };
@@ -90,7 +90,10 @@ assert.ok(Number.isFinite(original.trustScore));
 assert.equal(original.duplicatePhoto, false);
 const fetched = await api(original.photoUrl, { user: reader });
 assert.equal(fetched.headers.get("content-type"), "image/png");
-assert.deepEqual(Buffer.from(await fetched.arrayBuffer()), photo);
+const servedPhoto = Buffer.from(await fetched.arrayBuffer());
+assert.deepEqual(servedPhoto.subarray(0, 8), photo.subarray(0, 8));
+assert.equal(servedPhoto.readUInt32BE(16), photo.readUInt32BE(16));
+assert.equal(servedPhoto.readUInt32BE(20), photo.readUInt32BE(20));
 const twin = await report(collection, "POST", first, { ...form, address: "Ảnh trùng " + run });
 assert.equal(twin.duplicatePhoto, true);
 assert.equal((await report(path, "GET", owner)).duplicatePhoto, true);

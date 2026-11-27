@@ -30,8 +30,8 @@ Chạy toàn hệ thống theo README gốc, sau đó chạy `node docker/smoke.
 - Rate limiter nằm trong bộ nhớ của từng process và mất trạng thái khi khởi động lại. Chạy nhiều instance cần giới hạn tập trung hoặc tại reverse proxy. IP trong audit có thể là địa chỉ proxy khi hạ tầng chưa cung cấp nguồn IP đã xác minh.
 - Tầng reverse proxy cần ghi đè header IP được cấu hình cho Better Auth trước khi chuyển yêu cầu vào `/api/auth/*`. Việc bỏ header IP trong proxy nghiệp vụ áp dụng cho các API báo cáo và shop.
 - HTTPS và chứng chỉ do tầng triển khai quản lý. Khóa nội bộ, khóa Better Auth, tài khoản PostgreSQL và SMTP cần được cấu hình riêng theo môi trường.
-- Kiểm tra URL ảnh hiện tại chặn cú pháp và dải địa chỉ nội bộ. Backend lưu liên kết ảnh để trình duyệt hiển thị. Nếu bổ sung tải ảnh từ URL ở phía máy chủ, cần thêm kiểm tra DNS và địa chỉ đích sau mỗi lần chuyển hướng.
-- Kiểm tra định dạng ảnh hiện tại dựa vào chữ ký và giới hạn dung lượng. Quy trình giải mã rồi mã hóa lại ảnh, xử lý EXIF và quét tệp có thể bổ sung khi yêu cầu vận hành cần đến.
+- Nhánh `privacy-protection` nhận ảnh tải lên và mã hóa lại để loại metadata. Các liên kết ảnh ngoài cũ được giữ trong DB và bị ẩn trong phản hồi API. Nếu bổ sung tải ảnh từ URL ở phía máy chủ, cần thêm kiểm tra DNS và địa chỉ đích sau mỗi lần chuyển hướng.
+- Các giới hạn ảnh và cách phục vụ ảnh cũ được cập nhật trong [PRIVACY.md](PRIVACY.md). Dữ liệu ảnh gốc trong backup vẫn cần chính sách lưu giữ riêng.
 - Audit dùng trigger chặn UPDATE và DELETE. Quyền quản trị cơ sở dữ liệu vẫn có khả năng thay đổi cấu trúc hoặc xóa dữ liệu. Đợt rà soát này gồm mã nguồn, phụ thuộc và các kịch bản kiểm thử cục bộ/CI. Kiểm thử xâm nhập trên môi trường production cần phạm vi riêng.
 
 ## Tài liệu tham chiếu

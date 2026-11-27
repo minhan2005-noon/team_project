@@ -45,3 +45,7 @@ Codex hỗ trợ triển khai, rà soát ranh giới giữa các tài khoản v�
 ## Bảo mật web — Phát Nguyễn — 26/11/2026
 
 Nhánh `feature/Phat-Nguyen/web-security-hardening` được phát triển từ `feature/Phat-Nguyen/backend-contributions`. Codex hỗ trợ đối chiếu hướng dẫn OWASP và Next.js, kiểm tra advisory của phụ thuộc, sửa giao dịch audit, kiểm tra nguồn yêu cầu, giới hạn stream, CSP nonce, metadata proxy, bộ nhớ rate limiter và cursor. Chi tiết kỹ thuật và giới hạn được ghi trong [backend/SECURITY.md](backend/SECURITY.md). Bộ kiểm thử có các ca lỗi chủ động và giữ luồng sử dụng hiện tại qua PostgreSQL, Next.js và SMTP cục bộ.
+
+## Bảo vệ dữ liệu — Phát Nguyễn — 26/11/2026
+
+Nhánh `feature/Phat-Nguyen/privacy-protection` tích hợp bảo mật trước đó với mã nhóm tại `e0fca32`, xử lý log chatbot, yêu cầu đồng ý khi dùng Gemini, loại metadata ảnh tải lên và ảnh cũ, thu gọn dữ liệu báo cáo và thay báo cáo QA thô bằng bảng kết quả đã lọc. Codex hỗ trợ triển khai và viết kiểm thử hồi quy. Phạm vi và giới hạn được ghi trong [backend/PRIVACY.md](backend/PRIVACY.md).

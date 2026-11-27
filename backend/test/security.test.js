@@ -106,11 +106,11 @@ test("rate limiter bounds new actor state without resetting active limits", () =
   assert.equal(limiter.consume("read", "new").allowed, true);
 });
 
-test("decodePhoto rejects PNG polyglot containing embedded <script> or <svg> anywhere in buffer", () => {
+test("decodePhoto rejects PNG polyglot containing embedded <script> or <svg> anywhere in buffer", async () => {
   const pngHeader = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
   const padding = Buffer.alloc(6000, 0x41);
   const payload = Buffer.from("<script>alert(1)</script>");
   const pngEnd = Buffer.from("49454e44ae426082", "hex");
   const polyglot = Buffer.concat([pngHeader, padding, payload, padding, pngEnd]).toString("base64");
-  assert.throws(() => decodePhoto("data:image/png;base64," + polyglot), { status: 415 });
+  await assert.rejects(decodePhoto("data:image/png;base64," + polyglot), { status: 415 });
 });

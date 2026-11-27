@@ -1,5 +1,5 @@
 /* Tro ly chat cho ban do diem ngap.
-   - Khong dung LLM ben ngoai. Y dinh duoc nhan dien bang 2 lop: (1) mo hinh
+   - Mac dinh chay local. Y dinh duoc nhan dien bang 2 lop: (1) mo hinh
      Naive Bayes huan luyen tren 100k+ cau hoi mau tong hop (xem
      AI/train_chatbot.py, chatbot-model.json) — lop chinh; (2) tu khoa co
      trong so + tap vi du (INTENTS) lam du phong khi model khong chac.
@@ -12,6 +12,7 @@
      cau hoi tiep kieu "con o do thi sao" dung lai du lieu luot truoc. */
 
 import type { StoredReport } from "./reports";
+import { buildGeminiRequest, MAX_CHAT_QUESTION_CHARS, type ChatIntent, type GeminiRequest } from "./chatPrivacy";
 import { severityOf, timeAgo } from "./flood";
 import { geocode, getRoutes, rankRoutes, type GeoPoint } from "./routing";
 import { fetchEateries } from "./eateries";
@@ -91,35 +92,9 @@ export interface ChatReply {
   text: string;
   action?: ChatAction;
   memory?: ChatMemory;
-  /* Nguon tra loi: "llm" (Gemini qua /api/chat) hay "local" (bot Naive
-     Bayes + mau cau co san). Panel ghi vao log chat de train bot sau. */
-  source?: "llm" | "local";
 }
 
-export type ChatIntent =
-  | "greeting"
-  | "help"
-  | "flood_count"
-  | "flood_worst"
-  | "flood_latest"
-  | "flood_list"
-  | "flood_route"
-  | "flood_near"
-  | "flood_safety"
-  | "my_reports"
-  | "how_report"
-  | "how_verify"
-  | "how_app"
-  | "shop"
-  | "thanks"
-  | "flood_hotspot"
-  | "flood_area"
-  | "route_compare"
-  | "eatery_near"
-  | "flood_water"
-  | "flood_forecast"
-  | "out_of_scope"
-  | "fallback";
+export type { ChatIntent } from "./chatPrivacy";
 
 /* Bang y dinh: tu khoa co trong so + vi du cau hoi (tap huan luyen).
    Trong so: cum tu dac trung 3 diem, cum thuong 2 diem, tu don 1 diem.
@@ -1118,11 +1093,7 @@ async function resolveFollowUp(norm: string, ctx: ChatContext, mem: ChatMemory):
   return null;
 }
 
-/* Lop LLM (Gemini): chi dung cho cau bot local tra loi khong tot —
-   ngoai pham vi, du doan tuong lai, cau giai thich "tai sao / vi sao".
-   Goi qua POST /api/chat (server-side, key o bien moi truong, co gioi
-   han 10 cau/phut/nguoi). Loi, het han muc hay khong co key deu tra
-   null de roi ve tra loi local, chat khong bao gio dut. */
+/* Gemini chỉ dùng cho câu phù hợp khi người dùng đồng ý cho lần gửi đó. */
 const LLM_QUESTION_HINTS = ["tai sao", "vi sao", "giai thich", "lam sao", "nguyen nhan"];
 
 function needsLLM(intent: ChatIntent, norm: string): boolean {
@@ -1130,24 +1101,14 @@ function needsLLM(intent: ChatIntent, norm: string): boolean {
   return LLM_QUESTION_HINTS.some((h) => norm.includes(h));
 }
 
-function buildLLMContext(ctx: ChatContext): string {
-  const top = [...ctx.visibleReports]
-    .sort((a, b) => b.waterLevelCm - a.waterLevelCm)
-    .slice(0, 8);
-  const lines = top.map(
-    (r) =>
-      `- ${r.address}: ${r.waterLevelCm}cm, ${r.confirmCount} xac nhan dung / ${r.disputeCount} phan doi, ${timeAgo(r.createdAt)}`,
-  );
-  return [`Tong diem dang hien: ${ctx.visibleReports.length} (tong bao cao: ${ctx.reports.length}).`, ...lines].join("\n");
-}
-
-async function askLLM(question: string, intent: ChatIntent, ctx: ChatContext): Promise<string | null> {
+async function askLLM(payload: GeminiRequest, signal?: AbortSignal): Promise<string | null> {
   try {
+    const timeout = AbortSignal.timeout(20_000);
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ question, intent, context: buildLLMContext(ctx) }),
-      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify(payload),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (!res.ok) return null;
     const data: unknown = await res.json();
@@ -1161,7 +1122,12 @@ async function askLLM(question: string, intent: ChatIntent, ctx: ChatContext): P
   }
 }
 
-export async function answerChat(text: string, ctx: ChatContext, memory: ChatMemory = {}): Promise<ChatReply> {
+export async function answerChat(
+  text: string,
+  ctx: ChatContext,
+  memory: ChatMemory = {},
+  { allowGemini = false, signal }: { allowGemini?: boolean; signal?: AbortSignal } = {},
+): Promise<ChatReply> {
   const trimmed = text.trim();
   if (!trimmed) return { text: "Bạn hỏi mình gì nào?", memory };
   const mem: ChatMemory = { ...memory };
@@ -1188,11 +1154,11 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
   }
   const intent = detectIntent(trimmed);
   mem.lastIntent = intent;
-  if (needsLLM(intent, norm)) {
-    const llmText = await askLLM(trimmed, intent, ctx);
-    if (llmText) return { text: llmText, memory: mem, source: "llm" };
-    /* LLM khong tra loi duoc (chua co key / het han muc / loi mang):
-       roi xuong tra loi local nhu cu o switch ben duoi. */
+  if (allowGemini && !signal?.aborted && trimmed.length <= MAX_CHAT_QUESTION_CHARS && needsLLM(intent, norm)) {
+    const visible = ctx.visibleReports;
+    const severe = visible.filter(report => severityOf(report.waterLevelCm).key === "nang").length;
+    const llmText = await askLLM(buildGeminiRequest(trimmed, intent, visible.length, severe), signal);
+    if (llmText) return { text: llmText, memory: mem };
   }
   let reply: ChatReply;
   switch (intent) {
@@ -1283,7 +1249,6 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
       to: shortLabel(reply.action.routeTo.label),
     };
   }
-  reply.source = "local";
   reply.memory = mem;
   return reply;
 }

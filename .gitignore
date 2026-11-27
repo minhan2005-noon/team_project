@@ -18,6 +18,7 @@ build/
 .vercel
 
 # Local quality artifacts
+/output/m3/
 frontend/test-results/
 frontend/playwright-report/
 *.tsbuildinfo

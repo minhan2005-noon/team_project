@@ -11,6 +11,8 @@ export class HttpError extends Error {
 
 const photo = z.string().trim().max(2048).refine(isSafeExternalUrl, {
   message: "Đường dẫn ảnh không hợp lệ hoặc trỏ tới địa chỉ nội bộ bị chặn.",
+}).refine(value => value === "", {
+  message: "Hãy tải ảnh JPEG, PNG hoặc WebP lên thay cho liên kết ảnh ngoài.",
 });
 
 const safeString = (minLen, maxLen) =>
@@ -60,7 +62,9 @@ export async function readBody(req, schema) {
     const issue = parsed.error.issues[0];
     const field = issue?.path[0];
     if (field === "photoUrl") {
-      throw new HttpError(400, issue.message || "Đường dẫn ảnh không hợp lệ.", "SSRF_BLOCKED");
+      const code = typeof value?.photoUrl === "string" && isSafeExternalUrl(value.photoUrl)
+        ? "PHOTO_URL_DISABLED" : "SSRF_BLOCKED";
+      throw new HttpError(400, issue.message || "Đường dẫn ảnh không hợp lệ.", code);
     }
     throw new HttpError(400, field ? `Giá trị không hợp lệ ở trường ${field}.` : "Dữ liệu không hợp lệ.");
   }

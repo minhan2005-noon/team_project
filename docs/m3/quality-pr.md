@@ -6,7 +6,7 @@ Bổ sung pipeline lint, typecheck, Vitest, AI tests, backend tests với Postgr
 
 ## Kiểm chứng
 
-Kết quả chi tiết trong output/m3 và báo cáo PDF M3. Lint còn các cảnh báo về effect hydration/animation, ảnh dùng img và dependency; cấu hình ghi rõ rule set-state-in-effect ở mức cảnh báo để theo dõi việc chuyển đổi mã hiện tại. Các rule kiểm tra cú pháp, TypeScript và quy tắc hooks khác vẫn được áp dụng.
+Kết quả được tổng hợp trong [bản công khai M3](ket-qua.md). Lint còn các cảnh báo về effect hydration/animation, ảnh dùng img và dependency. Cấu hình ghi rõ rule set-state-in-effect ở mức cảnh báo để theo dõi việc chuyển đổi mã hiện tại. Các rule kiểm tra cú pháp, TypeScript và quy tắc hooks khác vẫn được áp dụng.
 
 ## Phạm vi review
 

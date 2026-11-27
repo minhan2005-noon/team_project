@@ -71,7 +71,7 @@ await request(sessions, 413, { method: "POST", cookie, body: jsonWithPadding(102
 await request(reports, 413, { method: "POST", cookie, body: jsonWithPadding(3 * 1024 * 1024) });
 await request(sessions, 200, { method: "POST", cookie, site: "same-origin", body: { action: "revoke-others" } });
 
-const photoData = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+const photoData = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAADCAIAAADQoYKSAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWMQWm2CiRhIEAUAifsTxpUauvAAAAAASUVORK5CYII=";
 const created = await request(reports, 201, {
   method: "POST", cookie, site: "same-origin",
   body: { address: `Điểm kiểm thử ${run}`, latitude: 10.75, longitude: 106.65, waterLevelCm: 20, photoData },

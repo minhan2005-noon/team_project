@@ -2,6 +2,8 @@
 
 Phần bảo mật do **Phát Nguyễn** bổ sung trên nhánh `feature/Phat-Nguyen/web-security-hardening` được mô tả trong [SECURITY.md](SECURITY.md), gồm vấn đề, biện pháp, kiểm thử và điều kiện vận hành.
 
+Phần bảo vệ dữ liệu trên nhánh `feature/Phat-Nguyen/privacy-protection` được mô tả trong [PRIVACY.md](PRIVACY.md), gồm ảnh mới/cũ, dữ liệu API, chatbot và báo cáo QA.
+
 Người phụ trách của nhóm là Phát. Dịch vụ Node.js nhận yêu cầu từ Next.js qua đường dẫn cùng origin `/api/reports`. Backend chuyển cookie đến Better Auth để lấy danh tính, đọc và ghi PostgreSQL, sau đó lấy điểm tin cậy từ dịch vụ AI. Yêu cầu có phiên hết hạn trả HTTP 401. Người dùng đã đăng nhập xem được báo cáo cộng đồng và chỉ sửa hoặc xoá báo cáo của chính mình.
 
 ## Chạy dịch vụ
@@ -40,7 +42,7 @@ Chạy toàn bộ hệ thống theo hướng dẫn Docker ở thư mục gốc. 
 | `DELETE /api/reports/:id/verification` | Rút phiếu của mình, trả `{report}` |
 | `GET /api/reports/:id/photo` | Trả ảnh tải lên khi được phép xem báo cáo |
 
-Khi tạo báo cáo, gửi `latitude`, `longitude`, `address`, `waterLevelCm` và các trường tuỳ chọn `description`, `photoUrl` hoặc `photoData`. Mức nước là số nguyên từ 0 đến 500 cm. Tên địa điểm tối đa 300 ký tự và mô tả tối đa 2.000 ký tự. Máy chủ kiểm tra dữ liệu bằng Zod. Trường `photoData` nhận data URL base64 của tệp JPEG, PNG hoặc WebP tối đa 2 MiB. Nếu sửa báo cáo, gửi `photoData: null` để gỡ ảnh file hoặc gửi `photoUrl` để thay bằng liên kết.
+Khi tạo báo cáo, gửi `latitude`, `longitude`, `address`, `waterLevelCm` và các trường tuỳ chọn `description`, `photoData`. Mức nước là số nguyên từ 0 đến 500 cm. Tên địa điểm tối đa 300 ký tự và mô tả tối đa 2.000 ký tự. Máy chủ kiểm tra dữ liệu bằng Zod. Trường `photoData` nhận data URL base64 của tệp JPEG, PNG hoặc WebP tối đa 2 MiB. Ảnh được loại metadata và giới hạn kích thước trước khi lưu. Khi sửa báo cáo, gửi `photoData: null` hoặc `photoUrl: ""` để gỡ ảnh. Liên kết ảnh ngoài bị từ chối theo chính sách bảo vệ dữ liệu trong [PRIVACY.md](PRIVACY.md).
 
 Nội dung khi bỏ phiếu là `{"verdict":"DUNG"}` hoặc `{"verdict":"SAI"}`. Báo cáo trả về có lượt xác nhận/phản đối, `myVerdict`, `isOwner`, `trustScore`, `hidden` và `duplicatePhoto`. Tác giả và người đã xác minh vẫn đọc được báo cáo bị ẩn để có thể điều chỉnh. Mỗi người có một phiếu cho mỗi báo cáo, tạo trùng trả HTTP 409. Backend đặt khoá theo báo cáo, chấm điểm trong giao dịch và hoàn tác khi dịch vụ chấm điểm gặp lỗi. Endpoint lỗi trả JSON `{"error":"…"}`.
 

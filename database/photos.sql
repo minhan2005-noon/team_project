@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS report_photo (
   hash TEXT NOT NULL CHECK (hash ~ '^[0-9a-f]{64}$')
 );
 
+ALTER TABLE report_photo
+  ADD COLUMN IF NOT EXISTS "sanitizationVersion" SMALLINT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS "sanitizedHash" TEXT;
+
 CREATE INDEX IF NOT EXISTS report_photo_hash_idx ON report_photo (hash);
 
 COMMIT;

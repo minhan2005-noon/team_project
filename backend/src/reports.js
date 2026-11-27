@@ -6,12 +6,12 @@ import { recordAudit } from "./security.js";
 
 const selectReport = `
   SELECT r.id, r.latitude, r.longitude, r.address, r."waterLevelCm",
-         CASE WHEN p."reportId" IS NULL THEN r."photoUrl"
+         CASE WHEN p."reportId" IS NULL THEN ''
               ELSE '/api/reports/' || r.id || '/photo' END AS "photoUrl",
          EXISTS (SELECT 1 FROM report_photo other
                   WHERE other.hash = p.hash AND other."reportId" <> r.id) AS "duplicatePhoto",
          r.description, r.status, r."resolvedAt", r."updatedAt", r."createdAt",
-         u.name AS "authorName", r."userId" = $1 AS "isOwner", r."userId" AS "authorId",
+         u.name AS "authorName", r."userId" = $1 AS "isOwner",
          totals."confirmCount", totals."disputeCount", mine.verdict AS "myVerdict",
          recent."confirmRecent", recent."disputeRecent",
          author_history."authorPriorConfirm", author_history."authorPriorDispute",
@@ -51,7 +51,34 @@ function maySetStatus(report, status) {
 async function scoreReports(ai, rows, internalSecret) {
   const reports = await withScores(ai, rows, internalSecret, { allowFallback: true });
   return reports.map(report => ({
-    ...report,
+    id: report.id,
+    latitude: report.latitude,
+    longitude: report.longitude,
+    address: report.address,
+    waterLevelCm: report.waterLevelCm,
+    photoUrl: /^[A-Za-z0-9_-]{1,128}$/.test(report.id) && report.photoUrl === `/api/reports/${report.id}/photo`
+      ? report.photoUrl
+      : "",
+    duplicatePhoto: report.duplicatePhoto,
+    description: report.description,
+    status: report.status,
+    resolvedAt: report.resolvedAt,
+    updatedAt: report.updatedAt,
+    createdAt: report.createdAt,
+    authorName: report.authorName,
+    isOwner: report.isOwner,
+    confirmCount: report.confirmCount,
+    disputeCount: report.disputeCount,
+    myVerdict: report.myVerdict,
+    commentCount: report.commentCount,
+    trustScore: report.trustScore,
+    hidden: report.hidden,
+    confidenceLevel: report.confidenceLevel,
+    riskFlags: report.riskFlags,
+    aiReason: report.aiReason,
+    nearbyCount: report.nearbyCount,
+    authorReputation: report.authorReputation,
+    aiFallback: report.aiFallback,
     canResolve: report.status === "ACTIVE" && maySetStatus(report, "RESOLVED"),
     canReopen: report.status === "RESOLVED" && maySetStatus(report, "ACTIVE"),
   }));
@@ -115,7 +142,7 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
     (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [id, userId, data.latitude, data.longitude, data.address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? ""]);
-  if (data.photoData != null) await savePhoto(db, id, decodePhoto(data.photoData));
+  if (data.photoData != null) await savePhoto(db, id, await decodePhoto(data.photoData));
   const created = await findReport(db, ai, userId, id, internalSecret);
   await recordAudit(db, {
     actorUserId: userId,
@@ -146,7 +173,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
   }
   const { photoData, ...fields } = data;
   if (photoData !== undefined || fields.photoUrl !== undefined) {
-    const photo = photoData != null ? decodePhoto(photoData) : null;
+    const photo = photoData != null ? await decodePhoto(photoData) : null;
     await savePhoto(db, id, photo);
     fields.photoUrl ??= "";
   }

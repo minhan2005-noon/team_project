@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import sharp from "sharp";
 import { createApi } from "../src/app.js";
 
 async function listen(server, t) {
@@ -71,24 +72,55 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     assert.equal(res.status, status, method + " " + path + ": " + JSON.stringify(payload));
     return payload;
   }
+  function assertPrivateReportFields(report) {
+    for (const field of ["authorId", "confirmRecent", "disputeRecent", "authorPriorConfirm", "authorPriorDispute"]) {
+      assert.equal(Object.hasOwn(report, field), false, `Unexpected internal report field: ${field}`);
+    }
+  }
   await request("GET", "/health", null, undefined, 200);
   const list = "/api/reports";
   await request("GET", list, null, undefined, 401);
-  const photo = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1f8AAAAASUVORK5CYII=";
+  const photo = await sharp({ create: { width: 7, height: 3, channels: 3, background: "#12ab34" } })
+    .png()
+    .withExif({ IFD0: { Software: "Fixture device" } })
+    .toBuffer();
+  assert.ok((await sharp(photo).metadata()).exif);
   const data = { address: "Hậu Giang", latitude: 10.75, longitude: 106.65, waterLevelCm: 22,
-    photoData: "data:image/png;base64," + photo };
+    photoData: "data:image/png;base64," + photo.toString("base64") };
   await request("POST", list, "author", { ...data, waterLevelCm: -1 }, 400);
   await request("POST", list, "author", { ...data, photoData: "data:image/png;base64,YWJj" }, 415);
   const first = (await request("POST", list, "author", data, 201)).report;
   assert.equal(first.isOwner, true);
   assert.equal(first.duplicatePhoto, false);
+  assertPrivateReportFields(first);
   const path = list + "/" + first.id;
-  assert.deepEqual(await request("GET", path + "/photo", "reader", undefined, 200), Buffer.from(photo, "base64"));
+  const { rows: [stored] } = await pool.query('SELECT data, hash, "sanitizationVersion", "sanitizedHash" FROM report_photo WHERE "reportId" = $1', [first.id]);
+  assert.equal(stored.sanitizationVersion, 1);
+  assert.equal(stored.hash, createHash("sha256").update(photo).digest("hex"));
+  assert.notDeepEqual(stored.data, photo);
+  assert.equal((await sharp(stored.data).metadata()).exif, undefined);
+  assert.deepEqual(await request("GET", path + "/photo", "reader", undefined, 200), stored.data);
+
+  // An old worker replaces only the original columns during a rolling deploy.
+  // The existing version marker remains 1, but its checksum must no longer be trusted.
+  await pool.query('UPDATE report_photo SET data = $2, mime = $3, hash = $4 WHERE "reportId" = $1',
+    [first.id, photo, "image/png", createHash("sha256").update(photo).digest("hex")]);
+  const mixedVersion = await request("GET", path + "/photo", "reader", undefined, 200);
+  assert.notDeepEqual(mixedVersion, photo);
+  assert.equal((await sharp(mixedVersion).metadata()).exif, undefined);
+
+  await pool.query('UPDATE report_photo SET data = $2, "sanitizationVersion" = 0 WHERE "reportId" = $1', [first.id, photo]);
+  const legacy = await request("GET", path + "/photo", "reader", undefined, 200);
+  assert.notDeepEqual(legacy, photo);
+  assert.equal((await sharp(legacy).metadata()).exif, undefined);
   const second = (await request("POST", list, "author", data, 201)).report;
   assert.equal(second.duplicatePhoto, true);
-  assert.equal((await request("GET", path, "reader", undefined, 200)).report.duplicatePhoto, true);
+  const detail = (await request("GET", path, "reader", undefined, 200)).report;
+  assert.equal(detail.duplicatePhoto, true);
+  assertPrivateReportFields(detail);
   const page1 = await request("GET", list + "?limit=1", "reader", undefined, 200);
   assert.equal(page1.reports.length, 1);
+  assertPrivateReportFields(page1.reports[0]);
   const page2 = await request("GET", list + "?limit=1&cursor=" + page1.nextCursor, "reader", undefined, 200);
   assert.equal(page2.nextCursor, null);
   assert.notEqual(page1.reports[0].id, page2.reports[0].id);
@@ -107,6 +139,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const third = (await request("POST", vote, "voter3", { verdict: "SAI" }, 201)).report;
   assert.equal(third.disputeCount, 3);
   assert.equal(third.hidden, true);
+  assertPrivateReportFields(third);
   await request("GET", path, "reader", undefined, 404);
   await request("GET", path + "/photo", "reader", undefined, 404);
   assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 1);
@@ -168,6 +201,12 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const removed = (await request("PATCH", path, "author", { photoData: null }, 200)).report;
   assert.equal(removed.photoUrl, "");
   await request("GET", path + "/photo", "author", undefined, 404);
+  const legacyUrl = "https://images.example.test/legacy-photo.png";
+  await pool.query('UPDATE flood_report SET "photoUrl" = $2 WHERE id = $1', [first.id, legacyUrl]);
+  assert.equal((await request("GET", path, "reader", undefined, 200)).report.photoUrl, "");
+  const reportList = await request("GET", list, "reader", undefined, 200);
+  assert.equal(reportList.reports.find(report => report.id === first.id).photoUrl, "");
+  assert.equal((await pool.query('SELECT "photoUrl" FROM flood_report WHERE id = $1', [first.id])).rows[0].photoUrl, legacyUrl);
   await request("DELETE", path, "author", undefined, 204);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_verification")).rows[0].n, 0);
   const historyBeforeDeletion = (await pool.query(

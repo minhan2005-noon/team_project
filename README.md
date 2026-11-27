@@ -37,4 +37,4 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/s
 
 Production hiện tại ở https://teamproject-sand.vercel.app. Phần chuẩn bị M3, phạm vi freeze và các mục còn chờ nằm trong [feature freeze](docs/m3/feature-freeze.md). Nhận xét nhóm khác ghi ở [review chéo](docs/m3/review-cheo.md); lịch sử AI ở [AI_LOG](AI_LOG.md).
 
-Trong `frontend/` chạy `npm ci`, `npx prisma generate`, `npx next typegen`, rồi `npm run lint`, `npm run typecheck`, `npm test`. Test tích hợp cần Docker QA với PostgreSQL thật. Xem [cách kiểm chứng M3](docs/m3/kiem-chung.md). Lighthouse HTML/JSON, log kiểm tra và báo cáo browser được tạo trong `output/m3/`.
+Trong `frontend/` chạy `npm ci`, `npx prisma generate`, `npx next typegen`, rồi `npm run lint`, `npm run typecheck`, `npm test`. Test tích hợp cần Docker QA với PostgreSQL thật. Báo cáo thô trong `output/m3/` được lưu cục bộ hoặc gửi vào artifact CI của môi trường QA. Xem [cách kiểm chứng M3](docs/m3/kiem-chung.md) và [kết quả công khai](docs/m3/ket-qua.md).

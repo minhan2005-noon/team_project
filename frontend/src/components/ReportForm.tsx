@@ -33,7 +33,6 @@ export default function ReportForm({
 }: ReportFormProps) {
   const [address, setAddress] = useState(existing?.address ?? "");
   const [level, setLevel] = useState(existing?.waterLevelCm ?? 15);
-  const [photoUrl, setPhotoUrl] = useState(existing?.photoUrl?.startsWith("/") ? "" : (existing?.photoUrl ?? ""));
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState("");
   const [photoChanged, setPhotoChanged] = useState(false);
@@ -45,7 +44,7 @@ export default function ReportForm({
     setFilePreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  const photoPreview = file ? filePreview : photoChanged ? photoUrl : existing?.photoUrl;
+  const photoPreview = file ? filePreview : photoChanged ? "" : existing?.photoUrl;
   const [description, setDescription] = useState(existing?.description ?? "");
   const [error, setError] = useState("");
   /* Nguoi dung da tu go dia chi thi dia chi tu dong dien khong ghi de len. */
@@ -80,7 +79,7 @@ export default function ReportForm({
         });
         photo = { photoData };
       } else if (photoChanged) {
-        photo = { photoUrl: photoUrl.trim() };
+        photo = { photoUrl: "" };
       }
       await onSubmit({
         address: address.trim(),
@@ -191,30 +190,15 @@ export default function ReportForm({
               return;
             }
             setFile(chosen);
-            setPhotoUrl("");
             setPhotoChanged(true);
             setError("");
           }} />
         <p id="report-file-help" className="mt-1 text-xs text-muted">JPEG, PNG hoặc WebP · Tối đa 2 MiB</p>
-        <label htmlFor="report-photo" className="mt-2 block text-xs text-muted">Hoặc dán đường dẫn ảnh</label>
-        <input
-          id="report-photo"
-          type="url"
-          value={photoUrl}
-          onChange={(e) => {
-            setPhotoUrl(e.target.value);
-            setFile(null);
-            if (fileInput.current) fileInput.current.value = "";
-            setPhotoChanged(true);
-          }}
-          placeholder="https://…"
-          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
-        />
-        {photoPreview && /^(?:https?:\/\/|blob:|\/api\/reports\/)/i.test(photoPreview) && (
+        {photoPreview && /^(?:blob:|\/api\/reports\/[a-zA-Z0-9_-]+\/photo$)/.test(photoPreview) && (
           <div>
             <img src={photoPreview} alt="Ảnh xem trước" className="mt-2 h-32 w-full rounded-xl object-cover" />
             <button type="button" className="mt-1 text-xs underline" onClick={() => {
-              setFile(null); setPhotoUrl(""); setPhotoChanged(true);
+              setFile(null); setPhotoChanged(true);
               if (fileInput.current) fileInput.current.value = "";
             }}>Bỏ ảnh</button>
           </div>
