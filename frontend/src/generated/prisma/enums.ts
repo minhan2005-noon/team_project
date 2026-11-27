@@ -17,6 +17,14 @@ export const Verdict = {
 export type Verdict = (typeof Verdict)[keyof typeof Verdict]
 
 
+export const Role = {
+  MEMBER: 'MEMBER',
+  ADMIN: 'ADMIN'
+} as const
+
+export type Role = (typeof Role)[keyof typeof Role]
+
+
 export const ReservationStatus = {
   ACTIVE: 'ACTIVE',
   EXPIRED: 'EXPIRED',

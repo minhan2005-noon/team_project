@@ -34,6 +34,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     "database/photos.sql",
     "database/security_audit.sql",
     "database/shop.sql",
+    "database/alerts.sql",
   ]) {
     const sql = await readFile(new URL("../../" + file, import.meta.url), "utf8");
     await pool.query(sql);
@@ -153,8 +154,16 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     [historyBeforeDeletion[0].id]), /append-only/);
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM report_photo")).rows[0].n, 0);
   const demoSql = await readFile(new URL("../../database/seed-demo.sql", import.meta.url), "utf8");
-  await pool.query(demoSql);
-  await pool.query(demoSql);
+  // Seed mau la opt-in (SET app.seed_demo = 'on'); phai bat co tren dung
+  // 1 connection vi pool co the doi connection giua cac query.
+  const seedClient = await pool.connect();
+  try {
+    await seedClient.query("SET app.seed_demo = 'on'");
+    await seedClient.query(demoSql);
+    await seedClient.query(demoSql);
+  } finally {
+    seedClient.release();
+  }
   const demo = await request("GET", list, "reader", undefined, 200);
   assert.equal(demo.reports.length, 3);
   assert.ok(demo.reports.every(report => report.address.startsWith("[DỮ LIỆU MẪU]")));

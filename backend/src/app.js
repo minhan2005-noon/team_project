@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import {
   HttpError,
+  alertSubscriptionSchema,
   commentSchema,
   createSchema,
   pagination,
@@ -10,6 +11,15 @@ import {
   updateSchema,
   voteSchema,
 } from "./validation.js";
+import {
+  createSubscription,
+  deleteSubscription,
+  exportVotes,
+  listAlerts,
+  listSubscriptions,
+  markAlertRead,
+} from "./alerts.js";
+import { sendAlertEmails } from "./mail.js";
 import { currentUserWithRole } from "./services.js";
 import {
   changeReport,
@@ -180,6 +190,41 @@ export function createApi({
         methodNotAllowed(res, reservationId ? "DELETE" : "POST");
       }
 
+      // Alert subscriptions + notifications (muc 6: canh bao ngap moi gan vi tri theo doi)
+      if (/^\/api\/alert-subscriptions\/?$/.test(url.pathname)) {
+        if (method === "GET") return json(res, 200, { subscriptions: await listSubscriptions(pool, userId) });
+        if (method === "POST") {
+          const data = await readBody(req, alertSubscriptionSchema);
+          const subscription = await transaction(pool, db => createSubscription(db, userId, data, ctx));
+          return json(res, 201, { subscription });
+        }
+        methodNotAllowed(res, "GET, POST");
+      }
+      const alertSubscriptionRoute = /^\/api\/alert-subscriptions\/([a-zA-Z0-9_-]{1,128})\/?$/.exec(url.pathname);
+      if (alertSubscriptionRoute) {
+        if (method !== "DELETE") methodNotAllowed(res, "DELETE");
+        await transaction(pool, db => deleteSubscription(db, userId, alertSubscriptionRoute[1], ctx));
+        res.writeHead(204, SECURITY_HEADERS);
+        return res.end();
+      }
+      if (/^\/api\/alerts\/?$/.test(url.pathname)) {
+        if (method !== "GET") methodNotAllowed(res, "GET");
+        const alerts = await listAlerts(pool, userId, pagination(url.searchParams).limit);
+        return json(res, 200, { alerts });
+      }
+      const alertReadRoute = /^\/api\/alerts\/([a-zA-Z0-9_-]{1,128})\/read\/?$/.exec(url.pathname);
+      if (alertReadRoute) {
+        if (method !== "POST") methodNotAllowed(res, "POST");
+        const alert = await transaction(pool, db => markAlertRead(db, userId, alertReadRoute[1]));
+        return json(res, 200, { alert });
+      }
+      // Export votes + labels cho pipeline train lai cua W1 (muc 1, chi ADMIN)
+      if (/^\/api\/admin\/export-votes\/?$/.test(url.pathname)) {
+        if (method !== "GET") methodNotAllowed(res, "GET");
+        if (!isAdmin) throw new HttpError(403, "Chi quan tri vien duoc xuat du lieu huan luyen.");
+        return json(res, 200, await exportVotes(pool));
+      }
+
       // Comment delete route: /api/reports/:id/comments/:commentId
       const commentItemRoute = /^\/api\/reports\/([a-zA-Z0-9_-]{1,128})\/comments\/([a-zA-Z0-9_-]{1,128})\/?$/.exec(url.pathname);
       if (commentItemRoute) {
@@ -267,7 +312,11 @@ export function createApi({
           throw new HttpError(429, "Bạn gửi quá nhiều báo cáo trong thời gian ngắn. Vui lòng đợi.");
         }
         const data = await readBody(req, createSchema);
-        return json(res, 201, { report: await transaction(pool, db => createReport(db, aiUrl, userId, data, ctx, internalSecret)) });
+        const { report, alertRecipients } = await transaction(pool, db => createReport(db, aiUrl, userId, data, ctx, internalSecret));
+        // Gui email canh bao sau khi commit; loi gui chi log, khong lam fail tao bao cao.
+        sendAlertEmails(alertRecipients, report).catch(error =>
+          console.error("Gui email canh bao ngap that bai:", error.code ?? error.message));
+        return json(res, 201, { report });
       }
       if (id && (method === "PATCH" || method === "DELETE")) {
         const data = method === "PATCH" ? await readBody(req, updateSchema) : null;

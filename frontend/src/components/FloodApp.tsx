@@ -12,6 +12,9 @@ import ShopPanel from "./ShopPanel";
 import VerifyButtons from "./VerifyButtons";
 import TimeAgo from "./TimeAgo";
 import ChatbotPanel from "./ChatbotPanel";
+import AlertBadge from "./AlertBadge";
+import RainForecast from "./RainForecast";
+import { enqueueReport } from "@/lib/offlineOutbox";
 import { MAP_CENTER } from "@/lib/mapConfig";
 import { PICKUP_POINTS, type PickupPoint } from "@/lib/shop";
 import { getRoutes, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
@@ -66,9 +69,13 @@ const RISK_FLAG_LABEL: Record<string, string> = {
 export default function FloodApp() {
   const router = useRouter();
   const { data: session } = useSession();
+  /* Quyen admin chi de an/hien giao dien: Better Auth dua role vao phien
+     (additionalFields role, input: false); server kiem tra lai truoc moi
+     thao tac ghi nen khong the tu nang quyen tu client. */
+  const isAdmin = (session?.user as { role?: unknown } | undefined)?.role === "ADMIN";
   const [liveOn, setLiveOn] = useState(true);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "RESOLVED" | "DISPUTED">("ALL");
-  const { reports, lastSync, loadError, saving, refresh, change } = useReports(liveOn, statusFilter === "DISPUTED");
+  const { reports, lastSync, loadError, saving, refresh, change, outboxCount, flushOutbox, refreshOutbox } = useReports(liveOn, statusFilter === "DISPUTED");
   const visibleReports = useMemo(() => reports.filter((r) => !r.hidden && r.status !== "RESOLVED"), [reports]);
   const [editing, setEditing] = useState<StoredReport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -184,6 +191,21 @@ export default function FloodApp() {
     return () => window.clearTimeout(t);
   }, [liveToast]);
 
+  /* Dong bo hang doi offline: mo app thi gui lai bao cao da doi, co mang
+     lai (su kien "online") thi gui tiep. */
+  useEffect(() => {
+    void flushOutbox().then((sent) => {
+      if (sent > 0) setLiveToast(`Đã gửi ${sent} báo cáo đang đợi trong hàng đợi offline.`);
+    });
+    const onOnline = () => {
+      void flushOutbox().then((sent) => {
+        if (sent > 0) setLiveToast(`Đã có mạng lại, đã gửi ${sent} báo cáo đang đợi.`);
+      });
+    };
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [flushOutbox]);
+
   function handleBoundsChange(bounds: [[number, number], [number, number]]) {
     setMapBounds(bounds);
   }
@@ -229,12 +251,20 @@ export default function FloodApp() {
   const activeRouteList = routeModes[activeRouteMode];
   const activeRoute = activeRouteList ? activeRouteList[routeModeIdx[activeRouteMode]] ?? null : null;
   const hasRoute = routeModes.driving !== null || routeModes.foot !== null;
+  /* Tam ban do dang hien: nut "Theo doi khu vuc nay" dang ky dung tam nay. */
+  const mapCenter = useMemo(
+    () =>
+      mapBounds
+        ? { lat: (mapBounds[0][0] + mapBounds[1][0]) / 2, lng: (mapBounds[0][1] + mapBounds[1][1]) / 2 }
+        : { lat: MAP_CENTER[0], lng: MAP_CENTER[1] },
+    [mapBounds],
+  );
 
   const filtered = useMemo(() => {
     return reports
       .filter((r) => {
         if (statusFilter === "DISPUTED") return r.hidden;
-        if (r.hidden && !r.isOwner && r.myVerdict === null) return false;
+        if (r.hidden && !r.isOwner && r.myVerdict === null && !isAdmin) return false;
         return statusFilter === "ALL" ? true : (r.status ?? "ACTIVE") === statusFilter;
       })
       .filter((r) =>
@@ -376,7 +406,32 @@ export default function FloodApp() {
   }
 
   async function handleSubmit(data: ReportInput) {
-    const report = await change(editing ? "/" + editing.id : "", editing ? "PATCH" : "POST", data);
+    let report: StoredReport | undefined;
+    try {
+      report = await change(editing ? "/" + editing.id : "", editing ? "PATCH" : "POST", data);
+    } catch (error) {
+      /* Mat mang khi gui bao cao moi: dua vao hang doi offline de tu gui
+         lai khi co mang, thay vi lam mat bao cao. Sua bao cao cu thi khong
+         dua vao doi (can id tren server de PATCH) nen bao loi nhu cu. */
+      const offline =
+        !editing &&
+        (typeof navigator !== "undefined" && !navigator.onLine || error instanceof TypeError);
+      if (offline) {
+        const res = enqueueReport(data);
+        refreshOutbox();
+        if (res.queued) {
+          setFormOpen(false);
+          setEditing(null);
+          setPicked(null);
+          setPickedAddress(null);
+          setLiveToast("Mất mạng: báo cáo đã lưu vào hàng đợi offline, sẽ tự gửi khi có mạng lại.");
+          return;
+        }
+        setLiveToast("Mất mạng và hàng đợi offline đã đầy (tối đa 20), thử gửi lại sau.");
+        return;
+      }
+      throw error;
+    }
     if (!report) return;
     setSelectedId(report.id);
     setFocus([report.latitude, report.longitude]);
@@ -555,6 +610,7 @@ export default function FloodApp() {
                   </p>
                 </div>
               </div>
+              <RainForecast />
               <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-2">
                 <span className="relative flex h-2.5 w-2.5">
                   {liveOn && !loadError && lastSync ? (
@@ -632,6 +688,18 @@ export default function FloodApp() {
             <p className="mt-2 text-xs text-muted">
               {filtered.length} điểm ngập · điểm càng cũ càng mờ
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <AlertBadge center={mapCenter} onToast={setLiveToast} />
+              {outboxCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => void flushOutbox()}
+                  className="rounded-full border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300"
+                >
+                  {outboxCount} báo cáo đang đợi mạng · Gửi lại
+                </button>
+              ) : null}
+            </div>
             <button
               type="button"
               onClick={handleToggleEateries}
@@ -695,8 +763,16 @@ export default function FloodApp() {
                   </div>
                 ) : null}
                 {selected.duplicatePhoto && <p className="mb-2 text-xs text-amber-400">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
+                {selected.hidden ? (
+                  <p className="mb-2">
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      Cần xác minh
+                    </span>
+                    <span className="ml-2 text-[11px] text-muted">Báo cáo đang bị ẩn vì nhiều phản đối.</span>
+                  </p>
+                ) : null}
                 <VerifyButtons report={selected} busy={saving} onVote={handleVote} />
-                {(selected.isOwner || selected.confirmCount >= 3) ? (
+                {(selected.isOwner || selected.confirmCount >= 3 || isAdmin) ? (
                   <button
                     type="button"
                     disabled={saving}
@@ -706,10 +782,13 @@ export default function FloodApp() {
                     {selected.status === "RESOLVED" ? "Mở lại cảnh báo ngập" : "Đánh dấu đã rút nước"}
                   </button>
                 ) : null}
-                {selected.isOwner && <div className="mt-2 flex gap-4 text-xs font-bold">
+                {(selected.isOwner || isAdmin) && <div className="mt-2 flex gap-4 text-xs font-bold">
                   <button disabled={saving} className="text-brand underline" onClick={() => editReport(selected)}>Sửa báo cáo</button>
                   <button disabled={saving} className="text-red-400 underline" onClick={() => void deleteReport(selected)}>Xóa báo cáo</button>
                 </div>}
+                {isAdmin && !selected.isOwner ? (
+                  <p className="mt-1 text-[11px] text-muted">Quyền quản trị: bạn có thể sửa hoặc xóa báo cáo này. Quyền đã kiểm tra lại phía server.</p>
+                ) : null}
 
                 <div className="mt-3 border-t border-line pt-3">
                   <p className="text-xs font-bold text-ink">

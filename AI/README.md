@@ -21,9 +21,40 @@ Chưa có dữ liệu thật có nhãn nên dữ liệu train là tổng hợp: 
 
 Chạy `python3 train_model.py` trong thư mục `AI/` để train lại và ghi đè `model.json` (mặc định 3.000 mẫu, hạt giống 42 nên kết quả lặp lại được). `GET /health` báo `"scoring": "ml"` khi model load được, `"rules"` khi không. Nếu `model.json` thiếu hoặc hỏng, server tự dùng lại luật v2 nên chấm điểm không bao giờ gãy; cờ rủi ro và gom cụm `/insights` vẫn dùng luật v2. Fallback `localScoreReports` ở backend cũng vẫn là luật v2.
 
+## Train lại trên phiếu thật (retrain — 27/11/2026)
+
+`retrain.py` train lại mô hình chấm điểm trên phiếu xác minh thật do cộng đồng bỏ, thay vì tình huống tổng hợp gán nhãn bằng luật v2 như `train_model.py`. Đầu vào là file JSON do backend export (định dạng này do worker backend làm; script chỉ đọc FILE, không gọi endpoint trực tiếp):
+
+```json
+{"exportedAt": "...", "reports": [{"id", "latitude", "longitude", "waterLevelCm", "createdAt", "hidden"}], "votes": [{"reportId", "userId", "verdict", "createdAt"}], "labels": [{"reportId", "photoId", "reportedWaterLevelCm", "createdAt"}]}
+```
+
+`verdict` chỉ có 2 giá trị: `"DUNG"` hoặc `"SAI"`. Mỗi cặp (reportId, userId) chỉ tính 1 phiếu mới nhất (đổi phiếu thì phiếu cũ bỏ); phiếu hòa (số DUNG bằng số SAI) bị bỏ qua vì không cho nhãn rõ ràng. Nhãn học trực tiếp từ phiếu: credibility = 1 khi DUNG nhiều hơn SAI, 0 khi ngược lại; nhãn hidden theo đúng luật ẩn của dịch vụ (chênh lệch phiếu <= -3, hoặc <= -5 nếu có từ 2 báo cáo lân cận). Đặc trưng dùng đúng hàm `ml_features` trong `scoring.py`, thuật toán dùng đúng `train_logreg` / `tune_threshold` trong `train_model.py`.
+
+Chạy từ thư mục `AI/`:
+
+```bash
+python3 retrain.py export.json
+python3 retrain.py export.json --model model.json --report retrain_report.json
+```
+
+Script ghi `retrain_report.json` gồm: số mẫu thật dùng để train, độ chính xác held-out, quyết định GIỮ hay THAY model. Quy tắc: GIỮ model cũ nếu mẫu thật có nhãn dưới 100 (hiện tại chưa có phiếu thật nào nên luôn rơi vào trường hợp này, và `model.json` không bị ghi đè); khi đủ 100 mẫu thì train trên 80%, đánh giá trên 20% còn lại, chỉ THAY model mới khi độ chính xác held-out của cả hai đầu (credibility và hidden) đều đạt từ 0,70 trở lên, nếu không thì GIỮ model cũ và ghi rõ lý do. File `export_sample_empty.json` là file export mẫu (3 báo cáo mẫu, 0 phiếu thật, 3 nhãn ảnh mẫu) để chạy thử đường này; file `test_fixtures/synthetic_export.json` là dữ liệu test tổng hợp (120 mẫu, ghi rõ không phải phiếu thật) để kiểm tra đường code train khi đủ mẫu. Trạng thái hiện tại: 0 mẫu thật, quyết định GIỮ model cũ (v3, train trên 3.000 mẫu tổng hợp).
+
+## Ước lượng mức nước từ ảnh (khung — 27/11/2026)
+
+Chưa có ảnh nào có nhãn nên chưa train được mô hình thật. Phần này chỉ là khung trung thực, ghi rõ giới hạn:
+
+- `water_estimator.py`: hàm `estimate_water_level()` hiện chỉ trả lại mức do người dùng nhập (`method` là `"user_reported"`, `confidence` luôn `"LOW"`); đây không phải kết quả AI. Hàm `estimate_from_photo()` chưa dùng được và báo `NotImplementedError` cho tới khi có mô hình thật.
+- `build_photo_dataset.py`: gom trường `labels` trong file export thành tập train (`photo_dataset.json`) và in số lượng mẫu. Hiện tại chỉ đếm được 0-3 mẫu (ảnh mẫu), chưa đủ train (cần tối thiểu 200 ảnh có nhãn). Chạy: `python3 build_photo_dataset.py export.json`.
+- Endpoint `POST /estimate-water` trong `server.py`: fail-closed, yêu cầu header `X-Internal-Auth` như các endpoint khác; khi chưa có mô hình thật thì trả 503 kèm thông báo "chưa có mô hình ước lượng, dùng mức người báo", không trả số bịa.
+
+Vì sao chưa train được: chưa có ảnh thật nào kèm mức nước đã xác minh; mức nước người báo chưa được kiểm chứng bằng ảnh hay cảm biến nên chỉ dùng làm nhãn tạm, chưa đủ tin để train mô hình đo từ ảnh.
+
 ## Chạy và kiểm thử
 
-Từ thư mục `AI/`, chạy `python3 server.py` để mở dịch vụ tại `127.0.0.1:8000`. Có thể đặt `HOST` và `PORT` khi chạy. Chỉ cần Python 3.9 trở lên. **Fail-closed:** từ 26/11/2026, nếu không đặt `INTERNAL_API_SECRET` thì `POST /score` và `/insights` trả 401 với mọi yêu cầu (chỉ `GET /health` còn mở); đặt secret rồi gửi kèm header `X-Internal-Auth` thì mới chấm được. Trong Compose secret là biến bắt buộc nên Docker không bị ảnh hưởng. Chạy `python3 -B -m unittest -v` trong cùng thư mục để kiểm tra các mốc thời gian, ngưỡng ẩn, đổi phiếu, củng cố lân cận, lệch mức nước, uy tín tác giả, trọng số phiếu theo độ mới, dữ liệu không hợp lệ và mô hình huấn luyện (14 test).
+Từ thư mục `AI/`, chạy `python3 server.py` để mở dịch vụ tại `127.0.0.1:8000`. Có thể đặt `HOST` và `PORT` khi chạy. Chỉ cần Python 3.9 trở lên. **Fail-closed:** từ 26/11/2026, nếu không đặt `INTERNAL_API_SECRET` thì `POST /score` và `/insights` trả 401 với mọi yêu cầu (chỉ `GET /health` còn mở); đặt secret rồi gửi kèm header `X-Internal-Auth` thì mới chấm được. Trong Compose secret là biến bắt buộc nên Docker không bị ảnh hưởng. Chạy `python3 -B -m unittest -v` trong cùng thư mục để kiểm tra các mốc thời gian, ngưỡng ẩn, đổi phiếu, củng cố lân cận, lệch mức nước, uy tín tác giả, trọng số phiếu theo độ mới, dữ liệu không hợp lệ và mô hình huấn luyện (14 test). `test_retrain.py` thêm 12 test cho pipeline train lại, khung ước lượng mức nước, dataset ảnh và endpoint `/estimate-water`; chạy `python3 -B -m unittest test_retrain -v` để chạy riêng nhóm này.
+
+Dockerfile chỉ COPY đúng những file `server.py` import (hiện tại: scoring.py, server.py, water_estimator.py, model.json). Ngày 27/11/2026 `server.py` thêm `from water_estimator import ...` nhưng Dockerfile không copy `water_estimator.py` nên image build vẫn đậu mà container ai thoát ngay khi chạy (`ModuleNotFoundError`, exit 1), làm CI đỏ cả 2 run — unit test không bắt được lỗi này vì test chạy trong thư mục AI/ đầy đủ file. Mỗi lần `server.py` import thêm module mới thì phải thêm file đó vào COPY trong Dockerfile.
 
 Backend dùng `GET /health` để kiểm tra dịch vụ, gửi `POST /score` để chấm điểm tin cậy + mức độ tin cậy (`confidenceLevel`) + cờ rủi ro (`riskFlags`), và gửi `POST /insights` để gom cụm điểm nóng ngập (bán kính 650m) cùng khuyến nghị an toàn. Khi khai báo `INTERNAL_API_SECRET`, mọi endpoint phân tích yêu cầu header `X-Internal-Auth` khớp theo constant-time (`hmac.compare_digest`). Mỗi lần chấm tối đa 1.000 báo cáo và 512 KiB. `createdAt` phải chứa múi giờ. Số lượt xác minh là số nguyên không âm.
 

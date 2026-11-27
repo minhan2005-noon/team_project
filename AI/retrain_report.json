@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-11-27T14:32:59.536317+00:00",
+  "exportedAt": "2026-11-27T10:00:00+00:00",
+  "inputFile": "export_sample_empty.json",
+  "realSamples": 0,
+  "reportsTotal": 3,
+  "votesTotal": 0,
+  "skippedNoVotes": 3,
+  "skippedTies": 0,
+  "credibilityPositive": 0,
+  "hiddenPositive": 0,
+  "trainSamples": 0,
+  "heldOutSamples": 0,
+  "heldOutAccuracy": null,
+  "hiddenAccuracy": null,
+  "hiddenThreshold": null,
+  "decision": "KEEP",
+  "reason": "Chi co 0 mau that co nhan, duoi nguong toi thieu 100 mau. Giu nguyen model cu (v3, train tren 3.000 mau tong hop) de tranh qua khop; chua ghi de model.json.",
+  "modelKept": true,
+  "modelPath": "model.json"
+}
