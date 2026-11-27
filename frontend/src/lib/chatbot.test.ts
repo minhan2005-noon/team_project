@@ -71,3 +71,11 @@ describe("chi duong tranh ngap toi 1 diem (khong co diem di)", () => {
     expect(reply.text).toContain("Bạn đang ở đâu");
   });
 });
+
+describe("chi go ten dia diem (vd 'quan 6 ?')", () => {
+  it("hieu la hoi ngap o khu vuc do, khong roi ve fallback", () => {
+    expect(detectIntent("Quận 6 ?")).toBe("flood_area");
+    expect(detectIntent("Quận 6")).toBe("flood_area");
+    expect(detectIntent("chợ Bình Tây")).toBe("flood_area");
+  });
+});
