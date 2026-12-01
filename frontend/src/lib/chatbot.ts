@@ -91,7 +91,7 @@ export interface ChatReply {
   text: string;
   action?: ChatAction;
   memory?: ChatMemory;
-  /* Nguon tra loi: "llm" (Gemini qua /api/chat) hay "local" (bot Naive
+  /* Nguon tra loi: "llm" (Groq qua /api/chat) hay "local" (bot Naive
      Bayes + mau cau co san). Panel ghi vao log chat de train bot sau. */
   source?: "llm" | "local";
 }
@@ -1204,7 +1204,7 @@ async function resolveFollowUp(norm: string, ctx: ChatContext, mem: ChatMemory):
   return null;
 }
 
-/* Lop LLM (Gemini): chi dung cho cau bot local tra loi khong tot —
+/* Lop LLM (Groq): chi dung cho cau bot local tra loi khong tot —
    ngoai pham vi, du doan tuong lai, cau giai thich "tai sao / vi sao".
    Goi qua POST /api/chat (server-side, key o bien moi truong, co gioi
    han 10 cau/phut/nguoi). Loi, het han muc hay khong co key deu tra
@@ -1212,7 +1212,7 @@ async function resolveFollowUp(norm: string, ctx: ChatContext, mem: ChatMemory):
 const LLM_QUESTION_HINTS = ["tai sao", "vi sao", "giai thich", "lam sao", "nguyen nhan"];
 
 function needsLLM(intent: ChatIntent, norm: string): boolean {
-  if (intent === "out_of_scope" || intent === "flood_forecast") return true;
+  if (intent === "out_of_scope" || intent === "flood_forecast" || intent === "fallback") return true;
   return LLM_QUESTION_HINTS.some((h) => norm.includes(h));
 }
 
@@ -1365,9 +1365,12 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
         text: "Mình không dự đoán được ngày mai có ngập không, vì mình chỉ biết các điểm ngập đã có người báo. Bạn xem bản đồ hoặc hỏi mình \"chỗ nào đang ngập\" nhé.",
       };
       break;
-    default:
-      reply = { text: FALLBACK };
+    default: {
+      /* Bot local khong hieu cau nay: hoi Groq thay vi tra cau mau co san. */
+      const llmText = await askLLM(trimmed, intent, ctx);
+      reply = llmText ? { text: llmText, source: "llm" } : { text: FALLBACK };
       break;
+    }
   }
   if (reply.action?.focusId) {
     const r =
@@ -1385,7 +1388,7 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
       to: shortLabel(reply.action.routeTo.label),
     };
   }
-  reply.source = "local";
+  if (!reply.source) reply.source = "local";
   reply.memory = mem;
   return reply;
 }
