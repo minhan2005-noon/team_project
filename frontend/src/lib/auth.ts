@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { emailOTP } from "better-auth/plugins";
+import { expo } from "@better-auth/expo";
 import { prisma } from "./prisma";
 import { sendOTPEmail } from "./email";
 
@@ -28,6 +29,8 @@ const trustedOrigins = Array.from(
       "http://127.0.0.1:3100",
       "http://localhost:3000",
       "http://127.0.0.1:3000",
+      "floodmap://",
+      ...(process.env.NODE_ENV === "development" ? ["exp://**"] : []),
     ].filter((v): v is string => Boolean(v)),
   ),
 );
@@ -54,6 +57,7 @@ export const auth = betterAuth({
     max: 60,
   },
   plugins: [
+    expo(),
     emailOTP({
       otpLength: 6,
       expiresIn: 300, // 5 phút

@@ -26,6 +26,7 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/s
 | Phần | Vai trò |
 | --- | --- |
 | [Frontend](frontend/README.md) | Giao diện Next.js, bản đồ Leaflet, Better Auth và gửi OTP qua SMTP. Trình duyệt gọi API cùng địa chỉ với trang web. |
+| [Mobile iOS](mobile/README.md) | Ứng dụng Expo xem và báo điểm ngập, dùng chung API và tài khoản với web. |
 | [Backend](backend/README.md) | Xác thực phiên, phân quyền báo cáo và phiếu xác minh, lưu ảnh, lấy điểm tin cậy. |
 | [AI](AI/README.md) | Tính điểm từ số phiếu và độ mới, đánh dấu báo cáo cần ẩn. |
 | [Database](database/README.md) | PostgreSQL lưu tài khoản, phiên, báo cáo, phiếu và ảnh. |
