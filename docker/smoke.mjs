@@ -101,19 +101,45 @@ async function seedAccounts() {
 
 const seededEmails = await seedAccounts();
 
+// Better Auth gioi han rieng cho /sign-in/*: toi da 3 lan dang nhap moi
+// 10 giay cho moi IP (special rule mac dinh cua better-auth, ghi de gioi
+// han chung window 60 / max 60 o frontend/src/lib/auth.ts; bucket tinh
+// theo IP + duong dan). Neu gap 429 thi doi qua cua so 10 giay roi thu
+// lai — khong sua gioi han production, chi cho smoke test cho doi.
+async function signIn(email, plainPassword) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await api("/api/auth/sign-in/email", { method: "POST", body: { email, password: plainPassword } });
+    } catch (error) {
+      lastError = error;
+      if (!String(error.message).includes("returned 429") || attempt === 2) throw error;
+      console.log(`Sign-in ${email} bi gioi han 429, doi 11 giay roi thu lai (lan ${attempt + 2}/3)`);
+      await delay(11_000);
+    }
+  }
+  throw lastError;
+}
+
 async function account(role) {
-  const response = await api("/api/auth/sign-in/email", { method: "POST", body: { email: seededEmails[role], password } });
+  const response = await signIn(seededEmails[role], password);
   const cookie = response.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
   assert.ok(cookie, "Expected a session cookie on sign-in");
   return { email: seededEmails[role], cookie };
 }
 
-const owner = await account("owner");
-const first = await account("first");
-const second = await account("second");
-const third = await account("third");
-const reader = await account("reader");
-const admin = await account("admin");
+// Dang nhap 6 tai khoan lien nhau se vuot gioi han 3 lan / 10 giay o tren
+// (tai khoan thu 4 bi 429), nen chia thanh nhom 3 va nghi 11 giay giua
+// cac nhom — vuot cua so 10 giay nen bo dem quay ve 0.
+const signInRoles = ["owner", "first", "second", "third", "reader", "admin"];
+const accounts = {};
+for (let i = 0; i < signInRoles.length; i += 3) {
+  if (i > 0) await delay(11_000);
+  for (const role of signInRoles.slice(i, i + 3)) {
+    accounts[role] = await account(role);
+  }
+}
+const { owner, first, second, third, reader, admin } = accounts;
 console.log("PASS test accounts seeded in DB and signed in");
 
 const form = { address: "Điểm kiểm thử " + run, latitude: 10.747, longitude: 106.635, waterLevelCm: 20,
@@ -224,6 +250,6 @@ assert.ok(otp, "Expected an OTP in the local test inbox");
 const newPassword = randomUUID() + "Bb2!";
 await api("/api/auth/email-otp/check-verification-otp", { method: "POST", body: { email: owner.email, type: "forget-password", otp } });
 await api("/api/auth/email-otp/reset-password", { method: "POST", body: { email: owner.email, password: newPassword, otp } });
-const login = await api("/api/auth/sign-in/email", { method: "POST", body: { email: owner.email, password: newPassword } });
+const login = await signIn(owner.email, newPassword);
 assert.ok(login.headers.getSetCookie().length);
 console.log("PASS local SMTP delivery, OTP check, password reset and sign-in");
