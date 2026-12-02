@@ -25,7 +25,7 @@ test("public flood map + anonymous reports", async ({ page, request }) => {
   expect(report.status).toBe("PENDING");
   expect((await request.get("/api/reports/" + report.id)).status()).toBe(404);
   const after = await (await request.get("/api/reports")).json();
-  expect(after.reports.some((item) => item.id === report.id)).toBe(false);
+  expect(after.reports.some((item: { id: unknown }) => item.id === report.id)).toBe(false);
 });
 
 test("admin page requires sign-in and guest map recovery", async ({ page }) => {
