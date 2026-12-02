@@ -2440,4 +2440,14 @@ body {
   display: none;
 }
 
+/* Linh vật giọt nước: nhún nhẹ lên xuống, dùng ở trạng thái trống,
+   báo cáo gửi xong và trang quản trị. */
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.animate-mascot-bob {
+  animation: mascot-bob 2.4s ease-in-out infinite;
+}
+
 

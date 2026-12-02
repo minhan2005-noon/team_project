@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
       res = await authClient.emailOtp.requestPasswordReset({ email: cleanEmail });
     } catch {
       setLoading(false);
-      setError("Không kết nối được máy chủ gửi mã.");
+      setError("Không kết nối được, vui lòng thử lại sau.");
       return;
     }
     setLoading(false);
@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
         return;
       }
       if (res.error.status >= 500) {
-        setError("Máy chủ gửi email (SMTP/DB) chưa sẵn sàng. Kiểm tra cấu hình SMTP và DATABASE_URL.");
+        setError("Dịch vụ gửi email tạm thời chưa sẵn sàng. Vui lòng thử lại sau.");
         return;
       }
     }

@@ -12,13 +12,13 @@ const selectReport = `
          EXISTS (SELECT 1 FROM report_photo other
                   WHERE other.hash = p.hash AND other."reportId" <> r.id) AS "duplicatePhoto",
          r.description, r.status, r."resolvedAt", r."updatedAt", r."createdAt",
-         u.name AS "authorName", r."userId" = $1 AS "isOwner", r."userId" AS "authorId",
+         COALESCE(u.name, 'Người dân') AS "authorName", COALESCE(r."userId" = $1, false) AS "isOwner", r."userId" AS "authorId",
          totals."confirmCount", totals."disputeCount", mine.verdict AS "myVerdict",
          recent."confirmRecent", recent."disputeRecent",
          author_history."authorPriorConfirm", author_history."authorPriorDispute",
          comments."commentCount"
     FROM flood_report r
-    JOIN "user" u ON u.id = r."userId"
+    LEFT JOIN "user" u ON u.id = r."userId"
     LEFT JOIN report_photo p ON p."reportId" = r.id
     CROSS JOIN LATERAL (
       SELECT (count(*) FILTER (WHERE verdict = 'DUNG'))::int AS "confirmCount",
@@ -60,6 +60,12 @@ export async function listReports(
     // Filter hidden reports before pagination so cursor pages are never starved by disputed rows.
     conditions.push(`((totals."confirmCount" - totals."disputeCount") > -3 OR r."userId" = $1 OR mine.verdict IS NOT NULL)`);
   }
+  if (!isAdmin) {
+    // Hang doi duyet: nguoi thuong chi thay bao cao da duyet (ACTIVE) va
+    // bao cao da rut nuoc (RESOLVED); bao cao cho duyet / bi tu choi khong
+    // hien tren ban do hay danh sach cong khai. Quan tri vien thay tat ca.
+    conditions.push(`r.status IN ('ACTIVE', 'RESOLVED')`);
+  }
   if (status !== "ALL") {
     params.push(status);
     conditions.push(`r.status = $${params.length}`);
@@ -90,32 +96,42 @@ export async function listReports(
   };
 }
 
-export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false, isAdmin = false } = {}) {
+export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false, isAdmin = false, forCreator = false } = {}) {
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   if (!rows.length) throw missing();
   const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
   if (!includeDisputed && !canSee(report, isAdmin)) throw missing();
+  // Hang doi duyet: bao cao cho duyet / bi tu choi chi quan tri vien va
+  // chinh tac gia (hoac nguoi vua tao bao cao do, ke ca an danh) moi xem
+  // duoc tung bao cao; nguoi khac thay 404 nhu khi bao cao khong ton tai.
+  const isOwner = report.authorId !== null && report.authorId === userId;
+  if (!isAdmin && !forCreator && !isOwner && (report.status === "PENDING" || report.status === "REJECTED")) throw missing();
   return report;
 }
 
 export async function createReport(db, ai, userId, data, ctx = {}, internalSecret = "") {
   const id = randomUUID();
+  // Hang doi duyet: moi bao cao (an danh hay da dang nhap) deu vao trang
+  // thai cho duyet (PENDING), chua hien cong khai. Chi khi quan tri vien
+  // duyet (PENDING -> ACTIVE) thi bao cao moi len ban do.
   await db.query(`INSERT INTO flood_report
-    (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description,status)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'PENDING')`,
     [id, userId, data.latitude, data.longitude, data.address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? ""]);
   if (data.photoData != null) await savePhoto(db, id, decodePhoto(data.photoData), data.waterLevelCm);
-  const created = await findReport(db, ai, userId, id, internalSecret);
-  // Thong bao canh bao ghi cung transaction voi bao cao; gui email do app.js
-  // lam sau khi commit, loi gui mail khong lam fail viec tao bao cao.
-  const alertRecipients = await notifySubscribers(db, created);
+  // forCreator: nguoi vua gui (ke ca an danh, khong co userId de doi chieu)
+  // phai thay lai bao cao minh vua tao de nhan xac nhan cho duyet.
+  const created = await findReport(db, ai, userId, id, internalSecret, { forCreator: true });
+  // Chua duyet thi khong bao cho nguoi theo doi khu vuc: thong bao + email
+  // canh bao chi gui khi quan tri vien duyet (xem resolveReport).
+  const alertRecipients = [];
   await recordAudit(db, {
     actorUserId: userId,
     action: "REPORT_CREATE",
     targetType: "flood_report",
     targetId: id,
     ctx,
-    metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl) },
+    metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl), status: "PENDING" },
   });
   return { report: created, alertRecipients };
 }
@@ -124,7 +140,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
   // Serialize votes and edits on the same report.
   const locked = await db.query('SELECT "userId" FROM flood_report WHERE id = $1 FOR UPDATE', [id]);
   if (!locked.rowCount) throw missing();
-  if (locked.rows[0].userId !== userId && !isAdmin) throw new HttpError(403, "Chỉ tác giả hoặc quản trị viên được sửa hoặc xoá báo cáo.");
+  if ((userId === null || locked.rows[0].userId !== userId) && !isAdmin) throw new HttpError(403, "Chỉ tác giả hoặc quản trị viên được sửa hoặc xoá báo cáo.");
   if (method === "DELETE") {
     await db.query("DELETE FROM flood_report WHERE id = $1", [id]);
     await recordAudit(db, {
@@ -164,15 +180,23 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
 
 export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, internalSecret = "", isAdmin = false) {
   const locked = await db.query(
-    `SELECT r."userId",
+    `SELECT r."userId", r.status,
             (SELECT count(*)::int FROM report_verification v WHERE v."reportId" = r.id AND v.verdict = 'DUNG') AS confirms
        FROM flood_report r WHERE r.id = $1 FOR UPDATE`,
     [id],
   );
   if (!locked.rowCount) throw missing();
   const row = locked.rows[0];
-  const isAuthor = row.userId === userId;
-  if (!isAuthor && !isAdmin && row.confirms < 3) {
+  const isAuthor = userId !== null && row.userId === userId;
+  // Hang doi duyet: bao cao dang cho duyet chi quan tri vien moi duyet
+  // (PENDING -> ACTIVE) hoac tu choi (PENDING -> REJECTED); chua duyet thi
+  // khong danh dau rut nuoc duoc. Tu choi bao cao da hien cung chi admin.
+  if (row.status === "PENDING") {
+    if (!isAdmin) throw new HttpError(403, "Báo cáo đang chờ quản trị viên duyệt, chưa đổi trạng thái được.");
+    if (nextStatus === "RESOLVED") throw new HttpError(400, "Báo cáo đang chờ duyệt: duyệt trước đã rồi mới đánh dấu rút nước.");
+  } else if (nextStatus === "REJECTED") {
+    if (!isAdmin) throw new HttpError(403, "Chỉ quản trị viên mới từ chối báo cáo.");
+  } else if (!isAuthor && !isAdmin && row.confirms < 3) {
     throw new HttpError(403, "Chỉ tác giả, quản trị viên hoặc điểm đã được cộng đồng xác nhận cao mới đổi trạng thái rút nước.");
   }
   await db.query(
@@ -184,6 +208,11 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
     [id, nextStatus],
   );
   const report = await findReport(db, ai, userId, id, internalSecret, { isAdmin });
+  // Duyet bao cao cho duyet: luc nay moi bao cho nguoi theo doi khu vuc
+  // (ghi cung transaction; gui email do app.js lam sau khi commit).
+  const alertRecipients = row.status === "PENDING" && nextStatus === "ACTIVE"
+    ? await notifySubscribers(db, report)
+    : [];
   await recordAudit(db, {
     actorUserId: userId,
     action: "REPORT_RESOLVE",
@@ -192,12 +221,16 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
     ctx,
     metadata: { status: nextStatus, byAdmin: isAdmin },
   });
-  return report;
+  return { report, alertRecipients };
 }
 
 export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, internalSecret = "") {
-  const locked = await db.query('SELECT "userId" FROM flood_report WHERE id = $1 FOR UPDATE', [id]);
+  const locked = await db.query('SELECT "userId", status FROM flood_report WHERE id = $1 FOR UPDATE', [id]);
   if (!locked.rowCount) throw missing();
+  // Hang doi duyet: chi xac minh duoc bao cao da duyet; bao cao cho duyet
+  // hoac bi tu choi thi chua/khong xac minh duoc.
+  if (locked.rows[0].status === "PENDING") throw new HttpError(403, "Báo cáo đang chờ duyệt, chưa xác minh được.");
+  if (locked.rows[0].status === "REJECTED") throw new HttpError(403, "Báo cáo này đã bị từ chối nên không xác minh được.");
   if (locked.rows[0].userId === userId) throw new HttpError(403, "Bạn không thể tự xác minh báo cáo của mình.");
   if (method === "POST") {
     // Allow new voters to cast a vote on disputed/hidden reports so false-dispute deadlocks can recover.
@@ -285,7 +318,9 @@ export async function deleteComment(db, userId, reportId, commentId, ctx = {}, i
 
 export async function getReportInsights(db, aiUrl, userId, internalSecret = "") {
   const { rows } = await db.query(selectReport + ' ORDER BY r."createdAt" DESC LIMIT 500', [userId]);
-  return fetchAiInsights(aiUrl, rows, internalSecret);
+  // Thong ke chi tinh bao cao da duyet (ACTIVE) va da rut nuoc (RESOLVED);
+  // bao cao cho duyet / bi tu choi khong dem vao so lieu.
+  return fetchAiInsights(aiUrl, rows.filter(r => r.status === "ACTIVE" || r.status === "RESOLVED"), internalSecret);
 }
 
 export async function transaction(pool, work) {

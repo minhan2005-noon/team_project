@@ -25,6 +25,17 @@ function isAllowedRoute(segments: string[], method: string) {
   return false;
 }
 
+/* Tuyen cong khai (khong can dang nhap): xem danh sach + 1 bao cao + anh,
+   gui bao cao moi, xem binh luan. Con lai (xac minh, sua/xoa, doi trang
+   thai, gui binh luan, thong ke) van can dang nhap; thong ke chi admin. */
+function isPublicRoute(segments: string[], method: string) {
+  if (segments.length === 0) return method === "GET" || method === "POST";
+  if (segments.length === 1) return method === "GET" && segments[0] !== "insights";
+  if (segments.length === 2 && segments[1] === "photo") return method === "GET";
+  if (segments.length === 2 && segments[1] === "comments") return method === "GET";
+  return false;
+}
+
 async function handle(request: NextRequest, context: Context) {
   const { segments = [] } = await context.params;
   if (!isAllowedRoute(segments, request.method)) {
@@ -36,7 +47,7 @@ async function handle(request: NextRequest, context: Context) {
     (segments.length === 0 || segments.length === 1 || (segments.length === 2 && segments[1] === "photo"))
       ? request.nextUrl.search
       : "";
-  return proxyToBackend(request, path, passSearch);
+  return proxyToBackend(request, path, passSearch, isPublicRoute(segments, request.method));
 }
 
 export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };

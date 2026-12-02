@@ -8,6 +8,7 @@ import type { GeoPoint } from "@/lib/routing";
 interface ChatbotPanelProps {
   reports: StoredReport[];
   visibleReports: StoredReport[];
+  loggedIn: boolean;
   onFocusReport: (id: string, lat: number, lng: number) => void;
   onLoadRoute: (from: GeoPoint, to: GeoPoint) => void;
 }
@@ -53,7 +54,7 @@ function downloadChatLog() {
   }
 }
 
-export default function ChatbotPanel({ reports, visibleReports, onFocusReport, onLoadRoute }: ChatbotPanelProps) {
+export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocusReport, onLoadRoute }: ChatbotPanelProps) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([{ role: "bot", text: WELCOME }]);
   const [input, setInput] = useState("");
@@ -114,10 +115,11 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
     <div className="fixed bottom-6 right-6 z-50 flex h-[min(70vh,540px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-cyan-500/30 bg-slate-900/95 text-slate-100 shadow-2xl shadow-black/50 backdrop-blur">
       <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
         <div>
-          <p className="text-sm font-bold text-cyan-300">Trợ lý ngập AI</p>
+          <p className="text-sm font-bold text-cyan-300">Trợ lý bản đồ ngập</p>
           <p className="text-xs text-slate-400">Trả lời bằng dữ liệu ngập thật trên bản đồ</p>
         </div>
         <div className="flex items-center gap-1">
+          {loggedIn ? (
           <button
             type="button"
             onClick={downloadChatLog}
@@ -127,6 +129,7 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
           >
             Tải log
           </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -137,6 +140,12 @@ export default function ChatbotPanel({ reports, visibleReports, onFocusReport, o
         </button>
         </div>
       </div>
+
+      {!loggedIn ? (
+        <p className="shrink-0 border-b border-white/10 bg-cyan-500/10 px-4 py-2 text-xs leading-relaxed text-cyan-200">
+          Bạn đang xem bản rút gọn. <a className="font-bold underline" href="/login">Đăng nhập</a> để hỏi trợ lý mọi câu hỏi.
+        </p>
+      ) : null}
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {messages.map((m, i) => (

@@ -14,6 +14,7 @@ import {
 interface AlertBadgeProps {
   /* Tam ban do dang hien: nut "Theo doi khu vuc nay" dang ky dung tam nay. */
   center: { lat: number; lng: number };
+  loggedIn: boolean;
   onToast: (message: string) => void;
 }
 
@@ -22,7 +23,7 @@ interface AlertBadgeProps {
    vi tri tam ban do hien tai (POST /api/alert-subscriptions).
    API do W2 lam phia backend; neu API chua co (404/503) thi hien ro
    "dang cho backend" thay vi bao loi chung chung. */
-export default function AlertBadge({ center, onToast }: AlertBadgeProps) {
+export default function AlertBadge({ center, loggedIn, onToast }: AlertBadgeProps) {
   const [open, setOpen] = useState(false);
   const [alerts, setAlerts] = useState<FloodAlert[]>([]);
   const [subscriptions, setSubscriptions] = useState<AlertSubscription[]>([]);
@@ -45,8 +46,11 @@ export default function AlertBadge({ center, onToast }: AlertBadgeProps) {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (loggedIn) void load();
+  }, [load, loggedIn]);
+
+  /* Chưa đăng nhập thì không hiện chuông cảnh báo. */
+  if (!loggedIn) return null;
 
   const unread = alerts.filter((a) => !a.read).length;
 
@@ -119,8 +123,7 @@ export default function AlertBadge({ center, onToast }: AlertBadgeProps) {
           </div>
           {unavailable ? (
             <p className="mt-2 text-xs text-muted">
-              Tính năng cảnh báo đang chờ backend (API /api/alerts chưa có). Giao diện đã xong theo đúng hợp
-              đồng API, sẽ tự hiện khi backend của W2 lên.
+              Tính năng cảnh báo tạm thời chưa dùng được, thử lại sau.
             </p>
           ) : loading && alerts.length === 0 ? (
             <p className="mt-2 text-xs text-muted">Đang tải cảnh báo…</p>

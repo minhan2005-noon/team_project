@@ -139,6 +139,9 @@ export class SlidingRateLimiter {
       read: { max: 180, windowMs: 60_000 },
       mutate: { max: 45, windowMs: 60_000 },
       reportCreate: { max: 12, windowMs: 60_000 },
+      // Hang doi duyet: gioi han theo gio cho viec gui bao cao (60/gio cho
+      // moi nguoi / moi IP) de 1 dia chi khong tran hang doi bang bao cao rac.
+      reportCreateHourly: { max: 60, windowMs: 3_600_000 },
       commentCreate: { max: 25, windowMs: 60_000 },
       shopReserve: { max: 20, windowMs: 60_000 },
       ...limits,
