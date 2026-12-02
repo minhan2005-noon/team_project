@@ -9,7 +9,10 @@ END $$;
 
 CREATE TABLE IF NOT EXISTS flood_report (
   id TEXT PRIMARY KEY,
-  "userId" TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  -- Bao cao an danh luu userId NULL (ban do cong khai 02/12/2026); chi
+  -- bao cao cua tai khoan dang nhap moi co userId. Khop voi migration
+  -- frontend/prisma/migrations/public_reports_admin.sql tren Neon.
+  "userId" TEXT REFERENCES "user"(id) ON DELETE CASCADE ON UPDATE CASCADE,
   latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
   longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
   address TEXT NOT NULL CHECK (length(trim(address)) BETWEEN 1 AND 300),

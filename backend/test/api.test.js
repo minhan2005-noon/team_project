@@ -224,9 +224,11 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const catalogAfter = await request("GET", "/api/shop", "reader", undefined, 200);
   assert.equal(catalogAfter.products.find(p => p.id === firstProduct.id).stock, firstProduct.stock);
 
-  // AI insights & personal audit log
-  const insights = await request("GET", `${list}/insights`, "reader", undefined, 200);
+  // AI insights & audit log (chi quan tri vien tu dot cong khai 02/12/2026)
+  await request("GET", `${list}/insights`, "reader", undefined, 403);
+  const insights = await request("GET", `${list}/insights`, "admin", undefined, 200);
   assert.equal(insights.totalActive, 3);
-  const audit = await request("GET", "/api/audit", "reader", undefined, 200);
+  await request("GET", "/api/audit", "reader", undefined, 403);
+  const audit = await request("GET", "/api/audit", "admin", undefined, 200);
   assert.ok(audit.logs.length >= 3);
 });
