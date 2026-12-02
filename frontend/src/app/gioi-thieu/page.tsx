@@ -63,11 +63,11 @@ const STEPS = [
 ];
 
 const TEAM = [
-  { name: "Ân", role: "Frontend — giao diện + bản đồ" },
-  { name: "Phát", role: "Auth + Backend — đăng nhập, CRUD" },
-  { name: "Quân", role: "Database — schema + Neon" },
-  { name: "Tuấn", role: "AI — lọc báo cáo sai" },
-  { name: "Ngọc", role: "Deploy + Môi trường + viết case + tester" },
+  { name: "Ân", role: "Giao diện + bản đồ" },
+  { name: "Phát", role: "Máy chủ + đăng nhập — thêm/sửa/xóa dữ liệu" },
+  { name: "Quân", role: "Cơ sở dữ liệu — thiết kế bảng + lưu trữ" },
+  { name: "Tuấn", role: "Trí tuệ nhân tạo — lọc báo cáo sai" },
+  { name: "Ngọc", role: "Triển khai + môi trường + kiểm thử" },
 ];
 
 function CardIcon({ kind }: { kind: string }) {
@@ -322,7 +322,7 @@ export default function GioiThieuPage() {
             href="/login"
             className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
           >
-            Đăng nhập
+            Quản trị
           </Link>
           <Link
             href="/"

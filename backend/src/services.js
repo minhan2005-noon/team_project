@@ -126,7 +126,7 @@ function localScoreReports(reports) {
       hidden,
       confidenceLevel,
       riskFlags,
-      aiReason: "Điểm dự phòng cục bộ (dịch vụ AI tạm thời không phản hồi).",
+      aiReason: "Điểm tin cậy tạm tính theo quy tắc có sẵn.",
       nearbyCount,
       authorReputation: reputation,
       aiFallback: true,
@@ -231,7 +231,7 @@ export async function fetchAiInsights(aiUrl, reports, internalSecret = "") {
       suspiciousCount: reports.filter(r => (r.confirmCount - r.disputeCount) <= -3).length,
       resolvedCount: reports.filter(r => r.status === "RESOLVED").length,
       riskLevel: severeCount >= 5 ? "CRITICAL" : severeCount >= 2 ? "HIGH" : active.length >= 1 ? "MODERATE" : "LOW",
-      advisory: "Chế độ thống kê dự phòng cục bộ (dịch vụ phân tích cụm AI đang tạm gián đoạn).",
+      advisory: "Đang thống kê bằng cách dự phòng.",
       hotspots: [],
       aiFallback: true,
     };

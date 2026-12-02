@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type MouseEvent } from "react";
-import { signIn } from "@/lib/auth-client";
+import { authClient, signIn } from "@/lib/auth-client";
 import { useAuthTransition } from "@/components/AuthTransitionContext";
 
 export default function LoginPage() {
@@ -44,37 +44,40 @@ export default function LoginPage() {
       res = await signIn.email({ email: cleanEmail, password });
     } catch {
       setLoading(false);
-      setError("Không kết nối được máy chủ đăng nhập. Hãy kiểm tra http://localhost:3100.");
+      setError("Không kết nối được, vui lòng thử lại sau.");
       return;
     }
     setLoading(false);
     if (res.error) {
       if (res.error.status >= 500) {
-        const isDev3000 = typeof window !== "undefined" && window.location.hostname === "localhost" && window.location.port === "3000";
-        setError(
-          isDev3000
-            ? "Cổng 3000 đang thiếu cấu hình DB thật. Hãy chuyển sang http://localhost:3100 của Docker."
-            : "Máy chủ đăng nhập tạm thời chưa kết nối được cơ sở dữ liệu.",
-        );
+        setError("Máy chủ đăng nhập tạm thời chưa sẵn sàng. Vui lòng thử lại sau.");
       } else if (res.error.status === 429 || res.error.code === "TOO_MANY_REQUESTS") {
         setError("Bạn thử đăng nhập quá nhanh. Vui lòng đợi vài giây rồi thử lại.");
       } else if (res.error.status === 403 || res.error.code === "INVALID_ORIGIN") {
-        setError("Nguồn truy cập chưa hợp lệ (kiểm tra BETTER_AUTH_URL).");
+        setError("Đăng nhập từ trang này chưa được cho phép, vui lòng thử lại sau.");
       } else {
         setError("Email hoặc mật khẩu chưa đúng. Kiểm tra lại rồi thử lại.");
       }
       return;
     }
-    // Đăng nhập xong: thẻ bay vào cổng vũ trụ (0.55s) rồi mới sang bản đồ;
+    // Đăng nhập xong: thẻ bay vào cổng vũ trụ (0.55s) rồi mới chuyển trang;
     // cờ justLoggedIn để bản đồ mở ra từ vũ trụ thay vì cắt đột ngột.
+    // Quản trị viên về trang quản trị, thành viên về bản đồ.
     setExiting(true);
     try {
       window.sessionStorage.setItem("justLoggedIn", "1");
     } catch {
       /* bỏ qua nếu không ghi được */
     }
+    let dest = "/";
+    try {
+      const sess = await authClient.getSession();
+      if ((sess.data?.user as { role?: unknown } | undefined)?.role === "ADMIN") dest = "/admin";
+    } catch {
+      /* không đọc được phiên thì về bản đồ */
+    }
     window.setTimeout(() => {
-      router.push("/");
+      router.push(dest);
       router.refresh();
     }, 550);
   }
@@ -90,7 +93,7 @@ export default function LoginPage() {
           </svg>
         </span>
         <h1 className="title-gradient mt-3 text-xl font-extrabold">Đăng nhập</h1>
-        <p className="mt-1 text-sm text-muted">Vào để báo điểm ngập và xác minh báo cáo.</p>
+        <p className="mt-1 text-sm text-muted">Dành cho quản trị viên và thành viên nhóm. Người dân xem bản đồ và báo ngập không cần đăng nhập.</p>
       </div>
       <form onSubmit={submit} className="mt-5">
         <label htmlFor="login-email" className="block text-sm font-semibold">Email</label>
@@ -129,11 +132,8 @@ export default function LoginPage() {
           Quên mật khẩu?
         </Link>
       </p>
-      <p className="mt-2 text-center text-sm text-muted">
-        Chưa có tài khoản?{" "}
-        <Link href="/register" onClick={go("/register")} className="font-semibold text-brand">
-          Đăng ký
-        </Link>
+      <p className="mt-2 text-center text-xs text-muted">
+        Tài khoản do quản trị viên cấp. Cần tài khoản mới? Liên hệ quản trị viên.
       </p>
     </div>
   );

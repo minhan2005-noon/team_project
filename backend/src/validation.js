@@ -42,7 +42,7 @@ export const reservationSchema = z.strictObject({ productId: z.string().trim().m
 
 export async function readBody(req, schema) {
   if (req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json") {
-    throw new HttpError(415, "Gửi dữ liệu dưới dạng application/json.");
+    throw new HttpError(415, "Dữ liệu gửi lên không đúng định dạng.");
   }
   const chunks = [];
   let size = 0;
@@ -58,7 +58,7 @@ export async function readBody(req, schema) {
   try {
     value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
-    throw new HttpError(400, "Nội dung JSON không hợp lệ.");
+    throw new HttpError(400, "Nội dung gửi lên không đúng định dạng.");
   }
   const parsed = schema.safeParse(value);
   if (!parsed.success) {

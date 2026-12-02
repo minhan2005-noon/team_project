@@ -187,7 +187,7 @@ export default function ReportForm({
             if (!chosen) return;
             if (!["image/jpeg", "image/png", "image/webp"].includes(chosen.type) || chosen.size > 2 * 1024 * 1024) {
               e.target.value = "";
-              setError("Chọn ảnh JPEG, PNG hoặc WebP có dung lượng tối đa 2 MiB.");
+              setError("Chọn ảnh JPEG, PNG hoặc WebP có dung lượng tối đa 2 MB.");
               return;
             }
             setFile(chosen);
@@ -195,7 +195,7 @@ export default function ReportForm({
             setPhotoChanged(true);
             setError("");
           }} />
-        <p id="report-file-help" className="mt-1 text-xs text-muted">JPEG, PNG hoặc WebP · Tối đa 2 MiB</p>
+        <p id="report-file-help" className="mt-1 text-xs text-muted">JPEG, PNG hoặc WebP · Tối đa 2 MB</p>
         <label htmlFor="report-photo" className="mt-2 block text-xs text-muted">Hoặc dán đường dẫn ảnh</label>
         <input
           id="report-photo"

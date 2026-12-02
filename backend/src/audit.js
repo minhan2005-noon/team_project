@@ -1,12 +1,16 @@
-export async function listAuditAndSecurity(db, userId, rateLimiter) {
+/* Nhat ky cho trang quan tri: quan tri vien xem TOAN BO su kien (khong loc
+   theo nguoi goi); tai khoan thuong chi xem su kien cua chinh minh. */
+export async function listAuditAndSecurity(db, userId, rateLimiter, isAdmin = false) {
+  const actorFilter = isAdmin ? "" : `WHERE "actorUserId" = $1`;
+  const actorParams = isAdmin ? [] : [userId];
   const [{ rows: logs }, { rows: summaryRows }, { rows: triggerRows }] = await Promise.all([
     db.query(
       `SELECT id, action, "targetType", "targetId", "ipAddress", "requestId", status, metadata, "createdAt"
          FROM audit_log
-        WHERE "actorUserId" = $1
+        ${actorFilter}
         ORDER BY "createdAt" DESC
         LIMIT 40`,
-      [userId],
+      actorParams,
     ),
     db.query(
       `SELECT
@@ -14,8 +18,8 @@ export async function listAuditAndSecurity(db, userId, rateLimiter) {
          (count(*) FILTER (WHERE status = 'BLOCKED'))::int AS "blockedEvents",
          (count(*) FILTER (WHERE "createdAt" > now() - interval '24 hours'))::int AS "eventsLast24h"
          FROM audit_log
-        WHERE "actorUserId" = $1`,
-      [userId],
+        ${actorFilter}`,
+      actorParams,
     ),
     // Do not claim an append-only audit trail: check the real trigger that
     // blocks UPDATE/DELETE on audit_log (database/security_audit.sql).

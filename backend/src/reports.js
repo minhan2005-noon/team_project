@@ -12,13 +12,13 @@ const selectReport = `
          EXISTS (SELECT 1 FROM report_photo other
                   WHERE other.hash = p.hash AND other."reportId" <> r.id) AS "duplicatePhoto",
          r.description, r.status, r."resolvedAt", r."updatedAt", r."createdAt",
-         u.name AS "authorName", r."userId" = $1 AS "isOwner", r."userId" AS "authorId",
+         COALESCE(u.name, 'Người dân') AS "authorName", COALESCE(r."userId" = $1, false) AS "isOwner", r."userId" AS "authorId",
          totals."confirmCount", totals."disputeCount", mine.verdict AS "myVerdict",
          recent."confirmRecent", recent."disputeRecent",
          author_history."authorPriorConfirm", author_history."authorPriorDispute",
          comments."commentCount"
     FROM flood_report r
-    JOIN "user" u ON u.id = r."userId"
+    LEFT JOIN "user" u ON u.id = r."userId"
     LEFT JOIN report_photo p ON p."reportId" = r.id
     CROSS JOIN LATERAL (
       SELECT (count(*) FILTER (WHERE verdict = 'DUNG'))::int AS "confirmCount",
@@ -124,7 +124,7 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
   // Serialize votes and edits on the same report.
   const locked = await db.query('SELECT "userId" FROM flood_report WHERE id = $1 FOR UPDATE', [id]);
   if (!locked.rowCount) throw missing();
-  if (locked.rows[0].userId !== userId && !isAdmin) throw new HttpError(403, "Chỉ tác giả hoặc quản trị viên được sửa hoặc xoá báo cáo.");
+  if ((userId === null || locked.rows[0].userId !== userId) && !isAdmin) throw new HttpError(403, "Chỉ tác giả hoặc quản trị viên được sửa hoặc xoá báo cáo.");
   if (method === "DELETE") {
     await db.query("DELETE FROM flood_report WHERE id = $1", [id]);
     await recordAudit(db, {
@@ -171,7 +171,7 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
   );
   if (!locked.rowCount) throw missing();
   const row = locked.rows[0];
-  const isAuthor = row.userId === userId;
+  const isAuthor = userId !== null && row.userId === userId;
   if (!isAuthor && !isAdmin && row.confirms < 3) {
     throw new HttpError(403, "Chỉ tác giả, quản trị viên hoặc điểm đã được cộng đồng xác nhận cao mới đổi trạng thái rút nước.");
   }

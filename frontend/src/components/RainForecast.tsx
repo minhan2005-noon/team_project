@@ -28,7 +28,7 @@ export default function RainForecast() {
     return (
       <div className="border-b border-line px-4 py-3">
         <p className="text-xs font-bold">Dự báo mưa (TP.HCM)</p>
-        <p className="mt-1 text-xs text-muted">Chưa tải được dự báo mưa từ Open-Meteo.</p>
+        <p className="mt-1 text-xs text-muted">Chưa tải được dự báo mưa.</p>
       </div>
     );
   }
@@ -65,7 +65,7 @@ export default function RainForecast() {
         })}
       </div>
       <p className="mt-1.5 text-[10px] text-muted">
-        Nguồn: Open-Meteo · Dự báo theo giờ, cập nhật lúc{" "}
+        Dự báo theo giờ, cập nhật lúc{" "}
         {new Date(forecast.fetchedAt).toLocaleTimeString("vi-VN")} · Mưa to chưa chắc ngập, xem thêm báo cáo thật
         trên bản đồ.
       </p>

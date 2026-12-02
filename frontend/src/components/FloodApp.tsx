@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "./Header";
 import FloodList from "./FloodList";
-import InsightsPanel from "./InsightsPanel";
+import DropMascot from "./DropMascot";
 import ReportForm from "./ReportForm";
 import RoutePanel, { type RouteMode } from "./RoutePanel";
 import ShopPanel from "./ShopPanel";
@@ -25,7 +25,6 @@ import {
   postComment,
   removeComment,
   type ConfidenceLevel,
-  type FloodHotspot,
   type ReportComment,
   type ReportInput,
   type StoredReport,
@@ -60,7 +59,7 @@ const CONFIDENCE_BADGE: Record<ConfidenceLevel, { label: string; cls: string }> 
 };
 
 const RISK_FLAG_LABEL: Record<string, string> = {
-  DUPLICATE_PHOTO: "Ảnh trùng SHA-256",
+  DUPLICATE_PHOTO: "Ảnh trùng với báo cáo khác",
   EXTREME_WATER_LEVEL: "Mức nước cao bất thường",
   HIGH_DISPUTE_RATIO: "Nhiều phản đối",
   RESOLVED: "Đã rút nước",
@@ -103,16 +102,15 @@ export default function FloodApp() {
   const [activeRouteMode, setActiveRouteMode] = useState<RouteMode>("driving");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
-  const [sidebarTab, setSidebarTab] = useState<"list" | "route" | "shop" | "ai">("list");
+  const [sidebarTab, setSidebarTab] = useState<"list" | "route" | "shop">("list");
   const [showEateries, setShowEateries] = useState(false);
   const [eateries, setEateries] = useState<Eatery[]>([]);
   const [mapBounds, setMapBounds] = useState<[[number, number], [number, number]] | null>(null);
   const [reportAreas, setReportAreas] = useState<Record<string, AreaDetail>>({});
   const [pickedAddress, setPickedAddress] = useState<string | null>(null);
   const [liveToast, setLiveToast] = useState("");
+  const [toastMascot, setToastMascot] = useState(false);
   const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>(PICKUP_POINTS);
-  const [hotspots, setHotspots] = useState<FloodHotspot[]>([]);
-  const [showHotspots, setShowHotspots] = useState(true);
   const [comments, setComments] = useState<ReportComment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
@@ -187,7 +185,10 @@ export default function FloodApp() {
   /* Toast bao cao moi tu bien mat sau 5 giay. */
   useEffect(() => {
     if (!liveToast) return;
-    const t = window.setTimeout(() => setLiveToast(""), 5000);
+    const t = window.setTimeout(() => {
+      setLiveToast("");
+      setToastMascot(false);
+    }, 5000);
     return () => window.clearTimeout(t);
   }, [liveToast]);
 
@@ -366,6 +367,10 @@ export default function FloodApp() {
   }
 
   async function handleVote(report: StoredReport, verdict: Verdict | null) {
+    if (!session) {
+      setLiveToast("Đăng nhập để xác minh báo cáo này.");
+      return;
+    }
     try {
       const path = "/" + report.id + "/verification";
       await change(path, verdict ? (report.myVerdict ? "PATCH" : "POST") : "DELETE", verdict ? { verdict } : undefined);
@@ -441,6 +446,7 @@ export default function FloodApp() {
     setEditing(null);
     setSidebarTab("list");
     setLiveToast("Đã lưu báo cáo.");
+    setToastMascot(true);
   }
 
   /* Bam 1 diem tren ban do khi dang chon vi tri bao ngap: ghim dung diem do,
@@ -541,6 +547,15 @@ export default function FloodApp() {
       />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <aside className="order-2 flex min-h-0 w-full flex-1 flex-col border-t border-line bg-white lg:order-1 lg:w-[380px] lg:flex-none lg:shrink-0 lg:border-r lg:border-t-0">
+          {isAdmin ? (
+            <a
+              href="/admin"
+              className="flex shrink-0 items-center justify-between border-b border-line bg-brand-light px-4 py-2.5 text-sm font-bold text-brand-dark hover:brightness-110"
+            >
+              <span>Mở trang quản trị</span>
+              <span aria-hidden="true">&gt;</span>
+            </a>
+          ) : null}
           <div className="flex shrink-0 border-b border-line">
             <button
               type="button"
@@ -578,18 +593,6 @@ export default function FloodApp() {
               }
             >
               Mua nhanh
-            </button>
-            <button
-              type="button"
-              onClick={() => setSidebarTab("ai")}
-              className={
-                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
-                (sidebarTab === "ai"
-                  ? "-mb-px border-b-2 border-brand text-brand"
-                  : "text-muted hover:text-ink")
-              }
-            >
-              AI &amp; An ninh
             </button>
           </div>
           {sidebarTab === "list" ? (
@@ -640,7 +643,6 @@ export default function FloodApp() {
               </div>
               {loadError && <div role="alert" className="border-b border-line px-4 py-2 text-xs text-amber-400">
                 {loadError} <button className="font-bold underline" onClick={() => void refresh()}>Thử lại</button>
-                {" · "}<a className="underline" href="/login">Đăng nhập</a>
               </div>}
               <div className="border-b border-line p-4">
             <input
@@ -689,7 +691,7 @@ export default function FloodApp() {
               {filtered.length} điểm ngập · điểm càng cũ càng mờ
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <AlertBadge center={mapCenter} onToast={setLiveToast} />
+              <AlertBadge center={mapCenter} loggedIn={!!session} onToast={setLiveToast} />
               {outboxCount > 0 ? (
                 <button
                   type="button"
@@ -742,7 +744,7 @@ export default function FloodApp() {
               <div className="mt-3">
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-semibold text-muted">
-                    Điểm AI {selected.trustScore.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} · {selected.hidden ? "Đã ẩn" : selected.status === "RESOLVED" ? "Đã rút nước" : "Đang hiển thị"}
+                    Độ tin cậy {selected.trustScore.toLocaleString("vi-VN", { maximumFractionDigits: 2 })} · {selected.hidden ? "Đã ẩn" : selected.status === "RESOLVED" ? "Đã rút nước" : "Đang hiển thị"}
                   </span>
                   {selected.confidenceLevel ? (
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${CONFIDENCE_BADGE[selected.confidenceLevel].cls}`}>
@@ -787,13 +789,14 @@ export default function FloodApp() {
                   <button disabled={saving} className="text-red-400 underline" onClick={() => void deleteReport(selected)}>Xóa báo cáo</button>
                 </div>}
                 {isAdmin && !selected.isOwner ? (
-                  <p className="mt-1 text-[11px] text-muted">Quyền quản trị: bạn có thể sửa hoặc xóa báo cáo này. Quyền đã kiểm tra lại phía server.</p>
+                  <p className="mt-1 text-[11px] text-muted">Bạn đang dùng quyền quản trị nên sửa hoặc xóa được báo cáo này.</p>
                 ) : null}
 
                 <div className="mt-3 border-t border-line pt-3">
                   <p className="text-xs font-bold text-ink">
                     Cập nhật hiện trường ({comments.length})
                   </p>
+                  {session ? (
                   <div className="mt-2 flex gap-1.5">
                     <input
                       value={commentText}
@@ -817,6 +820,11 @@ export default function FloodApp() {
                       Gửi
                     </button>
                   </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted">
+                      <a className="font-bold text-brand underline" href="/login">Đăng nhập</a> để cập nhật hiện trường.
+                    </p>
+                  )}
                   {commentsLoading ? (
                     <p className="mt-2 text-[11px] text-muted">Đang tải bình luận…</p>
                   ) : comments.length > 0 ? (
@@ -875,18 +883,12 @@ export default function FloodApp() {
             </div>
           ) : sidebarTab === "shop" ? (
             <ShopPanel
+              loggedIn={!!session}
               onRouteToPickup={handleRouteToPickup}
               onPickupPointsLoaded={setPickupPoints}
               onToast={setLiveToast}
             />
-          ) : (
-            <InsightsPanel
-              showHotspots={showHotspots}
-              onToggleHotspots={() => setShowHotspots((v) => !v)}
-              onHotspotsChange={setHotspots}
-              onFocusHotspot={(lat, lng) => setFocus([lat, lng])}
-            />
-          )}
+          ) : null}
         </aside>
 
         <main className="relative isolate order-1 h-[44dvh] min-w-0 shrink-0 overflow-hidden lg:order-2 lg:h-auto lg:flex-1">
@@ -913,8 +915,6 @@ export default function FloodApp() {
             onRouteToPickup={handleRouteToPickup}
             reportAreas={reportAreas}
             picked={picked}
-            hotspots={hotspots}
-            showHotspots={showHotspots}
           />
           <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
             <span className="map-word bottom-2 left-4 text-[64px] lg:text-[110px]">NGẬP</span>
@@ -966,14 +966,16 @@ export default function FloodApp() {
         />
       ) : null}
       {liveToast ? (
-        <div role="status" className="fixed bottom-4 left-4 z-[60] max-w-sm animate-fade-up rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
-          {liveToast}
+        <div role="status" className="fixed bottom-4 left-4 z-[60] flex max-w-sm animate-fade-up items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
+          {toastMascot ? <DropMascot size={30} /> : null}
+          <span>{liveToast}</span>
         </div>
       ) : null}
       {showCosmic ? <div className="map-cosmic-entrance" /> : null}
       <ChatbotPanel
         reports={reports}
         visibleReports={visibleReports}
+        loggedIn={!!session}
         onFocusReport={(id) => handleChatFocus(id)}
         onLoadRoute={handleChatRoute}
       />

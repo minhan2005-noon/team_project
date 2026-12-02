@@ -1,12 +1,14 @@
 import { createAuthClient } from "better-auth/react";
-import { emailOTPClient } from "better-auth/client/plugins";
+import { adminClient, emailOTPClient } from "better-auth/client/plugins";
 
 /* Client Better Auth dùng trong các trang (client component).
    emailOTPClient thêm nhóm hàm authClient.emailOtp: requestPasswordReset,
-   checkVerificationOtp, resetPassword. */
+   checkVerificationOtp, resetPassword.
+   adminClient thêm nhóm hàm authClient.admin: createUser, setRole,
+   listUsers... — chỉ tài khoản quản trị mới gọi được (server kiểm tra). */
 
 export const authClient = createAuthClient({
-  plugins: [emailOTPClient()],
+  plugins: [adminClient(), emailOTPClient()],
 });
 
 export const { signIn, signUp, signOut, useSession } = authClient;

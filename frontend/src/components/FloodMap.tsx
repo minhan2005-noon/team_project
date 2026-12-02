@@ -161,7 +161,7 @@ export default function FloodMap({
         onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
         className="absolute bottom-8 left-3 z-[450] rounded-full border border-cyan-400/50 bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-cyan-200 shadow-lg backdrop-blur hover:bg-slate-800"
       >
-        {tileMode === "dark" ? "Nền: Tối · Đổi OSM rõ đường" : "Nền: OSM · Đổi nền Tối"}
+        {tileMode === "dark" ? "Nền tối · Đổi sang nền sáng" : "Nền sáng · Đổi sang nền tối"}
       </button>
       <MapContainer center={MAP_CENTER} zoom={MAP_ZOOM} bounds={VIETNAM_BOUNDS} scrollWheelZoom className="neon-map h-full w-full">
         {tileMode === "dark" ? (
@@ -286,7 +286,7 @@ export default function FloodMap({
               >
                 <Tooltip direction="top" opacity={1}>
                   <div style={{ minWidth: 180 }}>
-                    <p style={{ fontWeight: 800, color }}>Cụm điểm ngập AI ({h.reportCount} điểm)</p>
+                    <p style={{ fontWeight: 800, color }}>Vùng ngập tập trung ({h.reportCount} điểm)</p>
                     <p>Mực nước tối đa: {h.maxWaterLevelCm} cm · TB: {h.avgWaterLevelCm} cm</p>
                   </div>
                 </Tooltip>
