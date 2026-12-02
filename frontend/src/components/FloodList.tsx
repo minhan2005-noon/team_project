@@ -5,6 +5,7 @@ import type { StoredReport } from "@/lib/reports";
 import { ageOpacity, severityOf } from "@/lib/flood";
 import type { CSSProperties } from "react";
 import TimeAgo from "./TimeAgo";
+import DropMascot from "./DropMascot";
 
 interface FloodListProps {
   reports: StoredReport[];
@@ -20,7 +21,11 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
   return (
     <div>
       {reports.length === 0 ? (
-        <p className="p-4 text-sm text-muted">Chưa có điểm ngập nào khớp bộ lọc.</p>
+        <div className="flex flex-col items-center px-4 py-8 text-center">
+          <DropMascot size={64} />
+          <p className="mt-3 text-sm font-semibold">Chưa có điểm ngập nào khớp bộ lọc.</p>
+          <p className="mt-1 text-xs text-muted">Thử đổi bộ lọc, hoặc báo điểm ngập mới cho mọi người cùng biết.</p>
+        </div>
       ) : null}
       {reports.map((r, i) => {
         const sev = severityOf(r.waterLevelCm);

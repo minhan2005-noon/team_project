@@ -36,13 +36,13 @@ export const alertSubscriptionSchema = z.strictObject({
   longitude: fields.longitude,
   radiusM: z.number().int().min(100).max(50000),
 });
-export const resolveSchema = z.strictObject({ status: z.enum(["ACTIVE", "RESOLVED"]) });
+export const resolveSchema = z.strictObject({ status: z.enum(["ACTIVE", "RESOLVED", "REJECTED"]) });
 export const commentSchema = z.strictObject({ content: safeString(1, 500) });
 export const reservationSchema = z.strictObject({ productId: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/) });
 
 export async function readBody(req, schema) {
   if (req.headers["content-type"]?.split(";")[0].trim().toLowerCase() !== "application/json") {
-    throw new HttpError(415, "Gửi dữ liệu dưới dạng application/json.");
+    throw new HttpError(415, "Dữ liệu gửi lên không đúng định dạng.");
   }
   const chunks = [];
   let size = 0;
@@ -58,7 +58,7 @@ export async function readBody(req, schema) {
   try {
     value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
-    throw new HttpError(400, "Nội dung JSON không hợp lệ.");
+    throw new HttpError(400, "Nội dung gửi lên không đúng định dạng.");
   }
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
@@ -105,8 +105,8 @@ export function pagination(query) {
   }
 
   const statusRaw = query.get("status") ?? "ALL";
-  if (!["ALL", "ACTIVE", "RESOLVED"].includes(statusRaw)) {
-    throw new HttpError(400, "Trạng thái lọc phải là ALL, ACTIVE hoặc RESOLVED.");
+  if (!["ALL", "ACTIVE", "RESOLVED", "PENDING", "REJECTED"].includes(statusRaw)) {
+    throw new HttpError(400, "Trạng thái lọc phải là ALL, ACTIVE, RESOLVED, PENDING hoặc REJECTED.");
   }
 
   const severityRaw = query.get("severity") ?? "all";

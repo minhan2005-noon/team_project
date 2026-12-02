@@ -93,7 +93,7 @@ export function useReports(live: boolean, includeDisputed = false) {
     };
   }, [live, refresh]);
 
-  async function change(path: string, method: string, body?: ReportInput | { verdict: Verdict } | { status: "ACTIVE" | "RESOLVED" }) {
+  async function change(path: string, method: string, body?: ReportInput | { verdict: Verdict } | { status: "ACTIVE" | "RESOLVED" | "PENDING" | "REJECTED" }) {
     if (locked.current) throw new Error("Một thay đổi đang được lưu.");
     locked.current = true;
     ++revision.current;
@@ -104,6 +104,10 @@ export function useReports(live: boolean, includeDisputed = false) {
       const id = report?.id || path.split("/")[1] || path.slice(1);
       setReports((previous) => {
         const remaining = previous.filter((r) => r.id !== id);
+        // Hang doi duyet: bao cao moi tao dang cho duyet (PENDING) thi khong
+        // dua vao danh sach hien tai — no chua hien cong khai, doi quan tri
+        // vien duyet roi lan dong bo sau (15 giay) moi thay.
+        if (report?.status === "PENDING") return remaining;
         return report && (!report.hidden || report.isOwner || report.myVerdict) ? [report, ...remaining] : remaining;
       });
       return report;

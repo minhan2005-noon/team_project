@@ -54,7 +54,7 @@ export default function Header({ user, onReport, onLogout, onIntro }: HeaderProp
             href="/login"
             className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-bg"
           >
-            Đăng nhập
+            Quản trị
           </Link>
         )}
       </div>

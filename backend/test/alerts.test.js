@@ -90,11 +90,14 @@ test("Dang ky theo doi, canh bao ngap moi va export votes/labels", {
     { latitude: 10.75, longitude: 106.65, radiusM: 1000 }, 201)).subscription;
 
   // Bao cao moi trong ban kinh 1 km sinh thong bao cho subscriber, khong sinh cho tac gia.
+  // Hang doi duyet: bao cao moi la PENDING, chua bao cho nguoi theo doi;
+  // quan tri vien duyet thi moi sinh thong bao (luc duyet).
   const photo = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1f8AAAAASUVORK5CYII=";
   const near = (await request("POST", "/api/reports", "author", {
     address: "Hau Giang", latitude: 10.751, longitude: 106.651, waterLevelCm: 25,
     photoData: "data:image/png;base64," + photo,
   }, 201)).report;
+  await request("PATCH", "/api/reports/" + near.id + "/resolve", "admin", { status: "ACTIVE" }, 200);
   const alerts = (await request("GET", "/api/alerts", "subscriber", undefined, 200)).alerts;
   assert.equal(alerts.length, 1);
   assert.equal(alerts[0].reportId, near.id);

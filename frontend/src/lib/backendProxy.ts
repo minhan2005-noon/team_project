@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
-export async function proxyToBackend(request: NextRequest, backendPath: string, search = "") {
+/* Chuyen tiep request sang backend Node qua INTERNAL_API_SECRET.
+   allowAnonymous = true: tuyen cong khai (xem ban do, bao diem ngap) —
+   khong co phien thi di tiep an danh, backend tu coi la khach. */
+export async function proxyToBackend(request: NextRequest, backendPath: string, search = "", allowAnonymous = false) {
   const mutation = request.method !== "GET";
   if (mutation) {
     if (Number(request.headers.get("content-length")) > 3 * 1024 * 1024) {
@@ -30,7 +33,7 @@ export async function proxyToBackend(request: NextRequest, backendPath: string, 
   }
 
   const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
-  if (!session?.user?.id) {
+  if (!session?.user?.id && !allowAnonymous) {
     return NextResponse.json({ error: "Vui lòng đăng nhập." }, { status: 401 });
   }
 
@@ -47,11 +50,13 @@ export async function proxyToBackend(request: NextRequest, backendPath: string, 
   if (forwarded) headers["x-forwarded-for"] = forwarded;
   if (process.env.INTERNAL_API_SECRET) {
     headers["x-internal-auth"] = process.env.INTERNAL_API_SECRET;
-    headers["x-authenticated-user-id"] = session.user.id;
-    // Chuyển vai trò sang backend để backend kiểm tra quyền phía server.
-    // Chỉ gửi ADMIN khi phiên ghi đúng ADMIN, còn lại mặc định MEMBER.
-    headers["x-authenticated-user-role"] =
-      (session.user as { role?: unknown }).role === "ADMIN" ? "ADMIN" : "MEMBER";
+    if (session?.user?.id) {
+      headers["x-authenticated-user-id"] = session.user.id;
+      // Chuyển vai trò sang backend để backend kiểm tra quyền phía server.
+      // Chỉ gửi ADMIN khi phiên ghi đúng ADMIN, còn lại mặc định MEMBER.
+      headers["x-authenticated-user-role"] =
+        (session.user as { role?: unknown }).role === "ADMIN" ? "ADMIN" : "MEMBER";
+    }
   }
 
   try {

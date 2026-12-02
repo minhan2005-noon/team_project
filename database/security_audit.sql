@@ -6,15 +6,18 @@ ALTER TABLE flood_report
   ADD COLUMN IF NOT EXISTS "resolvedAt" TIMESTAMPTZ(3),
   ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now();
 
+-- Trang thai bao cao (hang doi duyet, 02/12/2026): PENDING = dang cho duyet,
+-- REJECTED = quan tri vien tu choi; ACTIVE / RESOLVED nhu truoc.
 DO $$
 BEGIN
-  IF NOT EXISTS (
+  IF EXISTS (
     SELECT 1 FROM pg_constraint
      WHERE conname = 'flood_report_status_check' AND conrelid = 'flood_report'::regclass
   ) THEN
-    ALTER TABLE flood_report
-      ADD CONSTRAINT flood_report_status_check CHECK (status IN ('ACTIVE', 'RESOLVED'));
+    ALTER TABLE flood_report DROP CONSTRAINT flood_report_status_check;
   END IF;
+  ALTER TABLE flood_report
+    ADD CONSTRAINT flood_report_status_check CHECK (status IN ('ACTIVE', 'RESOLVED', 'PENDING', 'REJECTED'));
 END $$;
 
 CREATE INDEX IF NOT EXISTS flood_report_status_created_idx

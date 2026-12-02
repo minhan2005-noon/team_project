@@ -51,7 +51,7 @@ function makeDb({ reportRows, ownerId = "author", confirms = 0, commentOwnerId =
     log,
     async query(sql, params = []) {
       log.push(sql);
-      if (sql.includes("AS confirms")) return { rowCount: 1, rows: [{ userId: ownerId, confirms }] };
+      if (sql.includes("AS confirms")) return { rowCount: 1, rows: [{ userId: ownerId, status: rows[0]?.status, confirms }] };
       if (sql.includes('"userId" FROM flood_report WHERE id')) return { rowCount: 1, rows: [{ userId: ownerId }] };
       if (sql.includes("FROM report_comment") && sql.includes("FOR UPDATE")) {
         return { rowCount: 1, rows: [{ userId: commentOwnerId }] };
@@ -149,10 +149,12 @@ test("resolveReport: MEMBER lạ thiếu phiếu bị 403, ADMIN resolve đượ
     resolveReport(db, AI_URL, "reader", "report-1", "RESOLVED", {}, ""),
     /quản trị viên/,
   );
+  // resolveReport tra { report, alertRecipients } tu khi co hang doi duyet
+  // (gui email luc duyet), nen doc trang thai tu report ben trong.
   const resolved = await resolveReport(db, AI_URL, "admin", "report-1", "RESOLVED", {}, "", true);
-  assert.equal(resolved.status, "RESOLVED");
+  assert.equal(resolved.report.status, "RESOLVED");
   const reopened = await resolveReport(db, AI_URL, "admin", "report-1", "ACTIVE", {}, "", true);
-  assert.equal(reopened.status, "ACTIVE");
+  assert.equal(reopened.report.status, "ACTIVE");
 });
 
 // ---------- deleteComment ----------
