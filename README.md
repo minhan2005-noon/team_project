@@ -1,6 +1,6 @@
 # Bản đồ điểm ngập
 
-Người đi đường có thể đăng ký tài khoản, đánh dấu vị trí ngập và xác minh báo cáo của nhau. Bản đồ hiển thị mức nước do người báo ước lượng, thời điểm ghi nhận và điểm tin cậy. Dịch vụ chấm điểm dùng lượt xác minh và độ mới của báo cáo. Ảnh tải lên được so sánh theo nội dung tệp để nhận ra bản sao giống hệt.
+Người đi đường mở web là thấy bản đồ ngay, đánh dấu vị trí ngập mà không cần đăng nhập; báo cáo mới vào hàng đợi để quản trị viên duyệt rồi mới hiện công khai. Người đã đăng nhập xác minh báo cáo của nhau. Bản đồ hiển thị mức nước do người báo ước lượng, thời điểm ghi nhận và điểm tin cậy. Dịch vụ chấm điểm dùng lượt xác minh và độ mới của báo cáo. Ảnh tải lên được so sánh theo nội dung tệp để nhận ra bản sao giống hệt.
 
 ## Chạy trên máy bằng Docker
 
@@ -11,7 +11,7 @@ sh docker/init-env.sh
 docker compose up -d --build --wait
 ```
 
-Mở [bản đồ](http://localhost:3100), chọn **Đăng ký**, sau đó mở **Báo điểm ngập** và chọn vị trí trên bản đồ. Dùng tài khoản thứ hai để xác minh. Khi thử **Quên mật khẩu**, mã được gửi đến [hộp thư Mailpit trên máy](http://localhost:8025). Nếu thay đổi cổng trong `.env`, hãy dùng cổng mới khi mở hai địa chỉ trên.
+Mở [bản đồ](http://localhost:3100), mở **Báo điểm ngập** và chọn vị trí trên bản đồ (không cần đăng nhập; báo cáo vào hàng đợi để quản trị viên duyệt ở trang `/admin`). Đăng nhập bằng tài khoản quản trị để duyệt báo cáo. Dùng tài khoản thứ hai để xác minh. Khi thử **Quên mật khẩu**, mã được gửi đến [hộp thư Mailpit trên máy](http://localhost:8025). Nếu thay đổi cổng trong `.env`, hãy dùng cổng mới khi mở hai địa chỉ trên.
 
 Dữ liệu ứng dụng nằm trong volume PostgreSQL `pgdata`. Lệnh `docker compose down` dừng ứng dụng và giữ volume. Khởi động lại bằng `docker compose up -d --wait`.
 

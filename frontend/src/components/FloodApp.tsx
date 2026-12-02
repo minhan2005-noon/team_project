@@ -75,7 +75,7 @@ export default function FloodApp() {
   const [liveOn, setLiveOn] = useState(true);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "RESOLVED" | "DISPUTED">("ALL");
   const { reports, lastSync, loadError, saving, refresh, change, outboxCount, flushOutbox, refreshOutbox } = useReports(liveOn, statusFilter === "DISPUTED");
-  const visibleReports = useMemo(() => reports.filter((r) => !r.hidden && r.status !== "RESOLVED"), [reports]);
+  const visibleReports = useMemo(() => reports.filter((r) => !r.hidden && (r.status ?? "ACTIVE") === "ACTIVE"), [reports]);
   const [editing, setEditing] = useState<StoredReport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -264,6 +264,10 @@ export default function FloodApp() {
   const filtered = useMemo(() => {
     return reports
       .filter((r) => {
+        // Hang doi duyet: bao cao cho duyet / bi tu choi khong hien trong
+        // danh sach cong khai (ke ca voi quan tri vien — hang doi nam o
+        // trang /admin).
+        if (r.status === "PENDING" || r.status === "REJECTED") return false;
         if (statusFilter === "DISPUTED") return r.hidden;
         if (r.hidden && !r.isOwner && r.myVerdict === null && !isAdmin) return false;
         return statusFilter === "ALL" ? true : (r.status ?? "ACTIVE") === statusFilter;
@@ -438,13 +442,20 @@ export default function FloodApp() {
       throw error;
     }
     if (!report) return;
-    setSelectedId(report.id);
-    setFocus([report.latitude, report.longitude]);
     setPicked(null);
     setPickedAddress(null);
     setFormOpen(false);
     setEditing(null);
     setSidebarTab("list");
+    // Bao cao moi dang cho duyet: chua hien tren ban do nen khong chon
+    // diem; bao ro cho nguoi gui biet la bao cao dang doi quan tri vien duyet.
+    if (!editing && report.status === "PENDING") {
+      setLiveToast("Báo cáo của bạn đang chờ duyệt. Sau khi quản trị viên duyệt, điểm ngập sẽ hiện trên bản đồ.");
+      setToastMascot(true);
+      return;
+    }
+    setSelectedId(report.id);
+    setFocus([report.latitude, report.longitude]);
     setLiveToast("Đã lưu báo cáo.");
     setToastMascot(true);
   }

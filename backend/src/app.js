@@ -307,7 +307,11 @@ export function createApi({
       if (child === "resolve") {
         if (method !== "PATCH") methodNotAllowed(res, "PATCH");
         const { status } = await readBody(req, resolveSchema);
-        const report = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret, isAdmin));
+        const { report, alertRecipients } = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret, isAdmin));
+        // Duyet bao cao cho duyet thi gui email canh bao sau khi commit,
+        // giong luc tao bao cao; loi gui mail khong lam fail thao tac duyet.
+        sendAlertEmails(alertRecipients, report).catch(error =>
+          console.error("Gui email canh bao ngap that bai:", error.code ?? error.message));
         return json(res, 200, { report });
       }
 
@@ -337,6 +341,20 @@ export function createApi({
           });
           res.setHeader("Retry-After", String(rRate.resetSeconds));
           throw new HttpError(429, "Bạn gửi quá nhiều báo cáo trong thời gian ngắn. Vui lòng đợi.");
+        }
+        // Gioi han theo gio (60/gio) de hang doi duyet khong bi tran boi
+        // bao cao rac tu 1 nguoi / 1 dia chi.
+        const hourlyRate = limiter.consume("reportCreateHourly", rateKey);
+        if (!hourlyRate.allowed) {
+          await recordAudit(pool, {
+            actorUserId: userId,
+            action: "SECURITY_RATE_LIMIT",
+            targetType: "flood_report",
+            ctx,
+            status: "BLOCKED",
+          });
+          res.setHeader("Retry-After", String(hourlyRate.resetSeconds));
+          throw new HttpError(429, "Bạn đã gửi nhiều báo cáo trong 1 giờ qua. Vui lòng đợi rồi gửi tiếp.");
         }
         const data = await readBody(req, createSchema);
         const { report, alertRecipients } = await transaction(pool, db => createReport(db, aiUrl, userId, data, ctx, internalSecret));

@@ -222,7 +222,7 @@ export async function fetchAiInsights(aiUrl, reports, internalSecret = "") {
     return await response.json();
   } catch (err) {
     console.warn("AI insights fallback activated:", err?.message ?? err?.name ?? "unavailable");
-    const active = reports.filter(r => r.status !== "RESOLVED" && (r.confirmCount - r.disputeCount) > -3);
+    const active = reports.filter(r => r.status === "ACTIVE" && (r.confirmCount - r.disputeCount) > -3);
     const severeCount = active.filter(r => r.waterLevelCm > 30).length;
     return {
       generatedAt: new Date().toISOString(),

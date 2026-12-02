@@ -103,6 +103,9 @@ model FloodReport {
   waterLevelCm Int
   photoUrl     String               @default("")
   description  String               @default("")
+  // Trang thai bao cao: ACTIVE (da duyet, hien cong khai) | RESOLVED (da rut
+  // nuoc) | PENDING (dang cho duyet) | REJECTED (quan tri vien tu choi).
+  // Rang buoc CHECK tren DB nam trong database/security_audit.sql.
   status       String               @default("ACTIVE")
   resolvedAt   DateTime?            @db.Timestamptz(3)
   updatedAt    DateTime             @default(now()) @db.Timestamptz(3)

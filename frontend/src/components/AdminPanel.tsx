@@ -10,6 +10,7 @@ import { useReports } from "@/lib/useReports";
 import DropMascot from "./DropMascot";
 import InsightsPanel from "./InsightsPanel";
 import RainForecast from "./RainForecast";
+import TimeAgo from "./TimeAgo";
 
 /* Bản đồ kẹt xe Vietmap chỉ tải ở trang quản trị, không đưa vào bundle
    của bản đồ công khai. */
@@ -64,8 +65,10 @@ function groupWaterByDistrict(
 
 export default function AdminPanel({ userName }: { userName: string }) {
   const router = useRouter();
-  const { reports } = useReports(true, true);
+  const { reports, change, saving } = useReports(true, true);
   const [rain, setRain] = useState<DistrictRain[] | null>(null);
+  const [queueMsg, setQueueMsg] = useState("");
+  const [queueErr, setQueueErr] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -92,7 +95,29 @@ export default function AdminPanel({ userName }: { userName: string }) {
     () => (rain ?? []).filter((d) => (d.maxProbability ?? 0) >= 70),
     [rain],
   );
-  const highWaterAreas = useMemo(() => groupWaterByDistrict(reports, rain), [reports, rain]);
+  /* Hang doi duyet: bao cao moi (an danh hay da dang nhap) deu cho duyet o
+     day; duyet thi hien cong khai, tu choi thi an di (van xem lai duoc). */
+  const pendingReports = useMemo(
+    () =>
+      reports
+        .filter((r) => r.status === "PENDING")
+        .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+    [reports],
+  );
+  /* Vung nuoc nhieu chi tinh tu bao cao da duyet, khong dem bao cao cho duyet. */
+  const activeReports = useMemo(() => reports.filter((r) => r.status === "ACTIVE"), [reports]);
+  const highWaterAreas = useMemo(() => groupWaterByDistrict(activeReports, rain), [activeReports, rain]);
+
+  async function handleQueue(id: string, nextStatus: "ACTIVE" | "REJECTED") {
+    setQueueMsg("");
+    setQueueErr("");
+    try {
+      await change(`/${id}/resolve`, "PATCH", { status: nextStatus });
+      setQueueMsg(nextStatus === "ACTIVE" ? "Đã duyệt báo cáo, điểm ngập đã hiện trên bản đồ." : "Đã từ chối báo cáo, điểm này sẽ không hiện trên bản đồ.");
+    } catch (error) {
+      setQueueErr(error instanceof Error ? error.message : "Chưa cập nhật được báo cáo.");
+    }
+  }
 
   async function handleLogout() {
     await signOut();
@@ -171,6 +196,57 @@ export default function AdminPanel({ userName }: { userName: string }) {
       </header>
 
       <main className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
+        <section className="overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="text-base font-bold">Báo cáo đang chờ duyệt ({pendingReports.length})</h2>
+            <p className="text-xs text-muted">Báo cáo mới gửi về sẽ chờ ở đây. Duyệt thì điểm ngập hiện lên bản đồ cho mọi người xem; từ chối thì điểm đó không hiện.</p>
+          </div>
+          <div className="p-4">
+            {queueErr ? (
+              <p role="alert" className="mb-3 text-sm font-medium text-red-400">{queueErr}</p>
+            ) : null}
+            {queueMsg ? (
+              <p role="status" className="mb-3 text-sm font-medium text-emerald-300">{queueMsg}</p>
+            ) : null}
+            {pendingReports.length === 0 ? (
+              <p className="text-sm text-muted">Không có báo cáo nào đang chờ duyệt.</p>
+            ) : (
+              <ul className="space-y-2">
+                {pendingReports.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{r.address}</span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {r.waterLevelCm} cm - {r.authorName}
+                        <TimeAgo date={r.createdAt} prefix=" - " />
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleQueue(r.id, "ACTIVE")}
+                      className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                    >
+                      Duyệt
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleQueue(r.id, "REJECTED")}
+                      className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink hover:bg-bg disabled:opacity-60"
+                    >
+                      Từ chối
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
         <section className="overflow-hidden rounded-2xl border border-line bg-white">
           <div className="border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Mưa 6 giờ tới</h2>
