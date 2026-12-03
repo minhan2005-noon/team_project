@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { emailOTP } from "better-auth/plugins";
+import { admin } from "better-auth/plugins/admin";
+import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { expo } from "@better-auth/expo";
 import { prisma } from "./prisma";
 import { sendOTPEmail } from "./email";
@@ -29,6 +31,7 @@ const trustedOrigins = Array.from(
       "http://127.0.0.1:3100",
       "http://localhost:3000",
       "http://127.0.0.1:3000",
+      // App iOS (Expo): deep link floodmap:// luôn cho phép; exp://** chỉ ở dev.
       "floodmap://",
       ...(process.env.NODE_ENV === "development" ? ["exp://**"] : []),
     ].filter((v): v is string => Boolean(v)),
@@ -38,16 +41,12 @@ const trustedOrigins = Array.from(
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   trustedOrigins,
-  // Vai trò người dùng (M2): MEMBER mặc định, ADMIN quản trị. Khai báo ở đây để
-  // Better Auth đưa role vào phiên đăng nhập; input: false để không ai tự nâng
-  // quyền lúc đăng ký — chỉ đổi được bằng SQL trực tiếp trên bảng user.
-  user: {
-    additionalFields: {
-      role: { type: "string", defaultValue: "MEMBER", input: false },
-    },
-  },
+  // Đăng ký mở đã đóng: không ai tự tạo tài khoản được nữa, chỉ quản trị
+  // viên tạo tài khoản mới từ trang /admin (plugin admin bên dưới).
+  // Tài khoản đã có vẫn đăng nhập bình thường.
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
   },
@@ -57,6 +56,20 @@ export const auth = betterAuth({
     max: 60,
   },
   plugins: [
+    // Plugin quản trị: tạo tài khoản + gán quyền, chỉ tài khoản ADMIN mới
+    // gọi được (plugin tự kiểm tra quyền phía server). Vai trò dùng đúng
+    // 2 giá trị của app (ADMIN/MEMBER) nên khai roles tường minh — tra cứu
+    // quyền của plugin phân biệt chữ hoa/thường, role mặc định "admin"
+    // viết thường sẽ không khớp với "ADMIN" của app. Trường role do
+    // plugin này quản lý (thay cho additionalFields role trước đây);
+    // cột banned/banReason/banExpires/impersonatedBy xem migration
+    // frontend/prisma/migrations/public_reports_admin.sql.
+    admin({
+      defaultRole: "MEMBER",
+      adminRoles: ["ADMIN"],
+      roles: { ADMIN: adminAc, MEMBER: userAc },
+    }),
+    // Plugin Expo: cho phép app iOS đăng nhập qua scheme floodmap://.
     expo(),
     emailOTP({
       otpLength: 6,
