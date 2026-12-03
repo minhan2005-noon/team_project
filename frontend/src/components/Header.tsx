@@ -5,11 +5,10 @@ import Link from "next/link";
 interface HeaderProps {
   user: { name: string; email: string } | null;
   onReport: () => void;
-  onLogout: () => void;
   onIntro?: () => void;
 }
 
-export default function Header({ user, onReport, onLogout, onIntro }: HeaderProps) {
+export default function Header({ user, onReport, onIntro }: HeaderProps) {
   return (
     <header className="header-neon flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white px-4">
       <span className="logo-glow flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white">
@@ -38,17 +37,9 @@ export default function Header({ user, onReport, onLogout, onIntro }: HeaderProp
           + Báo điểm ngập
         </button>
         {user ? (
-          <>
-            <span className="hidden text-sm font-medium text-ink sm:block">
-              Xin chào, {user.name}
-            </span>
-            <button
-              onClick={onLogout}
-              className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-bg"
-            >
-              Đăng xuất
-            </button>
-          </>
+          <span className="hidden text-sm font-medium text-ink sm:block">
+            Xin chào, {user.name}
+          </span>
         ) : (
           <Link
             href="/login"
