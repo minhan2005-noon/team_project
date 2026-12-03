@@ -1,7 +1,7 @@
 import type { FloodReport } from "./types";
 
 export type Verdict = "DUNG" | "SAI";
-export type ReportStatus = "ACTIVE" | "RESOLVED";
+export type ReportStatus = "ACTIVE" | "RESOLVED" | "PENDING" | "REJECTED";
 export type ConfidenceLevel = "HIGH" | "MEDIUM" | "LOW" | "SUSPICIOUS";
 
 export interface StoredReport extends FloodReport {

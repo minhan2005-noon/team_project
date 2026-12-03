@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-// Chuyển hướng sớm khi chưa đăng nhập; API kiểm tra phiên qua Better Auth.
+// Chi khu vuc quan tri can dang nhap; ban do va bao diem ngap mo cho moi nguoi.
 export function proxy(request: NextRequest) {
   const sessionCookie = getSessionCookie(request);
   if (!sessionCookie) {
@@ -11,5 +11,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|favicon.ico|sw.js|manifest.json|icon.svg|login|register|forgot-password|gioi-thieu).*)"],
+  matcher: ["/admin", "/admin/:path*"],
 };

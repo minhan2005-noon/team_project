@@ -75,7 +75,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   }
   await request("GET", "/health", null, undefined, 200);
   const list = "/api/reports";
-  await request("GET", list, null, undefined, 401);
+  await request("GET", list, null, undefined, 200); // Ban do cong khai (02/12/2026): xem danh sach khong can dang nhap.
   const photo = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1f8AAAAASUVORK5CYII=";
   const data = { address: "Hậu Giang", latitude: 10.75, longitude: 106.65, waterLevelCm: 22,
     photoData: "data:image/png;base64," + photo };
@@ -85,10 +85,33 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(first.isOwner, true);
   assert.equal(first.duplicatePhoto, false);
   const path = list + "/" + first.id;
+  // Hang doi duyet: bao cao moi la PENDING, chua hien cong khai.
+  assert.equal(first.status, "PENDING");
+  await request("GET", path, "reader", undefined, 404);
+  await request("GET", path + "/photo", "reader", undefined, 404);
+  assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 0);
+  await request("POST", path + "/verification", "voter1", { verdict: "DUNG" }, 403);
+  await request("PATCH", path + "/resolve", "author", { status: "ACTIVE" }, 403);
+  const approved = (await request("PATCH", path + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(approved.status, "ACTIVE");
   assert.deepEqual(await request("GET", path + "/photo", "reader", undefined, 200), Buffer.from(photo, "base64"));
   const second = (await request("POST", list, "author", data, 201)).report;
   assert.equal(second.duplicatePhoto, true);
+  assert.equal(second.status, "PENDING");
+  const approvedSecond = (await request("PATCH", list + "/" + second.id + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(approvedSecond.status, "ACTIVE");
   assert.equal((await request("GET", path, "reader", undefined, 200)).report.duplicatePhoto, true);
+  // Tu choi: admin tu choi bao cao thu 3, nguoi thuong khong thay nua, tac
+  // gia van xem duoc bao cao cua minh; xoa luon de cac dem sau khong lech.
+  const toReject = (await request("POST", list, "author", data, 201)).report;
+  assert.equal(toReject.status, "PENDING");
+  const rejected = (await request("PATCH", list + "/" + toReject.id + "/resolve", "admin", { status: "REJECTED" }, 200)).report;
+  assert.equal(rejected.status, "REJECTED");
+  await request("GET", list + "/" + toReject.id, "reader", undefined, 404);
+  assert.equal((await request("GET", list + "/" + toReject.id, "author", undefined, 200)).report.status, "REJECTED");
+  assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 2);
+  assert.equal((await request("GET", list, "admin", undefined, 200)).reports.length, 3);
+  await request("DELETE", list + "/" + toReject.id, "admin", undefined, 204);
   const page1 = await request("GET", list + "?limit=1", "reader", undefined, 200);
   assert.equal(page1.reports.length, 1);
   const page2 = await request("GET", list + "?limit=1&cursor=" + page1.nextCursor, "reader", undefined, 200);
@@ -201,9 +224,11 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const catalogAfter = await request("GET", "/api/shop", "reader", undefined, 200);
   assert.equal(catalogAfter.products.find(p => p.id === firstProduct.id).stock, firstProduct.stock);
 
-  // AI insights & personal audit log
-  const insights = await request("GET", `${list}/insights`, "reader", undefined, 200);
+  // AI insights & audit log (chi quan tri vien tu dot cong khai 02/12/2026)
+  await request("GET", `${list}/insights`, "reader", undefined, 403);
+  const insights = await request("GET", `${list}/insights`, "admin", undefined, 200);
   assert.equal(insights.totalActive, 3);
-  const audit = await request("GET", "/api/audit", "reader", undefined, 200);
+  await request("GET", "/api/audit", "reader", undefined, 403);
+  const audit = await request("GET", "/api/audit", "admin", undefined, 200);
   assert.ok(audit.logs.length >= 3);
 });

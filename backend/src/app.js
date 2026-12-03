@@ -59,6 +59,18 @@ function methodNotAllowed(res, methods) {
   throw new HttpError(405, "Phương thức không được hỗ trợ.");
 }
 
+/* Tuyến công khai: xem bản đồ + báo điểm ngập không cần đăng nhập.
+   Mọi tuyến khác vẫn cần phiên đăng nhập như trước. */
+function isPublicRoute(method, pathname) {
+  if (method === "GET" && /^\/api\/reports\/?$/.test(pathname)) return true;
+  if (method === "POST" && /^\/api\/reports\/?$/.test(pathname)) return true;
+  if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/?$/.test(pathname)) return true;
+  if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/photo\/?$/.test(pathname)) return true;
+  if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/comments\/?$/.test(pathname)) return true;
+  if (method === "GET" && /^\/api\/shop\/?$/.test(pathname)) return true;
+  return false;
+}
+
 export function createApi({
   pool,
   authUrl,
@@ -113,20 +125,33 @@ export function createApi({
       // Vai trò đi kèm phiên (MEMBER/ADMIN). Kênh nội bộ (frontend đã kiểm tra
       // phiên và giữ INTERNAL_API_SECRET) chuyển role qua header; kênh trực tiếp
       // đọc role từ phiên Better Auth. Mặc định MEMBER khi không rõ vai trò.
+      // Tuyến công khai (xem bản đồ, báo điểm ngập không cần đăng nhập):
+      // không có phiên thì userId giữ null, không chặn 401.
+      const publicRoute = isPublicRoute(method, url.pathname);
       let isAdmin = false;
       const trustedUserId = internalSecret ? req.headers["x-authenticated-user-id"] : null;
       if (typeof trustedUserId === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(trustedUserId)) {
         userId = trustedUserId;
         isAdmin = req.headers["x-authenticated-user-role"] === "ADMIN";
+      } else if (publicRoute) {
+        try {
+          const user = await currentUserWithRole(authUrl, req.headers.cookie);
+          userId = user.id;
+          isAdmin = user.role === "ADMIN";
+        } catch {
+          userId = null;
+        }
       } else {
         const user = await currentUserWithRole(authUrl, req.headers.cookie);
         userId = user.id;
         isAdmin = user.role === "ADMIN";
       }
 
-      // 3. Per-user sliding-window rate limiting.
+      // 3. Per-user sliding-window rate limiting. Người chưa đăng nhập
+      // chia giới hạn theo địa chỉ IP để không dùng chung một giới hạn.
+      const rateKey = userId ?? "ip:" + (ctx.ipAddress || "unknown");
       const ratePolicy = method === "GET" ? "read" : "mutate";
-      const rate = limiter.consume(ratePolicy, userId);
+      const rate = limiter.consume(ratePolicy, rateKey);
       res.setHeader("X-RateLimit-Limit", String(rate.limit));
       res.setHeader("X-RateLimit-Remaining", String(rate.remaining));
       if (!rate.allowed) {
@@ -143,17 +168,19 @@ export function createApi({
         throw new HttpError(429, "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít giây.");
       }
 
-      // Insights endpoint
+      // Insights endpoint (chỉ quản trị viên)
       if (/^\/api\/reports\/insights\/?$/.test(url.pathname)) {
         if (method !== "GET") methodNotAllowed(res, "GET");
+        if (!isAdmin) throw new HttpError(403, "Chỉ quản trị viên mới xem được phần này.");
         const insights = await getReportInsights(pool, aiUrl, userId, internalSecret);
         return json(res, 200, insights);
       }
 
-      // Audit & security posture endpoint
+      // Audit & security posture endpoint (chỉ quản trị viên, xem toàn bộ)
       if (/^\/api\/audit\/?$/.test(url.pathname)) {
         if (method !== "GET") methodNotAllowed(res, "GET");
-        return json(res, 200, await listAuditAndSecurity(pool, userId, limiter));
+        if (!isAdmin) throw new HttpError(403, "Chỉ quản trị viên mới xem được phần này.");
+        return json(res, 200, await listAuditAndSecurity(pool, userId, limiter, isAdmin));
       }
 
       // Shop & 30-minute reservation endpoints
@@ -166,7 +193,7 @@ export function createApi({
       if (shopReservationRoute) {
         const [, reservationId] = shopReservationRoute;
         if (!reservationId && method === "POST") {
-          const shopRate = limiter.consume("shopReserve", userId);
+          const shopRate = limiter.consume("shopReserve", rateKey);
           if (!shopRate.allowed) {
             await recordAudit(pool, {
               actorUserId: userId,
@@ -221,7 +248,7 @@ export function createApi({
       // Export votes + labels cho pipeline train lai cua W1 (muc 1, chi ADMIN)
       if (/^\/api\/admin\/export-votes\/?$/.test(url.pathname)) {
         if (method !== "GET") methodNotAllowed(res, "GET");
-        if (!isAdmin) throw new HttpError(403, "Chi quan tri vien duoc xuat du lieu huan luyen.");
+        if (!isAdmin) throw new HttpError(403, "Chỉ quản trị viên mới xuất được dữ liệu này.");
         return json(res, 200, await exportVotes(pool));
       }
 
@@ -265,7 +292,7 @@ export function createApi({
           return json(res, 200, { comments });
         }
         if (method === "POST") {
-          const cRate = limiter.consume("commentCreate", userId);
+          const cRate = limiter.consume("commentCreate", rateKey);
           if (!cRate.allowed) {
             res.setHeader("Retry-After", String(cRate.resetSeconds));
             throw new HttpError(429, "Bạn bình luận quá nhanh. Vui lòng đợi vài giây.");
@@ -280,7 +307,11 @@ export function createApi({
       if (child === "resolve") {
         if (method !== "PATCH") methodNotAllowed(res, "PATCH");
         const { status } = await readBody(req, resolveSchema);
-        const report = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret, isAdmin));
+        const { report, alertRecipients } = await transaction(pool, db => resolveReport(db, aiUrl, userId, id, status, ctx, internalSecret, isAdmin));
+        // Duyet bao cao cho duyet thi gui email canh bao sau khi commit,
+        // giong luc tao bao cao; loi gui mail khong lam fail thao tac duyet.
+        sendAlertEmails(alertRecipients, report).catch(error =>
+          console.error("Gui email canh bao ngap that bai:", error.code ?? error.message));
         return json(res, 200, { report });
       }
 
@@ -299,7 +330,7 @@ export function createApi({
         return json(res, 200, await listReports(pool, aiUrl, userId, pagination(url.searchParams), internalSecret, isAdmin));
       }
       if (!id && method === "POST") {
-        const rRate = limiter.consume("reportCreate", userId);
+        const rRate = limiter.consume("reportCreate", rateKey);
         if (!rRate.allowed) {
           await recordAudit(pool, {
             actorUserId: userId,
@@ -310,6 +341,20 @@ export function createApi({
           });
           res.setHeader("Retry-After", String(rRate.resetSeconds));
           throw new HttpError(429, "Bạn gửi quá nhiều báo cáo trong thời gian ngắn. Vui lòng đợi.");
+        }
+        // Gioi han theo gio (60/gio) de hang doi duyet khong bi tran boi
+        // bao cao rac tu 1 nguoi / 1 dia chi.
+        const hourlyRate = limiter.consume("reportCreateHourly", rateKey);
+        if (!hourlyRate.allowed) {
+          await recordAudit(pool, {
+            actorUserId: userId,
+            action: "SECURITY_RATE_LIMIT",
+            targetType: "flood_report",
+            ctx,
+            status: "BLOCKED",
+          });
+          res.setHeader("Retry-After", String(hourlyRate.resetSeconds));
+          throw new HttpError(429, "Bạn đã gửi nhiều báo cáo trong 1 giờ qua. Vui lòng đợi rồi gửi tiếp.");
         }
         const data = await readBody(req, createSchema);
         const { report, alertRecipients } = await transaction(pool, db => createReport(db, aiUrl, userId, data, ctx, internalSecret));

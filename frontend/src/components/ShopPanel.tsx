@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   PICKUP_POINTS,
   SHOP_PRODUCTS,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/shop";
 
 interface ShopPanelProps {
+  loggedIn: boolean;
   onRouteToPickup: (point: PickupPoint) => void;
   onPickupPointsLoaded?: (points: PickupPoint[]) => void;
   onToast?: (msg: string) => void;
@@ -27,7 +29,8 @@ function formatRemaining(expiresAt: string, nowMs: number): string {
   return `${m}:${s}`;
 }
 
-export default function ShopPanel({ onRouteToPickup, onPickupPointsLoaded, onToast }: ShopPanelProps) {
+export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoaded, onToast }: ShopPanelProps) {
+  const router = useRouter();
   const [products, setProducts] = useState<ShopProduct[]>(SHOP_PRODUCTS);
   const [pickupPoints, setPickupPoints] = useState<PickupPoint[]>(PICKUP_POINTS);
   const [reservations, setReservations] = useState<ShopReservation[]>([]);
@@ -116,7 +119,7 @@ export default function ShopPanel({ onRouteToPickup, onPickupPointsLoaded, onToa
         </button>
       </div>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Giữ hàng 30 phút đồng bộ trực tiếp với PostgreSQL (tự động khóa tồn kho và hoàn kho khi hết hạn).
+        Giữ hàng 30 phút. Hết hạn thì hàng tự trả lại kho.
       </p>
 
       <div className="mt-3 flex gap-2 text-center text-[11px] font-bold">
@@ -134,7 +137,7 @@ export default function ShopPanel({ onRouteToPickup, onPickupPointsLoaded, onToa
       {activeList.length > 0 ? (
         <div className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
           <p className="text-xs font-extrabold text-emerald-300">
-            Đang giữ {activeList.length} món (đồng bộ DB)
+            Đang giữ {activeList.length} món
           </p>
           <div className="mt-2 space-y-1.5">
             {activeList.map((r) => (
@@ -152,7 +155,7 @@ export default function ShopPanel({ onRouteToPickup, onPickupPointsLoaded, onToa
       ) : null}
 
       {loading ? (
-        <p className="mt-4 text-center text-xs text-muted">Đang tải tồn kho từ PostgreSQL…</p>
+        <p className="mt-4 text-center text-xs text-muted">Đang tải hàng…</p>
       ) : null}
 
       <div className="mt-4 space-y-3">
@@ -217,6 +220,15 @@ export default function ShopPanel({ onRouteToPickup, onPickupPointsLoaded, onToa
                       className="flex-1 rounded-full border border-emerald-500/60 bg-emerald-600/90 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
                     >
                       {isBusy ? "Đang hủy…" : `Hủy giữ (${formatRemaining(activeHold.expiresAt, nowMs)})`}
+                    </button>
+                  ) : !loggedIn ? (
+                    <button
+                      type="button"
+                      disabled={p.stock < 1}
+                      onClick={() => router.push("/login")}
+                      className="flex-1 rounded-full border border-brand bg-brand-light px-3 py-2 text-xs font-bold text-brand-dark hover:brightness-110 disabled:opacity-50"
+                    >
+                      {p.stock < 1 ? "Hết hàng" : "Đăng nhập để giữ hàng"}
                     </button>
                   ) : (
                     <button
