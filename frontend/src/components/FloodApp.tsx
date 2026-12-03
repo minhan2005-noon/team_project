@@ -32,7 +32,7 @@ import {
 } from "@/lib/reports";
 import type { Severity } from "@/lib/types";
 import { severityOf } from "@/lib/flood";
-import { signOut, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 
 /* Bản đồ chỉ render ở client (Leaflet cần window). */
 const FloodMap = dynamic(() => import("./FloodMap"), {
@@ -536,12 +536,6 @@ export default function FloodApp() {
     setRouteError("");
   }
 
-  async function handleLogout() {
-    await signOut();
-    router.replace("/login");
-    router.refresh();
-  }
-
   return (
     <div
       className={
@@ -553,7 +547,6 @@ export default function FloodApp() {
       <Header
         user={session?.user ? { name: session.user.name, email: session.user.email } : null}
         onReport={startReport}
-        onLogout={handleLogout}
         onIntro={goToIntro}
       />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
