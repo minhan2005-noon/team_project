@@ -6,7 +6,7 @@ export type Report = {
   waterLevelCm: number; description?: string | null; createdAt: string;
   authorName: string; confirmCount: number; disputeCount: number;
   isOwner: boolean; myVerdict: Verdict | null; trustScore: number;
-  status?: "ACTIVE" | "RESOLVED";
+  status?: "ACTIVE" | "RESOLVED" | "PENDING" | "REJECTED";
 };
 
 export type ReportInput = {
