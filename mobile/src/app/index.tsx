@@ -7,6 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../auth";
 import { getReports, request, type Report, type ReportInput, type Verdict } from "../api";
+import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 
 type Point = { latitude: number; longitude: number };
 type SessionUser = { id: string };
@@ -68,7 +69,7 @@ function SignIn({ onDone, onCancel }: { onDone: () => void; onCancel: () => void
 
 function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () => void; onSaved: () => void }) {
   const [address, setAddress] = useState(""); const [depth, setDepth] = useState(""); const [description, setDescription] = useState("");
-  const [photo, setPhoto] = useState<string>(); const [error, setError] = useState("");
+  const [photo, setPhoto] = useState<string>(); const [error, setError] = useState(""); const [compressing, setCompressing] = useState(false);
   const mutation = useMutation({ mutationFn: (input: ReportInput) => request("/api/reports", "POST", input), onSuccess: onSaved, onError: (e) => setError(message(e)) });
   async function choosePhoto(camera: boolean) {
     try {
@@ -79,7 +80,19 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
       if (result.canceled) return;
       const image = result.assets[0]; const mime = image.mimeType || "image/jpeg";
       if (!image.base64 || !["image/jpeg", "image/png", "image/webp"].includes(mime)) { setError("Vui lòng chọn ảnh JPEG, PNG hoặc WebP."); return; }
-      if (image.base64.length * 3 / 4 > 2 * 1024 * 1024) { setError("Ảnh vượt quá 2 MiB. Vui lòng chọn ảnh nhỏ hơn."); return; }
+      // Ảnh chụp bằng camera điện thoại thường 3–10 MB, vượt giới hạn 2 MiB
+      // của server: tự thu nhỏ + nén trước khi gửi, giữ nguyên nếu đã nhỏ.
+      const bytes = estimateBytesFromBase64(image.base64.length);
+      if (needsCompression({ width: image.width, height: image.height, bytes })) {
+        setCompressing(true); setError("");
+        try {
+          const compressed = await compressPhoto(image.uri, image.width, image.height);
+          if (estimateBytesFromBase64(compressed.base64.length) > MAX_PHOTO_BYTES) { setError("Ảnh vẫn quá lớn sau khi nén. Vui lòng chọn ảnh khác."); return; }
+          setPhoto(`data:image/jpeg;base64,${compressed.base64}`); setError("");
+        } finally { setCompressing(false); }
+        return;
+      }
+      if (bytes > MAX_PHOTO_BYTES) { setError("Ảnh vượt quá 2 MiB. Vui lòng chọn ảnh nhỏ hơn."); return; }
       setPhoto(`data:${mime};base64,${image.base64}`); setError("");
     } catch (e) { setError(message(e)); }
   }
@@ -95,10 +108,11 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
     <Text style={styles.label}>Tên đường hoặc địa điểm *</Text><TextInput accessibilityLabel="Địa điểm" style={styles.input} value={address} onChangeText={setAddress} placeholder="Ví dụ: gần chợ Bình Tây" maxLength={300} />
     <Text style={styles.label}>Mức nước ước lượng (cm) *</Text><TextInput accessibilityLabel="Mức nước" style={styles.input} value={depth} onChangeText={setDepth} keyboardType="number-pad" placeholder="Từ 0 đến 500" />
     <Text style={styles.label}>Mô tả</Text><TextInput accessibilityLabel="Mô tả" style={[styles.input, styles.multiline]} value={description} onChangeText={setDescription} multiline maxLength={2000} placeholder="Thông tin thêm về điểm ngập" />
-    <Text style={styles.label}>Ảnh hiện trường (tối đa 2 MiB)</Text><View style={styles.row}><Button secondary title="Chọn ảnh" onPress={() => void choosePhoto(false)} /><Button secondary title="Chụp ảnh" onPress={() => void choosePhoto(true)} /></View>
-    {photo && <Button secondary title="Đã thêm ảnh · Bỏ ảnh" onPress={() => setPhoto(undefined)} />}
+    <Text style={styles.label}>Ảnh hiện trường (tối đa 2 MiB, tự nén nếu quá lớn)</Text><View style={styles.row}><Button secondary title="Chọn ảnh" onPress={() => void choosePhoto(false)} disabled={compressing} /><Button secondary title="Chụp ảnh" onPress={() => void choosePhoto(true)} disabled={compressing} /></View>
+    {photo && <Button secondary title="Đã thêm ảnh · Bỏ ảnh" onPress={() => setPhoto(undefined)} disabled={compressing} />}
+    {compressing && <Text style={styles.info}>Đang nén ảnh…</Text>}
     {!!error && <Text style={styles.error}>{error}</Text>}
-    <Button title={mutation.isPending ? "Đang gửi…" : "Gửi báo cáo"} onPress={submit} disabled={mutation.isPending} /><Button secondary title="Quay lại bản đồ" onPress={onCancel} disabled={mutation.isPending} />
+    <Button title={mutation.isPending ? "Đang gửi…" : "Gửi báo cáo"} onPress={submit} disabled={mutation.isPending || compressing} /><Button secondary title="Quay lại bản đồ" onPress={onCancel} disabled={mutation.isPending || compressing} />
   </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
 
