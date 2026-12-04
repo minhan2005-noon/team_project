@@ -180,7 +180,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
   }
 
   return (
-    <div className="min-h-dvh bg-[#f0f7ff] font-sans text-ink">
+    <div className="bg-decor min-h-dvh font-sans text-ink">
       <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
         <DropMascot size={48} />
         <div className="min-w-0 flex-1">
@@ -191,22 +191,22 @@ export default function AdminPanel({ userName }: { userName: string }) {
         </div>
         <Link
           href="/"
-          className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-bg"
+          className="rounded-full border border-line bg-white/80 px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:-translate-y-px hover:bg-white hover:shadow"
         >
           Về bản đồ
         </Link>
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-bg"
+          className="rounded-full border border-line bg-white/80 px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:-translate-y-px hover:bg-white hover:shadow"
         >
           Đăng xuất
         </button>
       </header>
 
       <main className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
-        <section className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3">
+        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Báo cáo đang chờ duyệt ({pendingReports.length})</h2>
             <p className="text-xs text-muted">Báo cáo mới gửi về sẽ chờ ở đây. Duyệt thì điểm ngập hiện lên bản đồ cho mọi người xem; từ chối thì điểm đó không hiện.</p>
           </div>
@@ -224,7 +224,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                 {pendingReports.map((r) => (
                   <li
                     key={r.id}
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm"
+                    className="lift flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{r.address}</span>
@@ -243,7 +243,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleQueue(r.id, "ACTIVE")}
-                      className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                      className="rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-emerald-500/30 transition hover:-translate-y-px disabled:opacity-60"
                     >
                       Duyệt
                     </button>
@@ -262,8 +262,8 @@ export default function AdminPanel({ userName }: { userName: string }) {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3">
+        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Bị từ chối ({rejectedReports.length})</h2>
             <p className="text-xs text-muted">Báo cáo bị từ chối (thường vì số điện thoại không hợp lệ). Quản trị viên xem lại được tên, số điện thoại và lý do, và duyệt lại nếu cần.</p>
           </div>
@@ -275,7 +275,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                 {rejectedReports.map((r) => (
                   <li
                     key={r.id}
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm"
+                    className="lift flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{r.address}</span>
@@ -299,7 +299,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleQueue(r.id, "ACTIVE")}
-                      className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                      className="rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-emerald-500/30 transition hover:-translate-y-px disabled:opacity-60"
                     >
                       Duyệt lại
                     </button>
@@ -310,8 +310,8 @@ export default function AdminPanel({ userName }: { userName: string }) {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3">
+        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Mưa 6 giờ tới</h2>
             <p className="text-xs text-muted">Dự báo mưa cho TP.HCM, đối chiếu với báo cáo thật trên bản đồ.</p>
           </div>
@@ -319,7 +319,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
         </section>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <section className="rounded-2xl border border-line bg-white p-4">
+          <section className="card rounded-2xl border border-line bg-white p-4">
             <h2 className="text-base font-bold">Vùng mưa to</h2>
             <p className="mt-0.5 text-xs text-muted">Quận nào khả năng mưa từ 70% trở lên trong 6 giờ tới.</p>
             {!rain ? (
@@ -342,7 +342,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
             )}
           </section>
 
-          <section className="rounded-2xl border border-line bg-white p-4">
+          <section className="card rounded-2xl border border-line bg-white p-4">
             <h2 className="text-base font-bold">Vùng nước nhiều (ước lượng)</h2>
             <p className="mt-0.5 text-xs text-muted">Ước lượng từ báo cáo + mưa — không phải số đo cảm biến. Gom theo quận: mức nước cao nhất dân báo, số điểm, mưa 6 giờ tới.</p>
             {highWaterAreas.length === 0 ? (
@@ -365,23 +365,23 @@ export default function AdminPanel({ userName }: { userName: string }) {
           </section>
         </div>
 
-        <section className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3">
+        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Kẹt xe (Vietmap)</h2>
             <p className="text-xs text-muted">Lớp kẹt xe theo thời gian thực cho TP.HCM.</p>
           </div>
           <TrafficMap />
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="border-b border-line px-4 py-3">
+        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Tổng quan &amp; an toàn</h2>
             <p className="text-xs text-muted">Thống kê điểm ngập, vùng ngập tập trung và nhật ký hoạt động.</p>
           </div>
           <InsightsPanel />
         </section>
 
-        <section className="rounded-2xl border border-line bg-white p-4">
+        <section className="card rounded-2xl border border-line bg-white p-4">
           <h2 className="text-base font-bold">Tạo tài khoản mới</h2>
           <p className="mt-0.5 text-xs text-muted">
             Chỉ quản trị viên tạo được tài khoản. Tài khoản mới đăng nhập ở trang đăng nhập.
@@ -393,7 +393,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="VD: Minh Ân"
-                className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm font-normal outline-none focus:border-brand"
+                className="input-pretty mt-1 font-normal"
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -403,7 +403,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                 onChange={(e) => setEmail(e.target.value)}
                 type="email"
                 placeholder="ban@email.com"
-                className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm font-normal outline-none focus:border-brand"
+                className="input-pretty mt-1 font-normal"
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -413,7 +413,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                 onChange={(e) => setPassword(e.target.value)}
                 type="password"
                 placeholder="Ít nhất 8 ký tự"
-                className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm font-normal outline-none focus:border-brand"
+                className="input-pretty mt-1 font-normal"
               />
             </label>
             <label className="block text-sm font-semibold">
@@ -421,7 +421,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as "ADMIN" | "MEMBER")}
-                className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm font-normal outline-none focus:border-brand"
+                className="input-pretty mt-1 font-normal"
               >
                 <option value="MEMBER">Thành viên</option>
                 <option value="ADMIN">Quản trị viên</option>

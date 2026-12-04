@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 
 import type { ReportInput, StoredReport } from "@/lib/reports";
 import { isValidVietnamesePhone } from "@/lib/phone";
@@ -113,9 +113,10 @@ export default function ReportForm({
         onSubmit={submit}
         aria-label={existing ? "Sửa báo cáo" : "Báo điểm ngập"}
         aria-busy={busy}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+        className="modal-pop card max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-pop"
       >
-        <div className="flex items-start justify-between">
+        <div className="modal-band" aria-hidden="true" />
+        <div className="flex items-start justify-between pt-4">
           <div>
             <h2 className="text-lg font-bold">{existing ? "Sửa báo cáo" : "Báo điểm ngập"}</h2>
             <p className="text-sm text-muted">Người đi đường báo để người khác biết mà tránh.</p>
@@ -140,7 +141,7 @@ export default function ReportForm({
             setAddress(e.target.value);
           }}
           placeholder={picked ? "Đang lấy tên đường..." : "VD: Hậu Giang, gần chợ Bình Tây"}
-          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+          className="input-pretty mt-1"
         />
 
         <label className="mt-4 block text-sm font-semibold">Vị trí trên bản đồ</label>
@@ -169,7 +170,8 @@ export default function ReportForm({
           max={Math.max(80, existing?.waterLevelCm ?? 0)}
           value={level}
           onChange={(e) => setLevel(Number(e.target.value))}
-          className="mt-1 w-full accent-brand"
+          style={{ "--fill": `${(level / Math.max(80, existing?.waterLevelCm ?? 0)) * 100}%` } as CSSProperties}
+          className="range-pretty mt-1 w-full"
         />
         <div className="mt-1 flex flex-wrap gap-2">
           {LEVEL_PRESETS.map((p) => (
@@ -179,8 +181,8 @@ export default function ReportForm({
               onClick={() => setLevel(p.cm)}
               className={`rounded-full border px-3 py-1 text-xs font-medium ${
                 level === p.cm
-                  ? "border-brand bg-brand-light text-brand-dark"
-                  : "border-line bg-white text-ink"
+                  ? "border-transparent bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-md shadow-sky-500/30"
+                  : "border-line bg-white text-ink hover:-translate-y-px hover:shadow-sm"
               }`}
             >
               {p.label}
@@ -217,7 +219,7 @@ export default function ReportForm({
             setPhotoChanged(true);
           }}
           placeholder="https://…"
-          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+          className="input-pretty mt-1"
         />
         {photoPreview && /^(?:https?:\/\/|blob:|\/api\/reports\/)/i.test(photoPreview) && (
           <div>
@@ -237,7 +239,7 @@ export default function ReportForm({
           onChange={(e) => setReporterName(e.target.value)}
           maxLength={100}
           placeholder="VD: An"
-          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+          className="input-pretty mt-1"
         />
         <label htmlFor="report-phone" className="mt-4 block text-sm font-semibold">Số điện thoại (không bắt buộc)</label>
         <input
@@ -253,7 +255,7 @@ export default function ReportForm({
           placeholder="VD: 0901234567"
           aria-invalid={phoneInvalid}
           aria-describedby={phoneInvalid ? "report-phone-error" : undefined}
-          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+          className="input-pretty mt-1"
         />
         {phoneInvalid ? (
           <p id="report-phone-error" className="mt-1 text-xs font-medium text-danger">
@@ -268,7 +270,7 @@ export default function ReportForm({
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
           placeholder="VD: Ngập nửa bánh xe, xe máy chết máy nhiều."
-          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+          className="input-pretty mt-1"
         />
 
         {error ? <p className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
@@ -276,7 +278,7 @@ export default function ReportForm({
         <button
           type="submit"
           disabled={busy || reading}
-          className="btn-cta mt-5 w-full rounded-xl py-3 text-sm font-bold"
+          className="btn-cta btn-sheen mt-5 w-full rounded-xl py-3 text-sm font-bold"
         >
           {busy || reading ? "Đang lưu…" : existing ? "Lưu thay đổi" : "Gửi báo cáo"}
         </button>
