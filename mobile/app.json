@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Bản đồ ngập",
+    "slug": "ban-do-ngap",
+    "scheme": "floodmap",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.teamproject.bandongap",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Cho phép tìm vị trí và báo điểm ngập.",
+        "NSPhotoLibraryUsageDescription": "Cho phép chọn ảnh hiện trường để gửi báo cáo.",
+        "NSCameraUsageDescription": "Cho phép chụp ảnh hiện trường để gửi báo cáo."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-location",
+      "expo-image-picker",
+      "expo-status-bar"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
