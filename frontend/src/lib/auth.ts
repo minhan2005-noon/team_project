@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { emailOTP } from "better-auth/plugins";
 import { admin } from "better-auth/plugins/admin";
 import { adminAc, userAc } from "better-auth/plugins/admin/access";
+import { expo } from "@better-auth/expo";
 import { prisma } from "./prisma";
 import { sendOTPEmail } from "./email";
 
@@ -30,6 +31,9 @@ const trustedOrigins = Array.from(
       "http://127.0.0.1:3100",
       "http://localhost:3000",
       "http://127.0.0.1:3000",
+      // App iOS (Expo): deep link floodmap:// luôn cho phép; exp://** chỉ ở dev.
+      "floodmap://",
+      ...(process.env.NODE_ENV === "development" ? ["exp://**"] : []),
     ].filter((v): v is string => Boolean(v)),
   ),
 );
@@ -65,6 +69,8 @@ export const auth = betterAuth({
       adminRoles: ["ADMIN"],
       roles: { ADMIN: adminAc, MEMBER: userAc },
     }),
+    // Plugin Expo: cho phép app iOS đăng nhập qua scheme floodmap://.
+    expo(),
     emailOTP({
       otpLength: 6,
       expiresIn: 300, // 5 phút
