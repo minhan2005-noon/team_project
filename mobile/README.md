@@ -1,18 +1,22 @@
 # Ứng dụng Bản đồ ngập cho iOS
 
-App dùng Expo/React Native, TypeScript, Expo Router, TanStack Query và Better Auth. Bản đầu có đăng ký/đăng nhập, bản đồ, chọn vị trí, báo ngập kèm ảnh và xác minh báo cáo. Dữ liệu vẫn đi qua các API Next.js và backend hiện có; app không chứa khóa nội bộ.
+App dùng Expo/React Native, TypeScript, Expo Router, TanStack Query và Better Auth. App mở bản đồ công khai ngay, không cần đăng nhập: ai cũng xem được điểm ngập và báo điểm mới. Báo cáo gửi lên sẽ chờ quản trị viên duyệt rồi mới hiện lên bản đồ. Dữ liệu vẫn đi qua các API Next.js và backend hiện có; app không chứa khóa nội bộ.
 
-## Chạy thử
+Đăng nhập chỉ cần khi muốn xác minh báo cáo (bấm Đúng/Sai) hoặc là quản trị viên. App không có đăng ký mới — đăng ký công khai đã đóng trên server, tài khoản do quản trị viên tạo từ trang quản trị trên web.
 
-1. Chạy frontend, backend, AI và database **từ cùng nhánh này**, theo `../README.md`. Bản frontend đang chạy cần có plugin `@better-auth/expo` của nhánh này; server production chưa triển khai nhánh sẽ chưa có cấu hình đó.
-2. Trong `mobile/`, chạy `npm ci`, sao chép `.env.example` thành `.env`, rồi đặt `EXPO_PUBLIC_API_URL` thành **origin của frontend Next.js**, không phải cổng backend. Dùng địa chỉ HTTPS truy cập được từ điện thoại, ví dụ HTTPS tunnel tới máy chạy frontend. Trên iOS Simulator của Mac có thể dùng `http://localhost:3100` khi frontend chạy trên cùng máy. `localhost` trên iPhone thật trỏ về chính điện thoại. Biến `EXPO_PUBLIC_*` nằm trong ứng dụng: không đặt secret vào đây.
-3. Chạy `npx expo start` và mở bằng development build trên iPhone hoặc simulator. Để dùng Expo Go với server chạy chế độ development, server cho phép origin `exp://`; production chỉ tin scheme của app. Nếu thay đổi URL, khởi động lại Metro.
-4. Đăng nhập bằng tài khoản dự án, chọn điểm trên bản đồ hoặc vị trí hiện tại, rồi gửi báo cáo. Muốn xác minh, dùng tài khoản khác với người tạo.
+## Chạy thử trên iPhone thật bằng Expo Go
+
+Bản đồ dùng `react-native-maps` — thư viện này đã có sẵn trong Expo Go nên không cần build riêng (không cần tài khoản Apple trả phí, không cần App Store/TestFlight). Trên iOS, bản đồ dùng Apple Maps nên không cần key bản đồ.
+
+1. Trên iPhone, cài app **Expo Go** từ App Store (miễn phí).
+2. Trên Mac, trong `mobile/`, chạy `npm ci`. Mặc định app đã trỏ về bản web đang chạy (`https://teamproject-sand.vercel.app`), không cần file `.env`. Chỉ khi muốn trỏ về frontend chạy local thì sao chép `.env.example` thành `.env` rồi đặt `EXPO_PUBLIC_API_URL` thành origin của frontend (ví dụ `http://192.168.1.10:3100` — địa chỉ LAN của Mac, cùng mạng Wi-Fi với iPhone; `localhost` trên iPhone thật trỏ về chính điện thoại nên không dùng được). Biến `EXPO_PUBLIC_*` nằm trong ứng dụng: không đặt secret vào đây.
+3. Chạy `npx expo start`, mở camera trên iPhone quét mã QR hiện trong terminal (hoặc mở link trong Expo Go). Điện thoại và Mac phải cùng mạng Wi-Fi. Nếu thay đổi URL, khởi động lại Metro.
+4. Mở app là thấy bản đồ ngay. Chọn điểm trên bản đồ hoặc vị trí hiện tại, rồi gửi báo cáo — báo cáo sẽ hiện thông báo "đang chờ duyệt". Muốn xác minh, đăng nhập bằng tài khoản quản trị viên tạo, rồi bấm Đúng/Sai trên một điểm ngập.
 
 App yêu cầu quyền vị trí khi chọn vị trí hiện tại, và quyền ảnh/máy ảnh khi thêm ảnh. API nhận JPEG, PNG hoặc WebP tối đa 2 MiB; nếu chọn ảnh HEIC hoặc ảnh lớn, cần đổi định dạng/giảm kích thước trước. Mức nước là số người dùng ước lượng, không phải phép đo từ ảnh.
 
 ## Kiểm tra và build
 
-Chạy `npm run typecheck` và `npx expo export --platform ios` để kiểm tra TypeScript và bundle. Build native và thử trên simulator cần macOS/Xcode hoặc dịch vụ build/simulator từ xa. Trước khi phát hành, nhóm cần chọn bundle identifier thuộc tài khoản Apple của mình (giá trị trong `app.json` chỉ là đề xuất), cấu hình chứng chỉ và thử trên thiết bị thật.
+Chạy `npm run typecheck`, `npm test` và `npx expo export --platform ios` để kiểm tra TypeScript, test và bundle. Muốn chạy không cần Expo Go (build native trên máy), dùng `npx expo run:ios --device` trên Mac có Xcode — app cài trực tiếp lên iPhone, hết hạn sau 7 ngày với tài khoản Apple miễn phí. Trước khi phát hành, nhóm cần chọn bundle identifier thuộc tài khoản Apple của mình (giá trị trong `app.json` chỉ là đề xuất), cấu hình chứng chỉ và thử trên thiết bị thật.
 
 Chưa có push notification, hàng đợi offline, chỉnh sửa/xóa báo cáo, khôi phục mật khẩu hay các chức năng quản trị trong app. API cảnh báo hiện tại chưa tự gửi push lên iPhone.

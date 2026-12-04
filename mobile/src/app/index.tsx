@@ -9,34 +9,60 @@ import { authClient } from "../auth";
 import { getReports, request, type Report, type ReportInput, type Verdict } from "../api";
 
 type Point = { latitude: number; longitude: number };
+type SessionUser = { id: string };
 const initialRegion = { latitude: 10.7769, longitude: 106.7009, latitudeDelta: 0.16, longitudeDelta: 0.16 };
 const message = (error: unknown) => error instanceof Error ? error.message : "Có lỗi xảy ra. Vui lòng thử lại.";
+
+// Màu theo bản web mới: xanh navy đậm, giọt nước cyan, chữ to, nút to.
+const NAVY = "#0A1930";
+const NAVY_BUTTON = "#0B2447";
+const CYAN = "#22D3EE";
+const INK = "#132A3E";
+const MUTED = "#5B7285";
+const PAGE = "#F2F6F8";
+const BORDER = "#D8E4EA";
+const SECONDARY_BG = "#E3F2F7";
+const ERROR = "#B3261E";
+const PIN_FLOOD = "#E8590C";
+const PIN_RESOLVED = "#71817B";
+const PIN_PICKED = "#08796D";
+
+// Giọt nước linh vật của bản web, vẽ bằng View (không cần thêm thư viện).
+function Raindrop({ size = 44 }: { size?: number }) {
+  const s = size * 0.72;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: s, height: s, backgroundColor: CYAN, borderRadius: s / 2, borderBottomRightRadius: 0, transform: [{ rotate: "-45deg" }] }} />
+    </View>
+  );
+}
 
 function Button({ title, onPress, secondary = false, disabled = false }: { title: string; onPress: () => void; secondary?: boolean; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[styles.button, secondary && styles.secondary, disabled && styles.disabled]}><Text style={[styles.buttonText, secondary && styles.secondaryText]}>{title}</Text></Pressable>;
 }
 
-function Login() {
-  const [register, setRegister] = useState(false);
-  const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+// Chỉ đăng nhập — app không có đăng ký mới vì server đã đóng đăng ký công khai.
+// Tài khoản do quản trị viên tạo từ trang quản trị.
+function SignIn({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   async function submit() {
-    if (!email.trim() || !password || (register && !name.trim())) { setError("Vui lòng điền đầy đủ thông tin."); return; }
+    if (!email.trim() || !password) { setError("Vui lòng nhập email và mật khẩu."); return; }
     setBusy(true); setError("");
     try {
-      const result = register ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password }) : await authClient.signIn.email({ email: email.trim(), password });
+      const result = await authClient.signIn.email({ email: email.trim(), password });
       if (result.error) setError(result.error.message || "Không thể đăng nhập. Vui lòng thử lại.");
+      else onDone();
     } catch (e) { setError(message(e)); } finally { setBusy(false); }
   }
   return <SafeAreaView style={styles.page}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.fill}><ScrollView contentContainerStyle={styles.login} keyboardShouldPersistTaps="handled">
-    <Text style={styles.eyebrow}>CÙNG NHAU ĐI AN TOÀN</Text><Text style={styles.title}>Bản đồ ngập</Text><Text style={styles.subtitle}>Xem và chia sẻ tình hình ngập cùng cộng đồng.</Text>
-    <Text style={styles.heading}>{register ? "Tạo tài khoản" : "Đăng nhập"}</Text>
-    {register && <TextInput accessibilityLabel="Họ và tên" style={styles.input} placeholder="Họ và tên" value={name} onChangeText={setName} />}
+    <Raindrop size={64} /><Text style={styles.eyebrow}>BẢN ĐỒ NGẬP</Text><Text style={styles.title}>Đăng nhập</Text>
+    <Text style={styles.subtitle}>Đăng nhập chỉ cần khi bạn muốn xác minh báo cáo hoặc là quản trị viên. App không có đăng ký mới — tài khoản do quản trị viên tạo.</Text>
     <TextInput accessibilityLabel="Email" style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
     <TextInput accessibilityLabel="Mật khẩu" style={styles.input} placeholder="Mật khẩu" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
     {!!error && <Text style={styles.error}>{error}</Text>}
-    <Button title={busy ? "Đang xử lý…" : register ? "Đăng ký" : "Đăng nhập"} onPress={submit} disabled={busy} />
-    <Button secondary title={register ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Đăng ký"} onPress={() => { setRegister(!register); setError(""); }} />
+    <Button title={busy ? "Đang đăng nhập…" : "Đăng nhập"} onPress={submit} disabled={busy} />
+    <Button secondary title="Quay lại bản đồ" onPress={onCancel} disabled={busy} />
   </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
 
@@ -65,6 +91,7 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
   }
   return <SafeAreaView style={styles.page}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.fill}><ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
     <Text style={styles.heading}>Báo điểm ngập</Text><Text style={styles.subtitle}>Vị trí: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</Text>
+    <Text style={styles.note}>Báo cáo sẽ được quản trị viên duyệt trước khi hiện lên bản đồ cho mọi người xem. Bạn không cần đăng nhập để báo.</Text>
     <Text style={styles.label}>Tên đường hoặc địa điểm *</Text><TextInput accessibilityLabel="Địa điểm" style={styles.input} value={address} onChangeText={setAddress} placeholder="Ví dụ: gần chợ Bình Tây" maxLength={300} />
     <Text style={styles.label}>Mức nước ước lượng (cm) *</Text><TextInput accessibilityLabel="Mức nước" style={styles.input} value={depth} onChangeText={setDepth} keyboardType="number-pad" placeholder="Từ 0 đến 500" />
     <Text style={styles.label}>Mô tả</Text><TextInput accessibilityLabel="Mô tả" style={[styles.input, styles.multiline]} value={description} onChangeText={setDescription} multiline maxLength={2000} placeholder="Thông tin thêm về điểm ngập" />
@@ -75,8 +102,8 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
   </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }
 
-function MapScreen({ userId }: { userId: string }) {
-  const client = useQueryClient(); const queryKey = ["reports", userId];
+function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () => void }) {
+  const client = useQueryClient(); const queryKey = ["reports", user?.id ?? "guest"];
   const reports = useQuery({ queryKey, queryFn: getReports });
   const [point, setPoint] = useState<Point | null>(null); const [picking, setPicking] = useState(false);
   const [form, setForm] = useState(false); const [selected, setSelected] = useState<string | null>(null);
@@ -92,16 +119,27 @@ function MapScreen({ userId }: { userId: string }) {
       map.current?.animateToRegion({ latitude: location.coords.latitude, longitude: location.coords.longitude, latitudeDelta: 0.03, longitudeDelta: 0.03 });
     } catch (e) { Alert.alert("Không lấy được vị trí", message(e)); }
   }
-  if (form && point) return <ReportForm point={point} onCancel={() => setForm(false)} onSaved={() => { setForm(false); setPoint(null); void client.invalidateQueries({ queryKey }); Alert.alert("Đã gửi", "Cảm ơn bạn đã chia sẻ điểm ngập."); }} />;
-  return <SafeAreaView style={styles.page}><View style={styles.header}><View><Text style={styles.eyebrow}>CỘNG ĐỒNG</Text><Text style={styles.headerTitle}>Bản đồ ngập</Text></View><Pressable onPress={() => { void authClient.signOut().then(() => client.clear()); }}><Text style={styles.link}>Đăng xuất</Text></Pressable></View>
+  async function signOut() {
+    await authClient.signOut(); client.clear();
+  }
+  if (form && point) return <ReportForm point={point} onCancel={() => setForm(false)} onSaved={() => { setForm(false); setPoint(null); void client.invalidateQueries({ queryKey }); Alert.alert("Đã gửi", "Báo cáo của bạn đang chờ duyệt. Cảm ơn bạn đã chia sẻ!"); }} />;
+  return <SafeAreaView style={styles.page}>
+    <View style={styles.header}><View style={styles.headerLeft}><Raindrop size={30} /><View><Text style={styles.headerTitle}>Bản đồ ngập</Text><Text style={styles.headerSub}>Ai cũng xem được, không cần đăng nhập</Text></View></View>
+      {user ? <Pressable onPress={() => void signOut()}><Text style={styles.headerAction}>Đăng xuất</Text></Pressable>
+        : <Pressable style={styles.signInPill} onPress={onSignIn}><Text style={styles.signInPillText}>Đăng nhập</Text></Pressable>}
+    </View>
     <MapView ref={map} style={styles.map} initialRegion={initialRegion} onPress={(event: MapPressEvent) => { if (picking) { setPoint(event.nativeEvent.coordinate); setSelected(null); setPicking(false); } }}>
-      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? "#71817b" : "#e66c43"} title={report.address} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); }} />)}
-      {point && <Marker coordinate={point} pinColor="#08796d" title="Vị trí đã chọn" />}
+      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={report.address} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); }} />)}
+      {point && <Marker coordinate={point} pinColor={PIN_PICKED} title="Vị trí đã chọn" />}
     </MapView>
     <ScrollView style={styles.bottom} contentContainerStyle={styles.bottomContent}>
       {picking && <Text style={styles.info}>Chạm vào bản đồ để chọn vị trí ngập.</Text>}
-      {reports.isPending && <ActivityIndicator color="#08796d" />}{reports.error && <Text style={styles.error}>{message(reports.error)}</Text>}
-      {current && <View style={styles.card}><Text style={styles.cardTitle}>{current.address}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`} · Điểm AI {current.trustScore.toFixed(2)}</Text><Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>{!current.isOwner && <View style={styles.row}><Button secondary disabled={vote.isPending || current.myVerdict === "DUNG"} title="Xác nhận đúng" onPress={() => vote.mutate({ report: current, verdict: "DUNG" })} /><Button secondary disabled={vote.isPending || current.myVerdict === "SAI"} title="Báo sai" onPress={() => vote.mutate({ report: current, verdict: "SAI" })} /></View>}</View>}
+      {reports.isPending && <ActivityIndicator color={NAVY_BUTTON} />}{reports.error && <Text style={styles.error}>{message(reports.error)}</Text>}
+      {!reports.isPending && !reports.error && (reports.data?.length ?? 0) === 0 && !current && !point && <View style={styles.emptyCard}><Raindrop size={56} /><Text style={styles.emptyTitle}>Chưa có điểm ngập nào</Text><Text style={styles.emptyText}>Chạm vào bản đồ để báo điểm ngập mới cho mọi người cùng biết.</Text></View>}
+      {current && <View style={styles.card}><Text style={styles.cardTitle}>{current.address}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`}</Text><Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>
+        {user ? <View style={styles.row}><Button secondary disabled={vote.isPending || current.myVerdict === "DUNG"} title="Xác nhận đúng" onPress={() => vote.mutate({ report: current, verdict: "DUNG" })} /><Button secondary disabled={vote.isPending || current.myVerdict === "SAI"} title="Báo sai" onPress={() => vote.mutate({ report: current, verdict: "SAI" })} /></View>
+          : <Button secondary title="Đăng nhập để xác minh" onPress={onSignIn} />}
+      </View>}
       {point && <Text style={styles.info}>Đã chọn: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</Text>}
       <View style={styles.row}><Button secondary title="Chọn trên bản đồ" onPress={() => { setPicking(true); setPoint(null); setSelected(null); }} /><Button secondary title="Vị trí của tôi" onPress={() => void locate()} /></View>
       <Button title="Báo điểm ngập" disabled={!point} onPress={() => setForm(true)} /><Button secondary title="Làm mới dữ liệu" onPress={() => void reports.refetch()} />
@@ -112,18 +150,28 @@ function MapScreen({ userId }: { userId: string }) {
 
 export default function Home() {
   const session = authClient.useSession();
-  if (session.isPending) return <SafeAreaView style={[styles.page, styles.center]}><ActivityIndicator color="#08796d" /></SafeAreaView>;
-  if (!session.data?.user) return <Login />;
-  return <MapScreen userId={session.data.user.id} />;
+  const [signInOpen, setSignInOpen] = useState(false);
+  if (session.isPending) return <SafeAreaView style={[styles.page, styles.center]}><ActivityIndicator color={NAVY_BUTTON} /></SafeAreaView>;
+  const user = session.data?.user ?? null;
+  return (
+    <View style={styles.fill}>
+      <MapScreen user={user} onSignIn={() => setSignInOpen(true)} />
+      {signInOpen && <View style={styles.overlay}><SignIn onDone={() => setSignInOpen(false)} onCancel={() => setSignInOpen(false)} /></View>}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#f5f8f6" }, fill: { flex: 1 }, center: { justifyContent: "center", alignItems: "center" },
-  login: { padding: 24, paddingTop: 70, gap: 12 }, form: { padding: 22, gap: 10 },
-  eyebrow: { color: "#08796d", fontWeight: "800", fontSize: 11, letterSpacing: 1.4 }, title: { color: "#153b35", fontWeight: "800", fontSize: 38 }, subtitle: { color: "#5d716a", fontSize: 15, lineHeight: 22 }, heading: { color: "#173d36", fontSize: 23, fontWeight: "800", marginTop: 20 },
-  input: { backgroundColor: "white", borderColor: "#d4e1dc", borderWidth: 1, borderRadius: 12, padding: 14, fontSize: 16, color: "#173d36" }, multiline: { minHeight: 80, textAlignVertical: "top" }, label: { fontWeight: "700", color: "#24483f", marginTop: 6 },
-  button: { backgroundColor: "#08796d", borderRadius: 12, paddingVertical: 13, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", marginVertical: 3 }, secondary: { backgroundColor: "#e4f1ec" }, disabled: { opacity: 0.45 }, buttonText: { color: "white", fontWeight: "700", textAlign: "center" }, secondaryText: { color: "#087065" },
-  error: { color: "#b5342e", marginVertical: 4 }, info: { color: "#086f64", fontWeight: "600" }, row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  header: { paddingHorizontal: 20, paddingVertical: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, headerTitle: { fontSize: 23, color: "#173d36", fontWeight: "800" }, link: { color: "#08796d", fontWeight: "700" }, map: { flex: 1, minHeight: 230 }, bottom: { maxHeight: "43%" }, bottomContent: { padding: 16, gap: 5 },
-  card: { backgroundColor: "white", borderRadius: 14, padding: 14, gap: 5 }, cardTitle: { fontSize: 17, fontWeight: "800", color: "#173d36" }, detail: { color: "#536b63", lineHeight: 20 }, caption: { color: "#71817b", fontSize: 12, textAlign: "center" },
+  page: { flex: 1, backgroundColor: PAGE }, fill: { flex: 1 }, center: { justifyContent: "center", alignItems: "center" },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: PAGE },
+  login: { padding: 24, paddingTop: 60, gap: 14 }, form: { padding: 22, gap: 12 },
+  eyebrow: { color: "#0E7490", fontWeight: "800", fontSize: 13, letterSpacing: 1.4 }, title: { color: NAVY, fontWeight: "800", fontSize: 36 }, subtitle: { color: MUTED, fontSize: 17, lineHeight: 25 }, heading: { color: NAVY, fontSize: 26, fontWeight: "800", marginTop: 20 },
+  note: { color: "#0E7490", fontSize: 15, lineHeight: 22, backgroundColor: SECONDARY_BG, borderRadius: 12, padding: 12 },
+  input: { backgroundColor: "white", borderColor: BORDER, borderWidth: 1, borderRadius: 14, padding: 16, fontSize: 17, color: INK }, multiline: { minHeight: 90, textAlignVertical: "top" }, label: { fontWeight: "700", fontSize: 16, color: INK, marginTop: 6 },
+  button: { backgroundColor: NAVY_BUTTON, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", marginVertical: 4 }, secondary: { backgroundColor: SECONDARY_BG }, disabled: { opacity: 0.45 }, buttonText: { color: "white", fontWeight: "700", fontSize: 17, textAlign: "center" }, secondaryText: { color: NAVY_BUTTON },
+  error: { color: ERROR, marginVertical: 4, fontSize: 15 }, info: { color: "#0E7490", fontWeight: "600", fontSize: 15 }, row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  header: { backgroundColor: NAVY, paddingHorizontal: 18, paddingVertical: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }, headerTitle: { fontSize: 22, color: "white", fontWeight: "800" }, headerSub: { fontSize: 12, color: "#B9D4E4" }, headerAction: { color: CYAN, fontWeight: "700", fontSize: 16 }, signInPill: { backgroundColor: CYAN, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16 }, signInPillText: { color: NAVY, fontWeight: "800", fontSize: 15 },
+  map: { flex: 1, minHeight: 230 }, bottom: { maxHeight: "43%" }, bottomContent: { padding: 16, gap: 6 },
+  card: { backgroundColor: "white", borderRadius: 16, padding: 16, gap: 6, borderWidth: 1, borderColor: BORDER }, cardTitle: { fontSize: 19, fontWeight: "800", color: INK }, detail: { color: MUTED, lineHeight: 22, fontSize: 16 }, caption: { color: MUTED, fontSize: 13, textAlign: "center" },
+  emptyCard: { backgroundColor: "white", borderRadius: 16, padding: 20, gap: 6, borderWidth: 1, borderColor: BORDER, alignItems: "center" }, emptyTitle: { fontSize: 19, fontWeight: "800", color: INK }, emptyText: { color: MUTED, fontSize: 16, lineHeight: 22, textAlign: "center" },
 });
