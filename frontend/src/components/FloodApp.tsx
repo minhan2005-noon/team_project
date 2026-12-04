@@ -52,10 +52,10 @@ const FILTERS: { key: "all" | Severity; label: string }[] = [
 ];
 
 const CONFIDENCE_BADGE: Record<ConfidenceLevel, { label: string; cls: string }> = {
-  HIGH: { label: "Tin cậy cao", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
-  MEDIUM: { label: "Trung bình", cls: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" },
-  LOW: { label: "Cần thêm xác minh", cls: "bg-slate-500/20 text-slate-300 border-slate-500/40" },
-  SUSPICIOUS: { label: "Cảnh báo bất thường", cls: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
+  HIGH: { label: "Tin cậy cao", cls: "bg-emerald-100 text-emerald-800 border-emerald-300" },
+  MEDIUM: { label: "Trung bình", cls: "bg-sky-100 text-sky-800 border-sky-300" },
+  LOW: { label: "Cần thêm xác minh", cls: "bg-slate-100 text-slate-600 border-slate-300" },
+  SUSPICIOUS: { label: "Cảnh báo bất thường", cls: "bg-amber-100 text-amber-800 border-amber-300" },
 };
 
 const RISK_FLAG_LABEL: Record<string, string> = {
@@ -117,7 +117,7 @@ export default function FloodApp() {
   const [commentBusy, setCommentBusy] = useState(false);
   const pickRequest = useRef(0);
 
-  /* Vừa đăng nhập xong: lớp phủ vũ trụ mờ dần để bản đồ mở ra từ thế giới auth. */
+  /* Vừa đăng nhập xong: lớp phủ sáng mờ dần để bản đồ mở ra từ trang đăng nhập. */
   const [showCosmic, setShowCosmic] = useState(false);
   /* Chuyển trang sang giới thiệu: trang bản đồ thu nhỏ + mờ dần rồi mới
      chuyển; quay lại từ giới thiệu thì bản đồ phóng to dần hiện ra. */
@@ -454,6 +454,11 @@ export default function FloodApp() {
       setToastMascot(true);
       return;
     }
+    if (!editing && report.status === "REJECTED") {
+      setLiveToast(`Báo cáo của bạn đã bị từ chối: ${report.rejectReason ?? "Số điện thoại không hợp lệ."}`);
+      setToastMascot(true);
+      return;
+    }
     setSelectedId(report.id);
     setFocus([report.latitude, report.longitude]);
     setLiveToast("Đã lưu báo cáo.");
@@ -602,15 +607,15 @@ export default function FloodApp() {
           {sidebarTab === "list" ? (
             <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
               <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-line px-4 py-3">
-                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                <div className="rounded-xl border border-line bg-white px-3 py-2 shadow-sm">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Điểm ngập</p>
-                  <p className="mt-0.5 text-xl font-extrabold text-cyan-300">{statTotal}</p>
+                  <p className="mt-0.5 text-xl font-extrabold text-sky-600">{statTotal}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                <div className="rounded-xl border border-line bg-white px-3 py-2 shadow-sm">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Nặng</p>
-                  <p className="mt-0.5 text-xl font-extrabold text-red-400">{statSevere}</p>
+                  <p className="mt-0.5 text-xl font-extrabold text-red-500">{statSevere}</p>
                 </div>
-                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+                <div className="rounded-xl border border-line bg-white px-3 py-2 shadow-sm">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Mới nhất</p>
                   <p className="mt-0.5 truncate text-sm font-bold">
                     {statLatest ? <TimeAgo date={statLatest} /> : "—"}
@@ -645,7 +650,7 @@ export default function FloodApp() {
                   {liveOn ? "Tạm dừng" : "Bật lại"}
                 </button>
               </div>
-              {loadError && <div role="alert" className="border-b border-line px-4 py-2 text-xs text-amber-400">
+              {loadError && <div role="alert" className="border-b border-line px-4 py-2 text-xs text-amber-700">
                 {loadError} <button className="font-bold underline" onClick={() => void refresh()}>Thử lại</button>
               </div>}
               <div className="border-b border-line p-4">
@@ -662,7 +667,7 @@ export default function FloodApp() {
                   onClick={() => setSeverityFilter(f.key)}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                     severityFilter === f.key
-                    ? "border-brand bg-brand text-slate-950"
+                    ? "border-brand bg-brand text-white"
                       : "border-line bg-white text-ink hover:bg-bg"
                   }`}
                 >
@@ -683,7 +688,7 @@ export default function FloodApp() {
                   onClick={() => setStatusFilter(st.key)}
                   className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                     statusFilter === st.key
-                      ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200"
+                      ? "border-sky-300 bg-sky-100 text-sky-700"
                       : "border-line bg-bg text-muted hover:text-ink"
                   }`}
                 >
@@ -700,7 +705,7 @@ export default function FloodApp() {
                 <button
                   type="button"
                   onClick={() => void flushOutbox()}
-                  className="rounded-full border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300"
+                  className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700"
                 >
                   {outboxCount} báo cáo đang đợi mạng · Gửi lại
                 </button>
@@ -762,16 +767,16 @@ export default function FloodApp() {
                 {selected.riskFlags && selected.riskFlags.length > 0 ? (
                   <div className="mb-2 flex flex-wrap gap-1">
                     {selected.riskFlags.map((flag) => (
-                      <span key={flag} className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                      <span key={flag} className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                         {RISK_FLAG_LABEL[flag] || flag}
                       </span>
                     ))}
                   </div>
                 ) : null}
-                {selected.duplicatePhoto && <p className="mb-2 text-xs text-amber-400">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
+                {selected.duplicatePhoto && <p className="mb-2 text-xs text-amber-700">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
                 {selected.hidden ? (
                   <p className="mb-2">
-                    <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                    <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                       Cần xác minh
                     </span>
                     <span className="ml-2 text-[11px] text-muted">Báo cáo đang bị ẩn vì nhiều phản đối.</span>
@@ -783,7 +788,7 @@ export default function FloodApp() {
                     type="button"
                     disabled={saving}
                     onClick={() => void handleToggleResolve(selected)}
-                    className="mt-2 rounded-full border border-emerald-500/50 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+                    className="mt-2 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                   >
                     {selected.status === "RESOLVED" ? "Mở lại cảnh báo ngập" : "Đánh dấu đã rút nước"}
                   </button>
@@ -819,7 +824,7 @@ export default function FloodApp() {
                       type="button"
                       disabled={commentBusy || !commentText.trim()}
                       onClick={() => void handlePostComment(selected.id)}
-                      className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-slate-950 disabled:opacity-50"
+                      className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
                     >
                       Gửi
                     </button>
@@ -836,7 +841,7 @@ export default function FloodApp() {
                       {comments.map((c) => (
                         <li key={c.id} className="rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-cyan-300">{c.authorName}</span>
+                            <span className="font-bold text-sky-700">{c.authorName}</span>
                             <span className="text-[10px] text-muted">
                               <TimeAgo date={c.createdAt} />
                               {c.isOwner ? (
@@ -865,7 +870,7 @@ export default function FloodApp() {
             </div>
           ) : sidebarTab === "route" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {(!lastSync || loadError) && <p className="mb-2 text-xs text-amber-400">Dữ liệu ngập chưa đồng bộ. Kiểm tra điều kiện thực tế trước khi đi.</p>}
+              {(!lastSync || loadError) && <p className="mb-2 text-xs text-amber-700">Dữ liệu ngập chưa đồng bộ. Kiểm tra điều kiện thực tế trước khi đi.</p>}
               <RoutePanel
                 from={routeFrom}
                 to={routeTo}
@@ -941,7 +946,7 @@ export default function FloodApp() {
           ) : null}
           <button
             onClick={startReport}
-            className="btn-neon absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
+            className="btn-cta absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
           >
             + Báo điểm ngập
           </button>

@@ -66,6 +66,8 @@ export function useReports(live: boolean, includeDisputed = false) {
           description: item.description,
           latitude: item.latitude,
           longitude: item.longitude,
+          reporterName: item.reporterName,
+          reporterPhone: item.reporterPhone,
         });
         removeQueued(item.queueId);
         sent++;

@@ -22,7 +22,7 @@ const CARDS = [
     num: "02",
     title: "Bản đồ trực tiếp",
     desc: "Điểm ngập hiện ngay cho mọi người thấy. Điểm càng cũ càng mờ dần theo thời gian.",
-    accent: "#22d3ee",
+    accent: "#0ea5e9",
     icon: "live",
   },
   {
@@ -36,7 +36,7 @@ const CARDS = [
     num: "04",
     title: "Tìm đường tránh ngập",
     desc: "Nhập điểm đi và điểm đến, app tìm đường ít ngập nhất, so sánh đi xe và đi bộ.",
-    accent: "#8b5cf6",
+    accent: "#0284c7",
     icon: "route",
   },
   {
@@ -50,7 +50,7 @@ const CARDS = [
     num: "06",
     title: "Ảnh thật theo vùng",
     desc: "Ảnh ngập thật của từng vùng, không phải ảnh ngẫu nhiên — đúng vùng, đúng thực tế.",
-    accent: "#ec4899",
+    accent: "#ea580c",
     icon: "photo",
   },
 ];
@@ -63,11 +63,11 @@ const STEPS = [
 ];
 
 const TEAM = [
-  { name: "Ân", role: "Giao diện + bản đồ" },
-  { name: "Phát", role: "Máy chủ + đăng nhập — thêm/sửa/xóa dữ liệu" },
-  { name: "Quân", role: "Cơ sở dữ liệu — thiết kế bảng + lưu trữ" },
-  { name: "Tuấn", role: "Trí tuệ nhân tạo — lọc báo cáo sai" },
-  { name: "Ngọc", role: "Triển khai + môi trường + kiểm thử" },
+  { name: "Ân", role: "Phụ trách giao diện và điều hành nhóm" },
+  { name: "Phát", role: "Phụ trách phần chạy phía sau (máy chủ, đăng nhập)" },
+  { name: "Quân", role: "Phụ trách lưu trữ dữ liệu" },
+  { name: "Tuấn", role: "Phụ trách trí tuệ nhân tạo và trợ lý chat" },
+  { name: "Ngọc", role: "Phụ trách triển khai, môi trường và kiểm thử" },
 ];
 
 function CardIcon({ kind }: { kind: string }) {
@@ -310,24 +310,24 @@ export default function GioiThieuPage() {
 
       <header className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 pt-5">
         <Link href="/" onClick={goToMap} className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-400 text-slate-950 shadow-[0_0_20px_rgba(34,211,238,0.5)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-[0_0_20px_rgba(14,165,233,0.4)]">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
             </svg>
           </span>
-          <span className="text-base font-extrabold tracking-tight text-white">Bản đồ ngập</span>
+          <span className="text-base font-extrabold tracking-tight text-ink">Bản đồ ngập</span>
         </Link>
         <span className="ml-auto flex items-center gap-2">
           <Link
             href="/login"
-            className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10"
+            className="rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-white"
           >
             Quản trị
           </Link>
           <Link
             href="/"
             onClick={goToMap}
-            className="rounded-full bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 shadow-[0_0_20px_rgba(34,211,238,0.45)] hover:bg-cyan-300"
+            className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-white shadow-[0_0_20px_rgba(14,165,233,0.4)] hover:bg-brand-dark"
           >
             Mở bản đồ
           </Link>
@@ -336,8 +336,14 @@ export default function GioiThieuPage() {
 
       <main className="mx-auto w-full max-w-6xl px-4">
         <section className="pb-10 pt-10 text-center lg:pt-14">
-          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-cyan-300">
+          <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-sky-600">
             Việt Nam
+          </p>
+          <h1 className="mx-auto mt-3 max-w-2xl text-3xl font-extrabold leading-tight text-ink lg:text-4xl">
+            Bản đồ ngập — cùng nhau tránh đường ngập
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-muted">
+            Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem, không cần đăng nhập.
           </p>
           <div
             className="intro-ring-scene"
@@ -367,8 +373,8 @@ export default function GioiThieuPage() {
                   <span className="mt-4 block text-xs font-extrabold tracking-widest" style={{ color: c.accent }}>
                     {c.num}
                   </span>
-                  <span className="mt-1 block text-lg font-extrabold leading-snug text-white">{c.title}</span>
-                  <span className="mt-2 block text-sm leading-relaxed text-slate-300">{c.desc}</span>
+                  <span className="mt-1 block text-lg font-extrabold leading-snug text-ink">{c.title}</span>
+                  <span className="mt-2 block text-sm leading-relaxed text-muted">{c.desc}</span>
                 </button>
               ))}
             </div>
@@ -379,7 +385,7 @@ export default function GioiThieuPage() {
               type="button"
               onClick={() => step(-1)}
               aria-label="Thẻ trước"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-lg font-bold text-slate-200 hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-lg font-bold text-ink shadow-sm hover:bg-sky-50"
             >
               ←
             </button>
@@ -393,8 +399,8 @@ export default function GioiThieuPage() {
                   className={
                     "h-2.5 rounded-full transition-all " +
                     (i === activeIdx
-                      ? "w-7 bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.8)]"
-                      : "w-2.5 bg-slate-600 hover:bg-slate-400")
+                      ? "w-7 bg-brand shadow-[0_0_10px_rgba(14,165,233,0.8)]"
+                      : "w-2.5 bg-slate-300 hover:bg-slate-400")
                   }
                 />
               ))}
@@ -403,37 +409,37 @@ export default function GioiThieuPage() {
               type="button"
               onClick={() => step(1)}
               aria-label="Thẻ sau"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-lg font-bold text-slate-200 hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-lg font-bold text-ink shadow-sm hover:bg-sky-50"
             >
               →
             </button>
           </div>
           <a
             href="#quy-trinh"
-            className="mx-auto mt-8 flex w-max flex-col items-center gap-1 text-xs font-semibold text-slate-300"
+            className="mx-auto mt-8 flex w-max flex-col items-center gap-1 text-xs font-semibold text-muted"
           >
             Cuộn xuống để xem thêm
-            <span className="intro-scroll-hint text-base leading-none text-cyan-300">↓</span>
+            <span className="intro-scroll-hint text-base leading-none text-sky-600">↓</span>
           </a>
         </section>
 
         <Reveal>
           <section id="quy-trinh" className="scroll-mt-8 py-12">
-            <h2 className="text-center text-2xl font-extrabold text-white lg:text-3xl">Quy trình 4 bước</h2>
-            <p className="mx-auto mt-2 max-w-xl text-center text-sm text-slate-300">
+            <h2 className="text-center text-2xl font-extrabold text-ink lg:text-3xl">Quy trình 4 bước</h2>
+            <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted">
               Từ lúc thấy ngập tới lúc mọi người tránh được — chỉ qua 4 bước đơn giản.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((s) => (
                 <div
                   key={s.n}
-                  className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur transition hover:border-cyan-400/40 hover:bg-white/10"
+                  className="rounded-2xl border border-line bg-white p-5 shadow-sm transition hover:border-sky-300 hover:shadow-md"
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-400 text-base font-extrabold text-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.5)]">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-base font-extrabold text-white shadow-[0_0_16px_rgba(14,165,233,0.45)]">
                     {s.n}
                   </span>
-                  <h3 className="mt-3 text-base font-extrabold text-white">{s.t}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-300">{s.d}</p>
+                  <h3 className="mt-3 text-base font-extrabold text-ink">{s.t}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{s.d}</p>
                 </div>
               ))}
             </div>
@@ -442,27 +448,46 @@ export default function GioiThieuPage() {
 
         <Reveal>
           <section className="py-12">
-            <h2 className="text-center text-2xl font-extrabold text-white lg:text-3xl">Nhóm thực hiện</h2>
+            <h2 className="text-center text-2xl font-extrabold text-ink lg:text-3xl">Nhóm thực hiện</h2>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
               {TEAM.map((m) => (
                 <div
                   key={m.name}
-                  className="w-44 rounded-2xl border border-white/10 bg-white/5 p-5 text-center backdrop-blur"
+                  className="w-44 rounded-2xl border border-line bg-white p-5 text-center shadow-sm"
                 >
-                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-violet-500 text-lg font-extrabold text-slate-950">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-sky-600 text-lg font-extrabold text-white">
                     {m.name.charAt(0)}
                   </span>
-                  <p className="mt-3 text-base font-extrabold text-white">{m.name}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{m.role}</p>
+                  <p className="mt-3 text-base font-extrabold text-ink">{m.name}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">{m.role}</p>
                 </div>
               ))}
             </div>
           </section>
         </Reveal>
 
+        <Reveal>
+          <section className="py-12">
+            <div className="mx-auto max-w-3xl rounded-3xl border border-sky-200 bg-white p-8 text-center shadow-sm">
+              <h2 className="text-2xl font-extrabold text-ink lg:text-3xl">Đồng hành cùng người dân</h2>
+              <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted">
+                Nhóm APQTN_team làm bản đồ này vì một điều đơn giản: mùa mưa, chỉ cần một
+                đoạn đường ngập là đủ làm bao nhiêu người ướt hết, xe chết máy, về nhà
+                muộn. Chúng mình muốn người đi đường giúp nhau — ai thấy ngập thì báo lên,
+                ai sắp đi thì mở bản đồ xem trước rồi chọn đường khác.
+              </p>
+              <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-muted">
+                Báo một điểm ngập chỉ mất vài giây, nhưng có thể giúp cả chục người khác
+                tránh được đoạn đường đó trong ngày. Bản đồ này là của mọi người, và mọi
+                người cùng giữ cho nó đúng.
+              </p>
+            </div>
+          </section>
+        </Reveal>
+
       </main>
 
-      <footer className="border-t border-white/10 py-6 text-center text-xs text-slate-400">
+      <footer className="border-t border-line py-6 text-center text-xs text-muted">
         Bản đồ điểm ngập do người dân báo — Nhóm APQTN_team.
       </footer>
     </div>

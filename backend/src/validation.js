@@ -9,6 +9,17 @@ export class HttpError extends Error {
   }
 }
 
+export function normalizeVietnamesePhone(raw) {
+  if (raw === undefined || raw === null) return "";
+  let phone = String(raw).trim().replace(/[\s.\-()]/g, "");
+  if (phone.startsWith("+84")) phone = "0" + phone.slice(3);
+  return phone;
+}
+
+export function isValidVietnamesePhone(raw) {
+  return /^0[35789]\d{8}$/.test(normalizeVietnamesePhone(raw));
+}
+
 const photo = z.string().trim().max(2048).refine(isSafeExternalUrl, {
   message: "Đường dẫn ảnh không hợp lệ hoặc trỏ tới địa chỉ nội bộ bị chặn.",
 });
@@ -24,6 +35,11 @@ const fields = {
   photoUrl: photo.optional(),
   photoData: z.string().nullable().optional(),
   description: z.string().transform(sanitizeText).pipe(z.string().max(2000)).optional(),
+  // Ten nguoi bao (tuy chon, hien cong khai) va sdt (tuy chon, chi admin
+  // thay). Sdt khong hop le KHONG bi chan o day (zod) ma de createReport
+  // tu dong tu choi bao cao thay vi tra 400.
+  reporterName: z.string().transform(sanitizeText).pipe(z.string().max(100)).nullable().optional(),
+  reporterPhone: z.string().trim().max(32).nullable().optional(),
 };
 
 const hasSinglePhoto = obj => !(obj.photoData && obj.photoUrl);

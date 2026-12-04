@@ -58,7 +58,7 @@ export default function RainForecast() {
               className="shrink-0 rounded-lg border border-line bg-bg px-2 py-1.5 text-center"
             >
               <p className="text-[11px] font-bold">{hour}:00</p>
-              <p className="text-[11px] text-cyan-700">{h.probability ?? "—"}%</p>
+              <p className="text-[11px] text-sky-700">{h.probability ?? "—"}%</p>
               <p className="text-[10px] text-muted">{h.precipitationMm ?? "—"} mm</p>
             </div>
           );

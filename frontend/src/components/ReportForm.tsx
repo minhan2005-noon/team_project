@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ReportInput, StoredReport } from "@/lib/reports";
+import { isValidVietnamesePhone } from "@/lib/phone";
 
 interface ReportFormProps {
   existing: StoredReport | null;
@@ -47,7 +48,13 @@ export default function ReportForm({
   }, [file]);
   const photoPreview = file ? filePreview : photoChanged ? photoUrl : existing?.photoUrl;
   const [description, setDescription] = useState(existing?.description ?? "");
+  const [reporterName, setReporterName] = useState(existing?.reporterName ?? "");
+  const [reporterPhone, setReporterPhone] = useState(existing?.reporterPhone ?? "");
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [error, setError] = useState("");
+  /* Số điện thoại chỉ kiểm tra để nhắc người gửi, không chặn gửi: số sai
+     thì server tự từ chối và báo rõ lý do sau khi gửi. */
+  const phoneInvalid = phoneTouched && reporterPhone.trim() !== "" && !isValidVietnamesePhone(reporterPhone);
   /* Nguoi dung da tu go dia chi thi dia chi tu dong dien khong ghi de len. */
   const userEditedAddressRef = useRef(false);
 
@@ -89,6 +96,8 @@ export default function ReportForm({
         description: description.trim(),
         latitude: picked.lat,
         longitude: picked.lng,
+        ...(reporterName.trim() ? { reporterName: reporterName.trim() } : {}),
+        ...(reporterPhone.trim() ? { reporterPhone: reporterPhone.trim() } : {}),
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Chưa lưu được báo cáo.");
@@ -219,7 +228,38 @@ export default function ReportForm({
             }}>Bỏ ảnh</button>
           </div>
         )}
-        {existing?.duplicatePhoto && !photoChanged && <p className="mt-1 text-xs text-amber-400">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
+        {existing?.duplicatePhoto && !photoChanged && <p className="mt-1 text-xs text-amber-700">Ảnh này cũng xuất hiện trong báo cáo khác.</p>}
+
+        <label htmlFor="report-name" className="mt-4 block text-sm font-semibold">Tên của bạn (không bắt buộc)</label>
+        <input
+          id="report-name"
+          value={reporterName}
+          onChange={(e) => setReporterName(e.target.value)}
+          maxLength={100}
+          placeholder="VD: An"
+          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        <label htmlFor="report-phone" className="mt-4 block text-sm font-semibold">Số điện thoại (không bắt buộc)</label>
+        <input
+          id="report-phone"
+          type="tel"
+          inputMode="tel"
+          value={reporterPhone}
+          onChange={(e) => {
+            setReporterPhone(e.target.value);
+            setPhoneTouched(true);
+          }}
+          onBlur={() => setPhoneTouched(true)}
+          placeholder="VD: 0901234567"
+          aria-invalid={phoneInvalid}
+          aria-describedby={phoneInvalid ? "report-phone-error" : undefined}
+          className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+        />
+        {phoneInvalid ? (
+          <p id="report-phone-error" className="mt-1 text-xs font-medium text-danger">
+            Số điện thoại chưa đúng — cần 10 số, bắt đầu 03, 05, 07, 08 hoặc 09.
+          </p>
+        ) : null}
 
         <label htmlFor="report-description" className="mt-4 block text-sm font-semibold">Mô tả thêm</label>
         <textarea
@@ -236,7 +276,7 @@ export default function ReportForm({
         <button
           type="submit"
           disabled={busy || reading}
-          className="btn-neon mt-5 w-full rounded-xl py-3 text-sm font-bold"
+          className="btn-cta mt-5 w-full rounded-xl py-3 text-sm font-bold"
         >
           {busy || reading ? "Đang lưu…" : existing ? "Lưu thay đổi" : "Gửi báo cáo"}
         </button>

@@ -14,9 +14,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { leaving, busy, setLeaving, setExiting } = useAuthTransition();
 
-  // Bấm chuyển trang: lồng đèn thu thẻ lại (0.7s, có lực cản), mọi thứ tối đi;
-  // 700ms sau (lúc tối nhất) mới chuyển trang thật, lồng đèn nhả thẻ mới ra.
-  // busy chặn bấm liên tiếp trong lúc chuỗi ultimate đang chạy (không chồng hiệu ứng).
+  // Bấm chuyển trang: thẻ thu nhỏ + mờ dần (0.5s), màn sáng lên;
+  // 700ms sau mới chuyển trang thật, thẻ mới hiện dần ra.
+  // busy chặn bấm liên tiếp trong lúc chuỗi chuyển trang đang chạy (không chồng hiệu ứng).
   function go(href: string) {
     return (e: MouseEvent) => {
       e.preventDefault();
@@ -60,8 +60,8 @@ export default function LoginPage() {
       }
       return;
     }
-    // Đăng nhập xong: thẻ bay vào cổng vũ trụ (0.55s) rồi mới chuyển trang;
-    // cờ justLoggedIn để bản đồ mở ra từ vũ trụ thay vì cắt đột ngột.
+    // Đăng nhập xong: thẻ bay lên + mờ đi (0.55s) rồi mới chuyển trang;
+    // cờ justLoggedIn để bản đồ mở ra từ lớp phủ sáng thay vì cắt đột ngột.
     // Quản trị viên về trang quản trị, thành viên về bản đồ.
     setExiting(true);
     try {
@@ -87,7 +87,7 @@ export default function LoginPage() {
       className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-sm rounded-3xl p-6`}
     >
       <div className="flex flex-col items-center text-center">
-        <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-violet-500 text-white">
+        <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
           </svg>

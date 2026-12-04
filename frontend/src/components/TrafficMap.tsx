@@ -5,15 +5,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { fetchTrafficStyle, TrafficError, type TrafficStyle } from "@/lib/traffic";
 
-/* Bản đồ kẹt xe cho trang quản trị: nền tối Esri (giống bản đồ chính) +
-   lớp vector Vietmap phủ lên trên. Màu trên đường thể hiện mức kẹt xe
-   theo dữ liệu Vietmap. Chỉ admin thấy trang này. */
+/* Bản đồ kẹt xe cho trang quản trị: nền sáng OpenStreetMap (giống bản đồ
+   chính sau đợt đổi giao diện sáng) + lớp vector Vietmap phủ lên trên.
+   Màu trên đường thể hiện mức kẹt xe theo dữ liệu Vietmap. Chỉ admin thấy
+   trang này. */
 
 const HCMC_CENTER: [number, number] = [106.7009, 10.7769]; // [kinh độ, vĩ độ]
-const ESRI_DARK_BASE =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
-const ESRI_DARK_REF =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+const OSM_LIGHT_BASE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 type TrafficMapState = "loading" | "ready" | "no-key" | "disabled" | "error";
 
@@ -21,19 +19,17 @@ function buildStyle(traffic: TrafficStyle): maplibregl.StyleSpecification {
   return {
     version: 8,
     sources: {
-      "esri-dark": {
+      "osm-light": {
         type: "raster",
-        tiles: [ESRI_DARK_BASE],
+        tiles: [OSM_LIGHT_BASE],
         tileSize: 256,
-        attribution: "Esri",
+        attribution: "OpenStreetMap",
       },
-      "esri-dark-ref": { type: "raster", tiles: [ESRI_DARK_REF], tileSize: 256 },
       traffic: traffic.sources.traffic,
     },
     layers: [
-      { id: "esri-dark", type: "raster", source: "esri-dark" },
+      { id: "osm-light", type: "raster", source: "osm-light" },
       ...(traffic.layers as maplibregl.LayerSpecification[]),
-      { id: "esri-dark-ref", type: "raster", source: "esri-dark-ref" },
     ],
   };
 }
@@ -132,12 +128,12 @@ export default function TrafficMap() {
       ) : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-xs text-muted">
         <span>Màu trên đường thể hiện mức kẹt xe theo dữ liệu Vietmap.</span>
-        <span className="font-semibold text-emerald-400">Xanh: thoáng</span>
-        <span className="font-semibold text-amber-400">Vàng: chậm</span>
-        <span className="font-semibold text-red-400">Đỏ: kẹt</span>
+        <span className="font-semibold text-emerald-600">Xanh: thoáng</span>
+        <span className="font-semibold text-amber-600">Vàng: chậm</span>
+        <span className="font-semibold text-red-600">Đỏ: kẹt</span>
       </div>
       {tileWarn ? (
-        <p className="border-t border-line px-4 py-2 text-xs text-amber-400">
+        <p className="border-t border-line px-4 py-2 text-xs text-amber-700">
           Một số đoạn đường chưa tải được lớp kẹt xe — có thể lớp này chưa được bật trên khóa
           Vietmap.
         </p>

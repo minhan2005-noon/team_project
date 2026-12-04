@@ -1,7 +1,7 @@
 import type { FloodReport, Severity } from "./types";
 
-/* Mức ngập: càng sâu màu càng nóng, tông neon sáng dịu (cyan -> hổ phách -> đỏ hồng).
-   Nền badge dùng tông tối trong suốt để nổi trên bản đồ tối. */
+/* Mức ngập: càng sâu màu càng nóng (xanh trời -> hổ phách -> đỏ).
+   Nền badge dùng tông nhạt trong suốt để đọc rõ trên nền sáng. */
 export function severityOf(levelCm: number): {
   key: Severity;
   label: string;
@@ -9,10 +9,10 @@ export function severityOf(levelCm: number): {
   bg: string;
 } {
   if (levelCm < 15)
-    return { key: "nhe", label: "Nhẹ", color: "#22d3ee", bg: "rgba(34, 211, 238, 0.16)" };
+    return { key: "nhe", label: "Nhẹ", color: "#0ea5e9", bg: "rgba(14, 165, 233, 0.12)" };
   if (levelCm <= 30)
-    return { key: "vua", label: "Vừa", color: "#fbbf24", bg: "rgba(245, 158, 11, 0.16)" };
-  return { key: "nang", label: "Nặng", color: "#f87171", bg: "rgba(239, 68, 68, 0.16)" };
+    return { key: "vua", label: "Vừa", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)" };
+  return { key: "nang", label: "Nặng", color: "#ef4444", bg: "rgba(239, 68, 68, 0.12)" };
 }
 
 /* Điểm cũ tự mờ dần theo thời gian (độ mờ dùng cho marker trên bản đồ). */
