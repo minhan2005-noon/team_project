@@ -164,7 +164,7 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
           const activeHold = activeByProduct.get(p.id);
           const isBusy = busyId === p.id;
           return (
-            <div key={p.id} className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div key={p.id} className="card lift overflow-hidden rounded-2xl border border-line bg-white">
               <div className="relative h-36 w-full bg-bg">
                 {imgBroken[p.id] ? (
                   <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs text-muted">

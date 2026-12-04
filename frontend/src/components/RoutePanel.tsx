@@ -292,7 +292,7 @@ export default function RoutePanel(props: RoutePanelProps) {
                 onClick={() => onSelectMode(mode)}
                 className={
                   "block w-full rounded-xl border p-3 text-left " +
-                  (active ? "border-brand bg-white shadow" : "border-line bg-bg hover:bg-white")
+                  (active ? "border-transparent bg-white shadow-lift ring-2 ring-sky-400" : "border-line bg-bg hover:-translate-y-px hover:bg-white hover:shadow-sm")
                 }
               >
                 <div className="flex items-center justify-between gap-2">

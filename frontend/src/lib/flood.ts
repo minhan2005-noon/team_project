@@ -1,18 +1,20 @@
 import type { FloodReport, Severity } from "./types";
 
 /* Mức ngập: càng sâu màu càng nóng (xanh trời -> hổ phách -> đỏ).
-   Nền badge dùng tông nhạt trong suốt để đọc rõ trên nền sáng. */
+   Nền badge dùng tông nhạt trong suốt để đọc rõ trên nền sáng.
+   `chip` là class pill gradient dùng trên danh sách + thẻ chi tiết. */
 export function severityOf(levelCm: number): {
   key: Severity;
   label: string;
   color: string;
   bg: string;
+  chip: string;
 } {
   if (levelCm < 15)
-    return { key: "nhe", label: "Nhẹ", color: "#0ea5e9", bg: "rgba(14, 165, 233, 0.12)" };
+    return { key: "nhe", label: "Nhẹ", color: "#0ea5e9", bg: "rgba(14, 165, 233, 0.12)", chip: "chip-nhe" };
   if (levelCm <= 30)
-    return { key: "vua", label: "Vừa", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)" };
-  return { key: "nang", label: "Nặng", color: "#ef4444", bg: "rgba(239, 68, 68, 0.12)" };
+    return { key: "vua", label: "Vừa", color: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)", chip: "chip-vua" };
+  return { key: "nang", label: "Nặng", color: "#ef4444", bg: "rgba(239, 68, 68, 0.12)", chip: "chip-nang" };
 }
 
 /* Điểm cũ tự mờ dần theo thời gian (độ mờ dùng cho marker trên bản đồ). */

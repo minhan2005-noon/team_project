@@ -36,13 +36,13 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
             key={r.id}
             onClick={() => onSelect(r.id)}
             style={{ opacity: Math.max(op, 0.55), "--d": `${Math.min(i, 8) * 45}ms` } as CSSProperties}
-            className={`row-neon animate-slide-up flex w-full gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-brand-light ${
-              selected ? "bg-brand-light" : "bg-white"
+            className={`row-neon lift animate-slide-up flex w-full gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-brand-light ${
+              selected ? "row-selected" : "bg-white"
             }`}
           >
             <span
               className="mt-1 h-3 w-3 shrink-0 rounded-full"
-              style={{ background: sev.color, boxShadow: `0 0 8px ${sev.color}` }}
+              style={{ background: `linear-gradient(135deg, ${sev.color}, ${sev.color}cc)`, boxShadow: `0 0 0 3px ${sev.bg}, 0 0 10px ${sev.color}` }}
             />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{r.address}</span>
@@ -52,8 +52,9 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
                   Cần xác minh
                 </span>
               ) : null}
-              <span className="mt-0.5 block text-xs text-muted">
-                {r.hidden ? "Đã ẩn trên bản đồ · " : ""}{sev.label} · {r.waterLevelCm} cm
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                <span className={sev.chip}>{sev.label} · {r.waterLevelCm} cm</span>
+                {r.hidden ? "Đã ẩn trên bản đồ" : ""}
                 <TimeAgo date={r.createdAt} prefix=" · " />
               </span>
               <span className="mt-1 block text-xs">
@@ -66,7 +67,7 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
               <img
                 src={r.photoUrl}
                 alt=""
-                className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                className="h-14 w-14 shrink-0 rounded-lg object-cover shadow-sm ring-1 ring-line"
               />
             ) : null}
           </button>
