@@ -25,7 +25,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
         blastClass +
         hitClass +
         exitClass +
-        " flex min-h-screen items-center justify-center px-4 font-sans"
+        " flex min-h-screen items-center justify-center px-4 py-8 font-sans"
       }
     >
       <AuthBackdrop />

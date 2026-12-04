@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 
 import type { ReportInput, StoredReport } from "@/lib/reports";
 import { isValidVietnamesePhone } from "@/lib/phone";
+import { compressImageFile, imageExceedsLimit, shouldCompressImage } from "@/lib/image";
 
 interface ReportFormProps {
   existing: StoredReport | null;
@@ -39,6 +40,7 @@ export default function ReportForm({
   const [filePreview, setFilePreview] = useState("");
   const [photoChanged, setPhotoChanged] = useState(false);
   const [reading, setReading] = useState(false);
+  const [compressing, setCompressing] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!file) { setFilePreview(""); return; }
@@ -79,11 +81,27 @@ export default function ReportForm({
     try {
       let photo: Pick<ReportInput, "photoUrl" | "photoData"> = {};
       if (file) {
+        /* Ảnh chụp bằng điện thoại thường 3–10 MB, server chỉ nhận tối đa
+           2 MB: nén trước khi gửi (cạnh dài tối đa 1920px, JPEG 0.82).
+           Nén xong vẫn trên 2 MB thì dừng lại và báo rõ cho người gửi. */
+        let toSend = file;
+        if (shouldCompressImage(file)) {
+          setCompressing(true);
+          try {
+            toSend = await compressImageFile(file);
+          } finally {
+            setCompressing(false);
+          }
+        }
+        if (imageExceedsLimit(toSend.size)) {
+          setError("Ảnh vẫn quá lớn sau khi nén (tối đa 2 MB). Thử chụp ảnh khác hoặc chọn ảnh nhỏ hơn.");
+          return;
+        }
         const photoData = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result));
           reader.onerror = () => reject(new Error("Không thể đọc tệp ảnh."));
-          reader.readAsDataURL(file);
+          reader.readAsDataURL(toSend);
         });
         photo = { photoData };
       } else if (photoChanged) {
@@ -193,12 +211,13 @@ export default function ReportForm({
         <label htmlFor="report-file" className="mt-4 block text-sm font-semibold">Ảnh hiện trường</label>
         <input id="report-file" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp"
           aria-describedby="report-file-help" className="mt-1 block w-full text-sm"
+          disabled={compressing}
           onChange={(e) => {
             const chosen = e.target.files?.[0];
             if (!chosen) return;
-            if (!["image/jpeg", "image/png", "image/webp"].includes(chosen.type) || chosen.size > 2 * 1024 * 1024) {
+            if (!["image/jpeg", "image/png", "image/webp"].includes(chosen.type)) {
               e.target.value = "";
-              setError("Chọn ảnh JPEG, PNG hoặc WebP có dung lượng tối đa 2 MB.");
+              setError("Chọn ảnh JPEG, PNG hoặc WebP.");
               return;
             }
             setFile(chosen);
@@ -206,7 +225,10 @@ export default function ReportForm({
             setPhotoChanged(true);
             setError("");
           }} />
-        <p id="report-file-help" className="mt-1 text-xs text-muted">JPEG, PNG hoặc WebP · Tối đa 2 MB</p>
+        <p id="report-file-help" className="mt-1 text-xs text-muted">JPEG, PNG hoặc WebP · Ảnh chụp bằng điện thoại sẽ tự nén trước khi gửi (tối đa 2 MB)</p>
+        {compressing ? (
+          <p className="mt-1 text-xs font-medium text-brand-dark" role="status">Đang nén ảnh, chờ một chút…</p>
+        ) : null}
         <label htmlFor="report-photo" className="mt-2 block text-xs text-muted">Hoặc dán đường dẫn ảnh</label>
         <input
           id="report-photo"
@@ -277,10 +299,10 @@ export default function ReportForm({
 
         <button
           type="submit"
-          disabled={busy || reading}
+          disabled={busy || reading || compressing}
           className="btn-cta btn-sheen mt-5 w-full rounded-xl py-3 text-sm font-bold"
         >
-          {busy || reading ? "Đang lưu…" : existing ? "Lưu thay đổi" : "Gửi báo cáo"}
+          {compressing ? "Đang nén ảnh…" : busy || reading ? "Đang lưu…" : existing ? "Lưu thay đổi" : "Gửi báo cáo"}
         </button>
 
       </form>
