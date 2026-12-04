@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { authClient, signIn } from "@/lib/auth-client";
 import { useAuthTransition } from "@/components/AuthTransitionContext";
+import AuthWelcomePanel from "@/components/AuthWelcomePanel";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -84,57 +85,78 @@ export default function LoginPage() {
 
   return (
     <div
-      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-sm rounded-3xl p-6`}
+      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
     >
-      <div className="flex flex-col items-center text-center">
-        <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
-          </svg>
-        </span>
-        <h1 className="title-gradient mt-3 text-xl font-extrabold">Đăng nhập</h1>
-        <p className="mt-1 text-sm text-muted">Dành cho quản trị viên và thành viên nhóm. Người dân xem bản đồ và báo ngập không cần đăng nhập.</p>
+      <div className="grid sm:grid-cols-[1fr_1.15fr]">
+        <AuthWelcomePanel />
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-col items-center text-center">
+            <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
+              </svg>
+            </span>
+            <h1 className="title-gradient mt-3 text-xl font-extrabold">Đăng nhập</h1>
+            <p className="mt-1 text-sm text-muted">Dành cho quản trị viên và thành viên nhóm. Người dân xem bản đồ và báo ngập không cần đăng nhập.</p>
+          </div>
+          <form onSubmit={submit} className="mt-5">
+            <label htmlFor="login-email" className="block text-sm font-semibold">Email</label>
+            <div className="auth-field relative mt-1">
+              <span className="auth-field-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="M22 7l-10 6L2 7" />
+                </svg>
+              </span>
+              <input
+                id="login-email"
+                name="email"
+                autoComplete="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ban@email.com"
+                className="auth-input auth-input-icon"
+              />
+            </div>
+            <label htmlFor="login-password" className="mt-4 block text-sm font-semibold">Mật khẩu</label>
+            <div className="auth-field relative mt-1">
+              <span className="auth-field-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input
+                id="login-password"
+                name="password"
+                autoComplete="current-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Ít nhất 8 ký tự"
+                className="auth-input auth-input-icon"
+              />
+            </div>
+            {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-neon btn-sheen mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+            >
+              {loading ? "Đang đăng nhập…" : "Đăng nhập"}
+            </button>
+          </form>
+          <p className="mt-4 text-center text-sm">
+            <Link href="/forgot-password" onClick={go("/forgot-password")} className="font-semibold text-brand">
+              Quên mật khẩu?
+            </Link>
+          </p>
+          <p className="mt-2 text-center text-xs text-muted">
+            Tài khoản do quản trị viên cấp. Cần tài khoản mới? Liên hệ quản trị viên.
+          </p>
+        </div>
       </div>
-      <form onSubmit={submit} className="mt-5">
-        <label htmlFor="login-email" className="block text-sm font-semibold">Email</label>
-        <input
-          id="login-email"
-          name="email"
-          autoComplete="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="ban@email.com"
-          className="auth-input mt-1"
-        />
-        <label htmlFor="login-password" className="mt-4 block text-sm font-semibold">Mật khẩu</label>
-        <input
-          id="login-password"
-          name="password"
-          autoComplete="current-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Ít nhất 8 ký tự"
-          className="auth-input mt-1"
-        />
-        {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
-        <button
-          type="submit"
-          disabled={loading}
-          className="btn-neon mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
-        >
-          {loading ? "Đang đăng nhập…" : "Đăng nhập"}
-        </button>
-      </form>
-      <p className="mt-4 text-center text-sm">
-        <Link href="/forgot-password" onClick={go("/forgot-password")} className="font-semibold text-brand">
-          Quên mật khẩu?
-        </Link>
-      </p>
-      <p className="mt-2 text-center text-xs text-muted">
-        Tài khoản do quản trị viên cấp. Cần tài khoản mới? Liên hệ quản trị viên.
-      </p>
     </div>
   );
 }

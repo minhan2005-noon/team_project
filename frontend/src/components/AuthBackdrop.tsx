@@ -129,6 +129,20 @@ export default function AuthBackdrop() {
       <div className="absolute right-[8%] top-[62%] opacity-70">
         <DropMascot size={36} />
       </div>
+      <div className="auth-waves" aria-hidden="true">
+        <svg className="auth-wave auth-wave-back" viewBox="0 0 1440 120" preserveAspectRatio="none">
+          <path
+            d="M0,60 C240,20 480,100 720,60 C960,20 1200,100 1440,60 L1440,120 L0,120 Z"
+            fill="rgba(186,230,253,0.55)"
+          />
+        </svg>
+        <svg className="auth-wave" viewBox="0 0 1440 120" preserveAspectRatio="none">
+          <path
+            d="M0,70 C240,30 480,110 720,70 C960,30 1200,110 1440,70 L1440,120 L0,120 Z"
+            fill="rgba(255,255,255,0.65)"
+          />
+        </svg>
+      </div>
       <div className="auth-darken" />
     </div>
   );

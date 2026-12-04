@@ -381,12 +381,26 @@ export default function AdminPanel({ userName }: { userName: string }) {
           <InsightsPanel />
         </section>
 
-        <section className="card rounded-2xl border border-line bg-white p-4">
-          <h2 className="text-base font-bold">Tạo tài khoản mới</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            Chỉ quản trị viên tạo được tài khoản. Tài khoản mới đăng nhập ở trang đăng nhập.
-          </p>
-          <form onSubmit={handleCreateUser} className="mt-3 grid gap-3 sm:grid-cols-2">
+        <section className="card card-accent overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 text-white shadow-md shadow-sky-500/30">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M19 8v6" />
+                  <path d="M22 11h-6" />
+                </svg>
+              </span>
+              <div>
+                <h2 className="text-base font-bold">Tạo tài khoản mới</h2>
+                <p className="text-xs text-muted">
+                  Chỉ quản trị viên tạo được tài khoản. Tài khoản mới đăng nhập ở trang đăng nhập.
+                </p>
+              </div>
+            </div>
+          </div>
+          <form onSubmit={handleCreateUser} className="grid gap-3 p-4 sm:grid-cols-2">
             <label className="block text-sm font-semibold">
               Tên hiển thị
               <input
@@ -428,16 +442,22 @@ export default function AdminPanel({ userName }: { userName: string }) {
               </select>
             </label>
             {formErr ? (
-              <p role="alert" className="text-sm font-medium text-red-600 sm:col-span-2">{formErr}</p>
+              <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 sm:col-span-2">{formErr}</p>
             ) : null}
             {formMsg ? (
-              <p role="status" className="text-sm font-medium text-emerald-700 sm:col-span-2">{formMsg}</p>
+              <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 sm:col-span-2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+                </svg>
+                {formMsg}
+              </p>
             ) : null}
             <div className="sm:col-span-2">
               <button
                 type="submit"
                 disabled={formBusy}
-                className="btn-neon rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-60"
+                className="btn-neon btn-sheen rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-60"
               >
                 {formBusy ? "Đang tạo…" : "Tạo tài khoản"}
               </button>

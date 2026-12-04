@@ -1516,3 +1516,224 @@ body {
 
 
 
+
+/* ============================================================
+   LÀM ĐẸP LOGIN + GIỚI THIỆU (04/12/2026) — trang đăng nhập /
+   quên mật khẩu thành màn chào mừng 2 cột (panel thương hiệu +
+   form), trang giới thiệu giàu hơn (hero có linh vật, thẻ đội
+   riêng từng màu, dải đồng hành gradient). Không đổi tính năng.
+   ============================================================ */
+
+/* --- Panel chào mừng bên trái thẻ auth: gradient trời sâu, linh vật lớn --- */
+.auth-welcome {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(420px 260px at 90% -10%, rgba(125, 211, 252, 0.5), transparent 60%),
+    radial-gradient(360px 260px at 0% 110%, rgba(2, 132, 199, 0.55), transparent 65%),
+    linear-gradient(165deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%);
+  color: #fff;
+}
+.auth-welcome::before {
+  content: "";
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -40px;
+  top: -30px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 70%);
+  pointer-events: none;
+}
+.auth-welcome::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  left: -60px;
+  bottom: -70px;
+  border-radius: 9999px;
+  border: 22px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.auth-welcome-feature {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 10px 12px;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.auth-welcome-feature-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* --- Ô nhập auth có icon bên trái (icon đổi màu khi focus) --- */
+.auth-field-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: #7dd3fc;
+  pointer-events: none;
+}
+.auth-field:focus-within .auth-field-icon {
+  color: #0284c7;
+}
+.auth-input-icon {
+  padding-left: 38px;
+}
+
+/* --- Sóng nước dưới cùng nền auth: 2 lớp trôi ngang chậm --- */
+.auth-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.auth-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 100%;
+  animation: auth-wave-drift 16s linear infinite;
+}
+.auth-wave-back {
+  opacity: 0.55;
+  animation-duration: 24s;
+  animation-direction: reverse;
+}
+@keyframes auth-wave-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-25%); }
+}
+
+/* --- Trang giới thiệu: nền hero gradient + chấm mờ --- */
+.intro-hero-bg {
+  background:
+    radial-gradient(640px 320px at 85% 0%, rgba(56, 189, 248, 0.2), transparent 60%),
+    radial-gradient(560px 300px at 8% 10%, rgba(125, 211, 252, 0.22), transparent 60%),
+    radial-gradient(rgba(14, 165, 233, 0.08) 1px, transparent 1px),
+    linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+  background-size: auto, auto, 26px 26px, auto;
+}
+.intro-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid #bae6fd;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0284c7;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.15);
+}
+.intro-hero-mascot {
+  animation: intro-mascot-float 3.6s ease-in-out infinite;
+}
+@keyframes intro-mascot-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-10px) rotate(2deg); }
+}
+.intro-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid #dbeafe;
+  background: #fff;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b2447;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.08);
+}
+.intro-stat-chip b {
+  color: #0284c7;
+}
+.intro-team-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.intro-team-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent, #38bdf8), #0369a1);
+}
+.intro-team-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lift);
+}
+.intro-cta-band {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 55%, #0369a1 100%);
+  color: #fff;
+  box-shadow: 0 20px 48px rgba(2, 132, 199, 0.35);
+}
+.intro-cta-band::before {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  right: -70px;
+  top: -80px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28), transparent 70%);
+  pointer-events: none;
+}
+.intro-cta-band::after {
+  content: "";
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  left: -60px;
+  bottom: -90px;
+  border-radius: 9999px;
+  border: 24px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.intro-cta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* --- Giảm chuyển động: tắt hiệu ứng mới ở mục này --- */
+@media (prefers-reduced-motion: reduce) {
+  .auth-wave,
+  .intro-hero-mascot {
+    animation: none !important;
+  }
+}
