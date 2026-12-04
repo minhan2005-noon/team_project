@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { HttpError } from "./validation.js";
+import { HttpError, isValidVietnamesePhone, normalizeVietnamesePhone } from "./validation.js";
 import { fetchAiInsights, withScores } from "./services.js";
 import { decodePhoto, savePhoto } from "./photos.js";
 import { notifySubscribers } from "./alerts.js";
@@ -12,7 +12,8 @@ const selectReport = `
          EXISTS (SELECT 1 FROM report_photo other
                   WHERE other.hash = p.hash AND other."reportId" <> r.id) AS "duplicatePhoto",
          r.description, r.status, r."resolvedAt", r."updatedAt", r."createdAt",
-         COALESCE(u.name, 'Người dân') AS "authorName", COALESCE(r."userId" = $1, false) AS "isOwner", r."userId" AS "authorId",
+         r."reporterName", r."reporterPhone", r."rejectReason",
+         COALESCE(NULLIF(r."reporterName", ''), u.name, 'Người dân') AS "authorName", COALESCE(r."userId" = $1, false) AS "isOwner", r."userId" AS "authorId",
          totals."confirmCount", totals."disputeCount", mine.verdict AS "myVerdict",
          recent."confirmRecent", recent."disputeRecent",
          author_history."authorPriorConfirm", author_history."authorPriorDispute",
@@ -43,6 +44,12 @@ const selectReport = `
     LEFT JOIN report_verification mine ON mine."reportId" = r.id AND mine."userId" = $1`;
 
 const canSee = (report, isAdmin = false) => isAdmin || !report.hidden || report.isOwner || report.myVerdict !== null;
+// Sdt nguoi bao chi quan tri vien moi thay; nguoi thuong (ke ca tac gia)
+// khong bao gio nhan duoc truong nay qua API.
+const stripReporterPhone = (report, isAdmin = false) => {
+  if (!isAdmin) delete report.reporterPhone;
+  return report;
+};
 const missing = () => new HttpError(404, "Không tìm thấy báo cáo này.");
 
 export async function listReports(
@@ -90,8 +97,9 @@ export async function listReports(
     ? Buffer.from(JSON.stringify([last.createdAt, last.id])).toString("base64url")
     : null;
   const scored = await withScores(ai, page, internalSecret, { allowFallback: true });
+  const visible = includeDisputed ? scored : scored.filter(report => canSee(report, isAdmin));
   return {
-    reports: includeDisputed ? scored : scored.filter(report => canSee(report, isAdmin)),
+    reports: visible.map(report => stripReporterPhone(report, isAdmin)),
     nextCursor,
   };
 }
@@ -106,18 +114,40 @@ export async function findReport(db, ai, userId, id, internalSecret = "", { incl
   // duoc tung bao cao; nguoi khac thay 404 nhu khi bao cao khong ton tai.
   const isOwner = report.authorId !== null && report.authorId === userId;
   if (!isAdmin && !forCreator && !isOwner && (report.status === "PENDING" || report.status === "REJECTED")) throw missing();
-  return report;
+  return stripReporterPhone(report, isAdmin);
 }
 
 export async function createReport(db, ai, userId, data, ctx = {}, internalSecret = "") {
   const id = randomUUID();
+  // Ten + sdt nguoi bao (tuy chon). Ten rong -> null; sdt rong -> null.
+  // Sdt hop le thi luu dang chuan hoa (090...); sdt khong hop le thi bao
+  // cao tu dong bi tu choi (REJECTED, ly do "Số điện thoại không hợp lệ")
+  // nhung van luu NGUYEN VAN sdt nguoi dung da go (da trim) de quan tri
+  // vien thay duoc ho da nhap sai cai gi; khong tra 400.
+  const reporterName = typeof data.reporterName === "string" && data.reporterName.trim() !== ""
+    ? data.reporterName.trim()
+    : null;
+  const rawPhone = typeof data.reporterPhone === "string" ? data.reporterPhone.trim() : "";
+  let status = "PENDING";
+  let rejectReason = null;
+  let reporterPhone = null;
+  if (rawPhone !== "") {
+    if (isValidVietnamesePhone(rawPhone)) reporterPhone = normalizeVietnamesePhone(rawPhone);
+    else {
+      status = "REJECTED";
+      rejectReason = "Số điện thoại không hợp lệ";
+      reporterPhone = rawPhone;
+    }
+  }
   // Hang doi duyet: moi bao cao (an danh hay da dang nhap) deu vao trang
   // thai cho duyet (PENDING), chua hien cong khai. Chi khi quan tri vien
-  // duyet (PENDING -> ACTIVE) thi bao cao moi len ban do.
+  // duyet (PENDING -> ACTIVE) thi bao cao moi len ban do. Ngoai le: sdt
+  // khong hop le thi vao thang REJECTED (xem tren).
   await db.query(`INSERT INTO flood_report
-    (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description,status)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'PENDING')`,
-    [id, userId, data.latitude, data.longitude, data.address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? ""]);
+    (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description,"reporterName","reporterPhone","rejectReason",status)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [id, userId, data.latitude, data.longitude, data.address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? "",
+     reporterName, reporterPhone, rejectReason, status]);
   if (data.photoData != null) await savePhoto(db, id, decodePhoto(data.photoData), data.waterLevelCm);
   // forCreator: nguoi vua gui (ke ca an danh, khong co userId de doi chieu)
   // phai thay lai bao cao minh vua tao de nhan xac nhan cho duyet.
@@ -131,7 +161,8 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
     targetType: "flood_report",
     targetId: id,
     ctx,
-    metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl), status: "PENDING" },
+    metadata: { waterLevelCm: data.waterLevelCm, hasPhoto: Boolean(data.photoData || data.photoUrl), status,
+      hasReporterName: reporterName !== null, hasReporterPhone: reporterPhone !== null },
   });
   return { report: created, alertRecipients };
 }
@@ -159,6 +190,19 @@ export async function changeReport(db, ai, userId, id, method, data, ctx = {}, i
     // Nhan anh theo muc nuoc moi neu co sua, khong thi giu nhan cu.
     await savePhoto(db, id, photo, fields.waterLevelCm ?? null);
     fields.photoUrl ??= "";
+  }
+  // Ten + sdt nguoi bao: ten rong -> null (xoa ten); sdt rong -> null
+  // (xoa sdt); sdt khong hop le -> 400, khong nhu luc tao moi (luc tao
+  // moi thi tu dong tu choi thay vi tra 400).
+  if (fields.reporterName !== undefined) {
+    const name = typeof fields.reporterName === "string" ? fields.reporterName.trim() : "";
+    fields.reporterName = name === "" ? null : name;
+  }
+  if (fields.reporterPhone !== undefined) {
+    const rawPhone = typeof fields.reporterPhone === "string" ? fields.reporterPhone.trim() : "";
+    if (rawPhone === "") fields.reporterPhone = null;
+    else if (!isValidVietnamesePhone(rawPhone)) throw new HttpError(400, "Số điện thoại không hợp lệ.");
+    else fields.reporterPhone = normalizeVietnamesePhone(rawPhone);
   }
   // Column names come only from the strict schema in readBody.
   const changes = Object.entries(fields);
@@ -202,6 +246,7 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
   await db.query(
     `UPDATE flood_report
         SET status = $2,
+            "rejectReason" = CASE WHEN $2 = 'ACTIVE' THEN NULL ELSE "rejectReason" END,
             "resolvedAt" = CASE WHEN $2 = 'RESOLVED' THEN now() ELSE NULL END,
             "updatedAt" = now()
       WHERE id = $1`,
@@ -245,6 +290,8 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
   }
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  // Nguoi xac minh khong bao gio can thay sdt nguoi bao.
+  stripReporterPhone(report, false);
   const action = method === "POST" ? "VOTE_CAST" : method === "PATCH" ? "VOTE_CHANGE" : "VOTE_RETRACT";
   await recordAudit(db, {
     actorUserId: userId,

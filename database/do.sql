@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS flood_report (
   "waterLevelCm" INTEGER NOT NULL CHECK ("waterLevelCm" BETWEEN 0 AND 500),
   "photoUrl" TEXT NOT NULL DEFAULT '' CHECK (length("photoUrl") <= 2048),
   description TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 2000),
+  -- Ten nguoi bao tu nhap (tuy chon, hien cong khai); sdt (tuy chon, chi
+  -- admin thay); ly do tu choi khi bao cao bi tu choi. Khop voi migration
+  -- frontend/prisma/migrations/reporter_contact.sql tren Neon.
+  "reporterName" TEXT,
+  "reporterPhone" TEXT,
+  "rejectReason" TEXT,
   "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now()
 );
 

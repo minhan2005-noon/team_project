@@ -19,10 +19,10 @@ interface InsightsPanelProps {
 }
 
 const RISK_STYLE: Record<AiInsights["riskLevel"], { label: string; cls: string }> = {
-  CRITICAL: { label: "KHẨN CẤP", cls: "border-red-500/50 bg-red-500/20 text-red-300" },
-  HIGH: { label: "CẢNH BÁO CAO", cls: "border-amber-500/50 bg-amber-500/20 text-amber-300" },
-  MODERATE: { label: "TRUNG BÌNH", cls: "border-cyan-500/50 bg-cyan-500/20 text-cyan-300" },
-  LOW: { label: "AN TOÀN", cls: "border-emerald-500/50 bg-emerald-500/20 text-emerald-300" },
+  CRITICAL: { label: "KHẨN CẤP", cls: "border-red-300 bg-red-50 text-red-700" },
+  HIGH: { label: "CẢNH BÁO CAO", cls: "border-amber-300 bg-amber-50 text-amber-700" },
+  MODERATE: { label: "TRUNG BÌNH", cls: "border-sky-300 bg-sky-50 text-sky-700" },
+  LOW: { label: "AN TOÀN", cls: "border-emerald-300 bg-emerald-50 text-emerald-700" },
 };
 
 const ACTION_LABEL: Record<string, string> = {
@@ -83,7 +83,7 @@ export default function InsightsPanel({
             onClick={() => setSection("ai")}
             className={
               "rounded-full px-3 py-1 transition " +
-              (section === "ai" ? "bg-brand text-slate-950" : "text-muted hover:text-ink")
+              (section === "ai" ? "bg-brand text-white" : "text-muted hover:text-ink")
             }
           >
             Tổng quan
@@ -93,7 +93,7 @@ export default function InsightsPanel({
             onClick={() => setSection("security")}
             className={
               "rounded-full px-3 py-1 transition " +
-              (section === "security" ? "bg-brand text-slate-950" : "text-muted hover:text-ink")
+              (section === "security" ? "bg-brand text-white" : "text-muted hover:text-ink")
             }
           >
             An toàn & kiểm tra
@@ -109,7 +109,7 @@ export default function InsightsPanel({
       </div>
 
       {error ? (
-        <div role="alert" className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <div role="alert" className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
           {error}
         </div>
       ) : null}
@@ -123,7 +123,7 @@ export default function InsightsPanel({
           <div className={`rounded-2xl border p-3.5 ${risk.cls}`}>
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-extrabold tracking-widest">MỨC CẢNH BÁO</span>
-              <span className="rounded-full bg-black/30 px-2.5 py-0.5 text-xs font-extrabold">{risk.label}</span>
+              <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold">{risk.label}</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed">{insights.advisory}</p>
           </div>
@@ -131,19 +131,19 @@ export default function InsightsPanel({
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl border border-line bg-bg p-3">
               <p className="text-[11px] font-semibold uppercase text-muted">Đang ngập</p>
-              <p className="mt-0.5 text-xl font-extrabold text-cyan-300">{insights.totalActive}</p>
+              <p className="mt-0.5 text-xl font-extrabold text-sky-600">{insights.totalActive}</p>
             </div>
             <div className="rounded-xl border border-line bg-bg p-3">
               <p className="text-[11px] font-semibold uppercase text-muted">Điểm nặng (&gt;30cm)</p>
-              <p className="mt-0.5 text-xl font-extrabold text-red-400">{insights.severeCount}</p>
+              <p className="mt-0.5 text-xl font-extrabold text-red-600">{insights.severeCount}</p>
             </div>
             <div className="rounded-xl border border-line bg-bg p-3">
               <p className="text-[11px] font-semibold uppercase text-muted">Điểm nghi ngờ</p>
-              <p className="mt-0.5 text-xl font-extrabold text-amber-300">{insights.suspiciousCount}</p>
+              <p className="mt-0.5 text-xl font-extrabold text-amber-600">{insights.suspiciousCount}</p>
             </div>
             <div className="rounded-xl border border-line bg-bg p-3">
               <p className="text-[11px] font-semibold uppercase text-muted">Đã rút nước</p>
-              <p className="mt-0.5 text-xl font-extrabold text-emerald-300">{insights.resolvedCount}</p>
+              <p className="mt-0.5 text-xl font-extrabold text-emerald-600">{insights.resolvedCount}</p>
             </div>
           </div>
 
@@ -158,7 +158,7 @@ export default function InsightsPanel({
               onClick={onToggleHotspots}
               className={
                 "rounded-full px-3 py-1 text-xs font-bold " +
-                (showHotspots ? "bg-brand text-slate-950" : "border border-line text-muted")
+                (showHotspots ? "bg-brand text-white" : "border border-line text-muted")
               }
             >
               {showHotspots ? "Đang bật" : "Đang tắt"}
@@ -187,10 +187,10 @@ export default function InsightsPanel({
                           className={
                             "rounded-full px-2 py-0.5 text-[10px] font-bold " +
                             (h.severity === "nang"
-                              ? "bg-red-500/20 text-red-300"
+                              ? "bg-red-100 text-red-700"
                               : h.severity === "vua"
-                                ? "bg-amber-500/20 text-amber-300"
-                                : "bg-cyan-500/20 text-cyan-300")
+                                ? "bg-amber-100 text-amber-700"
+                                : "bg-sky-100 text-sky-700")
                           }
                         >
                           TB {h.avgWaterLevelCm} cm
@@ -228,22 +228,22 @@ export default function InsightsPanel({
 
       {section === "security" && audit ? (
         <div className="mt-4 space-y-3">
-          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/10 p-3.5">
-            <p className="text-xs font-extrabold text-cyan-300">Lá chắn bảo mật đa tầng đang hoạt động</p>
+          <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3.5">
+            <p className="text-xs font-extrabold text-sky-700">Lá chắn bảo mật đa tầng đang hoạt động</p>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
               {audit.securityControls.ssrfProtection ? (
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">✓ Chặn đường dẫn lạ</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">✓ Chặn đường dẫn lạ</span>
               ) : null}
               {audit.securityControls.polyglotPhotoCheck ? (
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">✓ Kiểm tra ảnh tải lên</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">✓ Kiểm tra ảnh tải lên</span>
               ) : null}
               {audit.securityControls.rowLevelLocking ? (
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">✓ Khóa khi sửa cùng lúc</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">✓ Khóa khi sửa cùng lúc</span>
               ) : null}
               {audit.securityControls.immutableAuditTrail ? (
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-emerald-300">✓ Nhật ký không sửa được</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">✓ Nhật ký không sửa được</span>
               ) : null}
-              <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-cyan-200">✓ Chặn trang khác giả mạo</span>
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-sky-700">✓ Chặn trang khác giả mạo</span>
             </div>
           </div>
 
@@ -254,11 +254,11 @@ export default function InsightsPanel({
             </div>
             <div className="rounded-xl border border-line bg-bg p-2.5 text-center">
               <p className="text-[10px] font-semibold uppercase text-muted">24h qua</p>
-              <p className="mt-0.5 text-lg font-extrabold text-cyan-300">{audit.summary.eventsLast24h}</p>
+              <p className="mt-0.5 text-lg font-extrabold text-sky-600">{audit.summary.eventsLast24h}</p>
             </div>
             <div className="rounded-xl border border-line bg-bg p-2.5 text-center">
               <p className="text-[10px] font-semibold uppercase text-muted">Bị chặn</p>
-              <p className="mt-0.5 text-lg font-extrabold text-red-400">{audit.summary.blockedEvents}</p>
+              <p className="mt-0.5 text-lg font-extrabold text-red-600">{audit.summary.blockedEvents}</p>
             </div>
           </div>
 
@@ -282,8 +282,8 @@ export default function InsightsPanel({
                         className={
                           "rounded-full px-2 py-0.5 text-[10px] font-bold " +
                           (entry.status === "BLOCKED"
-                            ? "bg-red-500/20 text-red-300"
-                            : "bg-emerald-500/20 text-emerald-300")
+                            ? "bg-red-100 text-red-700"
+                            : "bg-emerald-100 text-emerald-700")
                         }
                       >
                         {entry.status === "BLOCKED" ? "Đã chặn" : "Xong"}

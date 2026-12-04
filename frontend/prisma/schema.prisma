@@ -103,6 +103,11 @@ model FloodReport {
   waterLevelCm Int
   photoUrl     String               @default("")
   description  String               @default("")
+  // Ten nguoi bao tu nhap (tuy chon, hien cong khai); sdt (tuy chon, chi
+  // admin thay); ly do tu choi khi bao cao bi tu choi (vd: sdt khong hop le).
+  reporterName  String?
+  reporterPhone String?
+  rejectReason  String?
   // Trang thai bao cao: ACTIVE (da duyet, hien cong khai) | RESOLVED (da rut
   // nuoc) | PENDING (dang cho duyet) | REJECTED (quan tri vien tu choi).
   // Rang buoc CHECK tren DB nam trong database/security_audit.sql.

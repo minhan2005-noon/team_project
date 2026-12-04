@@ -104,6 +104,15 @@ export default function AdminPanel({ userName }: { userName: string }) {
         .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
     [reports],
   );
+  /* Bao cao bi tu choi (vd so dien thoai khong hop le): admin xem lai duoc
+     ten/sdt/lý do va duyet lai neu can. */
+  const rejectedReports = useMemo(
+    () =>
+      reports
+        .filter((r) => r.status === "REJECTED")
+        .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)),
+    [reports],
+  );
   /* Vung nuoc nhieu chi tinh tu bao cao da duyet, khong dem bao cao cho duyet. */
   const activeReports = useMemo(() => reports.filter((r) => r.status === "ACTIVE"), [reports]);
   const highWaterAreas = useMemo(() => groupWaterByDistrict(activeReports, rain), [activeReports, rain]);
@@ -171,7 +180,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
   }
 
   return (
-    <div className="map-dark map-dark-bg min-h-dvh font-sans text-ink">
+    <div className="min-h-dvh bg-[#f0f7ff] font-sans text-ink">
       <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
         <DropMascot size={48} />
         <div className="min-w-0 flex-1">
@@ -203,10 +212,10 @@ export default function AdminPanel({ userName }: { userName: string }) {
           </div>
           <div className="p-4">
             {queueErr ? (
-              <p role="alert" className="mb-3 text-sm font-medium text-red-400">{queueErr}</p>
+              <p role="alert" className="mb-3 text-sm font-medium text-red-600">{queueErr}</p>
             ) : null}
             {queueMsg ? (
-              <p role="status" className="mb-3 text-sm font-medium text-emerald-300">{queueMsg}</p>
+              <p role="status" className="mb-3 text-sm font-medium text-emerald-700">{queueMsg}</p>
             ) : null}
             {pendingReports.length === 0 ? (
               <p className="text-sm text-muted">Không có báo cáo nào đang chờ duyệt.</p>
@@ -223,6 +232,12 @@ export default function AdminPanel({ userName }: { userName: string }) {
                         {r.waterLevelCm} cm - {r.authorName}
                         <TimeAgo date={r.createdAt} prefix=" - " />
                       </span>
+                      {r.reporterName || r.reporterPhone ? (
+                        <span className="mt-0.5 block text-xs text-muted">
+                          Người báo: {r.reporterName || "—"}
+                          {r.reporterPhone ? ` · SĐT: ${r.reporterPhone}` : ""}
+                        </span>
+                      ) : null}
                     </span>
                     <button
                       type="button"
@@ -239,6 +254,54 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink hover:bg-bg disabled:opacity-60"
                     >
                       Từ chối
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="border-b border-line px-4 py-3">
+            <h2 className="text-base font-bold">Bị từ chối ({rejectedReports.length})</h2>
+            <p className="text-xs text-muted">Báo cáo bị từ chối (thường vì số điện thoại không hợp lệ). Quản trị viên xem lại được tên, số điện thoại và lý do, và duyệt lại nếu cần.</p>
+          </div>
+          <div className="p-4">
+            {rejectedReports.length === 0 ? (
+              <p className="text-sm text-muted">Không có báo cáo nào bị từ chối.</p>
+            ) : (
+              <ul className="space-y-2">
+                {rejectedReports.map((r) => (
+                  <li
+                    key={r.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{r.address}</span>
+                      <span className="mt-0.5 block text-xs text-muted">
+                        {r.waterLevelCm} cm - {r.authorName}
+                        <TimeAgo date={r.createdAt} prefix=" - " />
+                      </span>
+                      {r.reporterName || r.reporterPhone ? (
+                        <span className="mt-0.5 block text-xs text-muted">
+                          Người báo: {r.reporterName || "—"}
+                          {r.reporterPhone ? ` · SĐT: ${r.reporterPhone}` : ""}
+                        </span>
+                      ) : null}
+                      {r.rejectReason ? (
+                        <span className="mt-0.5 block text-xs font-medium text-red-600">
+                          Lý do: {r.rejectReason}
+                        </span>
+                      ) : null}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleQueue(r.id, "ACTIVE")}
+                      className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-60"
+                    >
+                      Duyệt lại
                     </button>
                   </li>
                 ))}
@@ -271,7 +334,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                     className="flex items-center justify-between gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm"
                   >
                     <span className="font-bold">{d.name}</span>
-                    <span className="text-cyan-300">Khả năng mưa {d.maxProbability}%</span>
+                    <span className="text-sky-700">Khả năng mưa {d.maxProbability}%</span>
                     <span className="text-muted">{d.totalMm ?? "—"} mm / 6 giờ</span>
                   </li>
                 ))}
@@ -292,7 +355,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                     className="flex items-center justify-between gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm"
                   >
                     <span className="min-w-0 flex-1 truncate font-semibold">{a.district}</span>
-                    <span className="shrink-0 font-bold text-red-400">cao nhất {a.maxCm} cm</span>
+                    <span className="shrink-0 font-bold text-red-600">cao nhất {a.maxCm} cm</span>
                     <span className="shrink-0 text-xs text-muted">{a.count} điểm</span>
                     <span className="shrink-0 text-xs text-muted">mưa {a.rainMm ?? "—"} mm</span>
                   </li>
@@ -365,10 +428,10 @@ export default function AdminPanel({ userName }: { userName: string }) {
               </select>
             </label>
             {formErr ? (
-              <p role="alert" className="text-sm font-medium text-red-400 sm:col-span-2">{formErr}</p>
+              <p role="alert" className="text-sm font-medium text-red-600 sm:col-span-2">{formErr}</p>
             ) : null}
             {formMsg ? (
-              <p role="status" className="text-sm font-medium text-emerald-300 sm:col-span-2">{formMsg}</p>
+              <p role="status" className="text-sm font-medium text-emerald-700 sm:col-span-2">{formMsg}</p>
             ) : null}
             <div className="sm:col-span-2">
               <button

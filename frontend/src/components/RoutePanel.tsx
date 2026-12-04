@@ -257,7 +257,7 @@ export default function RoutePanel(props: RoutePanelProps) {
 
       {searchStatus && <p role="status" className="mt-2 text-xs text-muted">{searchStatus}</p>}
       {picking ? (
-        <p className="mt-2 rounded-lg bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800">
+        <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800">
           Bấm vào bản đồ để chọn {picking === "from" ? "điểm đi" : "điểm đến"}.
         </p>
       ) : null}

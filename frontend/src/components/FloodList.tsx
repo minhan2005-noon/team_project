@@ -46,6 +46,7 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
             />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{r.address}</span>
+              <span className="mt-0.5 block text-xs text-muted">Báo bởi: {r.authorName}</span>
               {r.hidden ? (
                 <span className="mt-1 inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                   Cần xác minh
