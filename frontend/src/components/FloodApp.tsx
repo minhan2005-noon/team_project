@@ -572,7 +572,7 @@ export default function FloodApp() {
               className={
                 "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
                 (sidebarTab === "list"
-                  ? "-mb-px border-b-2 border-brand text-brand"
+                  ? "tab-active -mb-px border-b-2 border-transparent"
                   : "text-muted hover:text-ink")
               }
             >
@@ -584,7 +584,7 @@ export default function FloodApp() {
               className={
                 "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
                 (sidebarTab === "route"
-                  ? "-mb-px border-b-2 border-brand text-brand"
+                  ? "tab-active -mb-px border-b-2 border-transparent"
                   : "text-muted hover:text-ink")
               }
             >
@@ -597,7 +597,7 @@ export default function FloodApp() {
               className={
                 "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
                 (sidebarTab === "shop"
-                  ? "-mb-px border-b-2 border-brand text-brand"
+                  ? "tab-active -mb-px border-b-2 border-transparent"
                   : "text-muted hover:text-ink")
               }
             >
@@ -607,15 +607,15 @@ export default function FloodApp() {
           {sidebarTab === "list" ? (
             <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
               <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-line px-4 py-3">
-                <div className="rounded-xl border border-line bg-white px-3 py-2 shadow-sm">
+                <div className="stat-card">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Điểm ngập</p>
-                  <p className="mt-0.5 text-xl font-extrabold text-sky-600">{statTotal}</p>
+                  <p className="stat-num mt-0.5 text-xl font-extrabold">{statTotal}</p>
                 </div>
-                <div className="rounded-xl border border-line bg-white px-3 py-2 shadow-sm">
+                <div className="stat-card">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Nặng</p>
                   <p className="mt-0.5 text-xl font-extrabold text-red-500">{statSevere}</p>
                 </div>
-                <div className="rounded-xl border border-line bg-white px-3 py-2 shadow-sm">
+                <div className="stat-card">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Mới nhất</p>
                   <p className="mt-0.5 truncate text-sm font-bold">
                     {statLatest ? <TimeAgo date={statLatest} /> : "—"}
@@ -658,17 +658,17 @@ export default function FloodApp() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm đường, khu vực…"
-              className="w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-brand"
+              className="input-pretty"
             />
             <div className="mt-2 flex flex-wrap gap-2">
               {FILTERS.map((f) => (
                 <button
                   key={f.key}
                   onClick={() => setSeverityFilter(f.key)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                     severityFilter === f.key
-                    ? "border-brand bg-brand text-white"
-                      : "border-line bg-white text-ink hover:bg-bg"
+                    ? "border-transparent bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-md shadow-sky-500/30"
+                      : "border-line bg-white text-ink hover:-translate-y-px hover:bg-bg hover:shadow-sm"
                   }`}
                 >
                   {f.label}
@@ -726,20 +726,17 @@ export default function FloodApp() {
           </div>
 
           {selected && selectedSev ? (
-            <div className="animate-fade-up border-b border-line p-4">
+            <div className="card card-accent animate-fade-up mx-3 mt-3 border-b border-line p-4">
               {selected.photoUrl ? (
                 <img
                   src={selected.photoUrl}
                   alt={selected.address}
-                  className="mb-3 h-36 w-full rounded-xl object-cover"
+                  className="mb-3 h-36 w-full rounded-xl object-cover shadow-sm ring-1 ring-line"
                 />
               ) : null}
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-base font-bold leading-snug">{selected.address}</h2>
-                <span
-                  className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold"
-                  style={{ color: selectedSev.color, background: selectedSev.bg }}
-                >
+                <span className={"shrink-0 " + selectedSev.chip}>
                   {selectedSev.label} · {selected.waterLevelCm} cm
                 </span>
               </div>
@@ -818,7 +815,7 @@ export default function FloodApp() {
                       }}
                       maxLength={500}
                       placeholder="VD: Nước đã rút bớt, xe máy đi được…"
-                      className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 py-1.5 text-xs outline-none focus:border-brand"
+                      className="input-pretty input-pretty-sm min-w-0 flex-1"
                     />
                     <button
                       type="button"
@@ -946,7 +943,7 @@ export default function FloodApp() {
           ) : null}
           <button
             onClick={startReport}
-            className="btn-cta absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
+            className="btn-cta btn-sheen absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
           >
             + Báo điểm ngập
           </button>
@@ -975,7 +972,7 @@ export default function FloodApp() {
         />
       ) : null}
       {liveToast ? (
-        <div role="status" className="fixed bottom-4 left-4 z-[60] flex max-w-sm animate-fade-up items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
+        <div role="status" className="toast-glow fixed bottom-4 left-4 z-[60] flex max-w-sm animate-fade-up items-center gap-2.5 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl">
           {toastMascot ? <DropMascot size={30} /> : null}
           <span>{liveToast}</span>
         </div>

@@ -99,7 +99,7 @@ export default function AlertBadge({ center, loggedIn, onToast }: AlertBadgeProp
         type="button"
         onClick={() => void handleOpen()}
         aria-label={unread > 0 ? `Cảnh báo mới: ${unread} chưa đọc` : "Cảnh báo"}
-        className="relative rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink hover:bg-bg"
+        className="relative rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm transition hover:-translate-y-px hover:bg-bg hover:shadow"
       >
         Cảnh báo
         {unread > 0 ? (
@@ -109,7 +109,7 @@ export default function AlertBadge({ center, loggedIn, onToast }: AlertBadgeProp
         ) : null}
       </button>
       {open ? (
-        <div className="absolute right-0 z-30 mt-2 w-80 max-w-[90vw] rounded-xl border border-line bg-white p-3 shadow-xl">
+        <div className="modal-pop absolute right-0 z-30 mt-2 w-80 max-w-[90vw] rounded-2xl border border-line bg-white p-3 shadow-pop">
           <div className="flex items-center justify-between">
             <p className="text-sm font-bold">Cảnh báo mới</p>
             <button

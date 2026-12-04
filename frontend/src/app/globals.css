@@ -19,6 +19,14 @@
   --color-muted: #64748b;
   --color-line: #dbeafe;
   --color-bg: #f0f7ff;
+  /* Token làm đẹp 04/12/2026 (giữ hướng sáng trắng + xanh dương nhạt). */
+  --color-sky-deep: #0369a1;
+  --color-ice: #f8fbff;
+  --color-mist: #eaf4ff;
+  --shadow-soft: 0 2px 6px rgba(2, 132, 199, 0.06), 0 12px 32px rgba(2, 132, 199, 0.1);
+  --shadow-lift: 0 4px 10px rgba(2, 132, 199, 0.08), 0 20px 44px rgba(2, 132, 199, 0.16);
+  --shadow-pop: 0 24px 64px rgba(2, 132, 199, 0.22), 0 4px 12px rgba(2, 132, 199, 0.1);
+  --shadow-glow-sky: 0 0 0 4px rgba(56, 189, 248, 0.18), 0 8px 28px rgba(14, 165, 233, 0.35);
 }
 
 html,
@@ -1081,5 +1089,430 @@ body {
 .animate-mascot-bob {
   animation: mascot-bob 2.4s ease-in-out infinite;
 }
+
+/* ============================================================
+   LÀM ĐẸP THÊM (04/12/2026) — giữ hướng sáng trắng + xanh dương
+   nhạt, chỉ làm giàu thêm: màu + gradient, bố cục + thẻ, hiệu ứng.
+   Không đổi tính năng, không đổi class cũ (chỉ thêm class mới).
+   ============================================================ */
+
+/* --- Keyframes mới --- */
+@keyframes sheen-sweep {
+  0% { left: -70%; opacity: 0; }
+  12% { opacity: 1; }
+  55% { left: 130%; opacity: 1; }
+  70%, 100% { left: 130%; opacity: 0; }
+}
+@keyframes pop-in {
+  0% { transform: translateY(14px) scale(0.97); opacity: 0; }
+  60% { transform: translateY(-2px) scale(1.005); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes halo-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes blob-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(24px, -18px) scale(1.06); }
+}
+@keyframes dot-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.75; }
+}
+
+/* --- Thẻ chuẩn: trắng, bo lớn, viền nhạt, bóng mềm nhiều lớp --- */
+.card {
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft);
+}
+/* Thẻ có vạch gradient ở mép trên (thẻ đang chọn, modal, thẻ nổi bật). */
+.card-accent {
+  position: relative;
+  overflow: hidden;
+}
+.card-accent::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #38bdf8, #0ea5e9 45%, #0369a1);
+  border-radius: 18px 18px 0 0;
+}
+/* Nhấc nhẹ khi rê chuột (hàng danh sách, thẻ chờ duyệt, thẻ sản phẩm). */
+.lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+/* Hàng đang chọn: vạch gradient bên trái + nền trời nhạt. */
+.row-selected {
+  background: linear-gradient(90deg, #e0f2fe, #ffffff 65%) !important;
+  box-shadow:
+    inset 3px 0 0 #0284c7,
+    0 6px 20px rgba(14, 165, 233, 0.18) !important;
+}
+
+/* --- Huy hiệu mức nước: pill gradient, chữ trắng, đọc rõ trên nền trắng --- */
+.chip-nhe {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #38bdf8, #0284c7);
+  box-shadow: 0 3px 10px rgba(14, 165, 233, 0.4);
+  white-space: nowrap;
+}
+.chip-vua {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b 60%, #d97706);
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.4);
+  white-space: nowrap;
+}
+.chip-nang {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #f87171, #ef4444 60%, #b91c1c);
+  box-shadow: 0 3px 10px rgba(239, 68, 68, 0.4);
+  white-space: nowrap;
+}
+.chip-rut {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #34d399, #10b981 60%, #047857);
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.4);
+  white-space: nowrap;
+}
+
+/* --- Ô thống kê: số gradient xanh trời, vạch màu trên cùng --- */
+.stat-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid #dbeafe;
+  background: linear-gradient(180deg, #ffffff, #f8fbff);
+  padding: 10px 12px;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.07);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+.stat-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #7dd3fc, #0ea5e9, #0369a1);
+}
+.stat-num {
+  background: linear-gradient(135deg, #0284c7, #0ea5e9 55%, #38bdf8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --- Tab sidebar đang chọn: nền trời nhạt + gạch gradient dưới --- */
+.tab-active {
+  position: relative;
+  color: #0284c7;
+  background: linear-gradient(180deg, #f0f9ff, #ffffff);
+}
+.tab-active::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #38bdf8, #0284c7);
+  box-shadow: 0 0 10px rgba(14, 165, 233, 0.55);
+}
+
+/* --- Ô nhập chuẩn: nền trắng, focus viền xanh + hào quang --- */
+.input-pretty {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+  background: #ffffff;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: #0b2447;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.input-pretty::placeholder {
+  color: #94a3b8;
+}
+.input-pretty:focus {
+  border-color: #0ea5e9;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22), 0 2px 10px rgba(14, 165, 233, 0.12);
+}
+.input-pretty:hover:not(:focus) {
+  border-color: #93c5fd;
+}
+/* Bản nhỏ của ô nhập chuẩn (ô bình luận, ô tìm kiếm nhỏ). */
+.input-pretty-sm {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+
+/* --- Header: nền gradient trắng -> trời nhạt, viền dưới gradient --- */
+.header-grad {
+  background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 78%, #e0f2fe 100%);
+}
+/* Logo giọt nước: nền gradient + vành hào quang. */
+.logo-mark {
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9 55%, #0369a1);
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.25),
+    0 6px 16px rgba(14, 165, 233, 0.4);
+}
+
+/* --- Vệt sáng quét ngang nút chính (dùng kèm .btn-neon / .btn-cta) --- */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-20deg);
+  animation: sheen-sweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+/* Nút cam cũng cần overflow để vệt sáng không tràn ra ngoài. */
+.btn-cta {
+  overflow: hidden;
+}
+
+/* --- Hào quang xoay chậm sau lưng linh vật giọt nước --- */
+.mascot-halo {
+  position: relative;
+}
+.mascot-halo::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.35), rgba(125, 211, 252, 0.1), rgba(56, 189, 248, 0.35));
+  filter: blur(10px);
+  animation: halo-spin 9s linear infinite;
+  pointer-events: none;
+}
+.mascot-halo svg {
+  position: relative;
+}
+
+/* --- Modal hiện dần kiểu pop (form báo cáo, khung chat) --- */
+.modal-pop {
+  animation: pop-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Dải gradient trên cùng của modal. */
+.modal-band {
+  height: 6px;
+  margin: -24px -24px 0;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(90deg, #7dd3fc, #0ea5e9 45%, #0369a1 75%, #f97316);
+}
+/* Hiện dần có trễ theo --d (danh sách, thẻ). */
+.animate-rise {
+  animation: rise-in 0.45s ease both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* --- Dải tiêu đề section: gradient trời nhạt, chữ xanh đậm --- */
+.section-head-grad {
+  background: linear-gradient(90deg, #f0f9ff, #e0f2fe 55%, #f0f9ff);
+}
+
+/* --- Thanh trượt mức nước: rãnh gradient + núm trắng viền xanh --- */
+.range-pretty {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #38bdf8, #0ea5e9 var(--fill, 20%), #dbeafe var(--fill, 20%));
+  outline: none;
+  cursor: pointer;
+}
+.range-pretty::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #0ea5e9;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4);
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.range-pretty::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 5px rgba(14, 165, 233, 0.18), 0 2px 10px rgba(2, 132, 199, 0.4);
+}
+.range-pretty::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.05);
+}
+.range-pretty::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #0ea5e9;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4);
+  cursor: grab;
+}
+
+/* --- Nền trang trí: quầng sáng trôi + chấm mờ rất nhạt --- */
+.bg-decor {
+  background:
+    radial-gradient(700px 380px at 88% -8%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(560px 340px at 4% 4%, rgba(125, 211, 252, 0.18), transparent 60%),
+    radial-gradient(rgba(14, 165, 233, 0.07) 1px, transparent 1px),
+    linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+  background-size: auto, auto, 26px 26px, auto;
+}
+
+/* --- Toast: viền hào quang xanh trời nhẹ --- */
+.toast-glow {
+  box-shadow:
+    0 0 0 1px rgba(56, 189, 248, 0.35),
+    0 16px 40px rgba(2, 132, 199, 0.28);
+}
+
+/* --- Nút chat nổi: gradient + vòng hào quang thở --- */
+.chat-fab {
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9 55%, #0369a1) !important;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.45) !important;
+}
+.chat-fab::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  animation: dot-pulse 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+/* Bong bóng chat: người dùng gradient, bot trắng viền nhạt. */
+.bubble-user {
+  background: linear-gradient(135deg, #38bdf8, #0284c7) !important;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+}
+.bubble-bot {
+  background: #ffffff !important;
+  border: 1px solid #dbeafe;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.08);
+}
+
+/* --- Thẻ auth: viền gradient trời nhạt thay viền trơn --- */
+.auth-card {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#ffffff, #ffffff) padding-box,
+    linear-gradient(135deg, #bae6fd 0%, #38bdf8 45%, #7dd3fc 65%, #e0f2fe 100%) border-box;
+}
+
+/* --- Thẻ vòng 3D trang giới thiệu: vạch gradient trên cùng --- */
+.intro-ring-card::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 0;
+  height: 4px;
+  border-radius: 0 0 9999px 9999px;
+  background: linear-gradient(90deg, #38bdf8, #0ea5e9, #f97316);
+  opacity: 0.9;
+}
+
+/* --- Popup / tooltip Leaflet: bo lớn hơn, bóng mềm nhiều lớp --- */
+.map-dark .leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow:
+    0 4px 12px rgba(2, 132, 199, 0.1),
+    0 20px 44px rgba(2, 132, 199, 0.2);
+}
+.map-dark .leaflet-tooltip {
+  border-radius: 12px;
+  box-shadow:
+    0 4px 12px rgba(2, 132, 199, 0.1),
+    0 16px 36px rgba(2, 132, 199, 0.16);
+}
+
+/* --- Chọn chữ: nền xanh trời nhạt --- */
+::selection {
+  background: rgba(14, 165, 233, 0.25);
+  color: #0b2447;
+}
+/* --- Focus bàn phím: vòng hào quang xanh trời rõ ràng --- */
+:focus-visible {
+  outline: 2px solid #0ea5e9;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* --- Thanh cuộn: núm gradient trời --- */
+.flood-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #7dd3fc, #0ea5e9);
+}
+
+/* --- Giảm chuyển động: tắt cả hiệu ứng làm đẹp mới --- */
+@media (prefers-reduced-motion: reduce) {
+  .btn-sheen::after,
+  .mascot-halo::before,
+  .chat-fab::after,
+  .modal-pop,
+  .animate-rise {
+    animation: none !important;
+  }
+  .lift:hover,
+  .stat-card:hover {
+    transform: none;
+  }
+}
+
 
 

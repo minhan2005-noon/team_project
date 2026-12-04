@@ -15,7 +15,7 @@ export default function DropMascot({ size = 64, className = "", label = "Giọt 
     <span
       role="img"
       aria-label={label}
-      className={"animate-mascot-bob inline-block shrink-0 " + className}
+      className={"animate-mascot-bob mascot-halo inline-block shrink-0 " + className}
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} viewBox="0 0 120 120" fill="none" aria-hidden="true">
