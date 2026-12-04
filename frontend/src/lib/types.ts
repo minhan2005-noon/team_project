@@ -19,4 +19,10 @@ export interface FloodReport {
   authorName: string;
   confirmCount: number;
   disputeCount: number;
+  /* Ten nguoi bao tu nhap (neu co); hien cong khai dang "Bao boi: <ten>".
+     SDT chi admin thay (server chi tra ve khi la admin); ly do tu choi
+     neu bao cao bi tu choi tu dong vi sdt khong hop le. */
+  reporterName?: string | null;
+  reporterPhone?: string | null;
+  rejectReason?: string | null;
 }

@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { createApi } from "../src/app.js";
+import { isValidVietnamesePhone, normalizeVietnamesePhone } from "../src/validation.js";
 
 async function listen(server, t) {
   await new Promise((resolve, reject) => {
@@ -31,6 +32,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     "frontend/prisma/migrations/auth.sql",
     "frontend/prisma/migrations/roles.sql",
     "database/do.sql",
+    "frontend/prisma/migrations/reporter_contact.sql",
     "database/photos.sql",
     "database/security_audit.sql",
     "database/shop.sql",
@@ -231,4 +233,93 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   await request("GET", "/api/audit", "reader", undefined, 403);
   const audit = await request("GET", "/api/audit", "admin", undefined, 200);
   assert.ok(audit.logs.length >= 3);
+
+  // Ten + sdt nguoi bao (reporter contact): chuan hoa sdt VN, sdt sai thi
+  // tu dong tu choi thay vi tra 400, sdt chi admin thay.
+  assert.equal(normalizeVietnamesePhone("090 123.4567"), "0901234567");
+  assert.equal(normalizeVietnamesePhone("+84 901-234-567"), "0901234567");
+  assert.equal(normalizeVietnamesePhone("(090) 123 4567"), "0901234567");
+  assert.equal(normalizeVietnamesePhone(""), "");
+  assert.equal(normalizeVietnamesePhone(null), "");
+  assert.equal(normalizeVietnamesePhone(undefined), "");
+  assert.equal(isValidVietnamesePhone("+84901234567"), true);
+  assert.equal(isValidVietnamesePhone("090 123.4567"), true);
+  assert.equal(isValidVietnamesePhone("0123456789"), false);
+  assert.equal(isValidVietnamesePhone("090123456"), false);
+  assert.equal(isValidVietnamesePhone("090123456a"), false);
+  assert.equal(isValidVietnamesePhone(""), false);
+  assert.equal(isValidVietnamesePhone(null), false);
+
+  const baselineReader = (await request("GET", list, "reader", undefined, 200)).reports.length;
+  const baselineAdmin = (await request("GET", list, "admin", undefined, 200)).reports.length;
+  assert.equal(baselineReader, 3); // 3 bao cao demo (ACTIVE)
+  assert.equal(baselineAdmin, 3);
+
+  // 1. Sdt hop le: PENDING, ten hien cong khai; chi admin thay sdt.
+  const named = (await request("POST", list, "reader",
+    { ...data, reporterName: "An", reporterPhone: "0901234567" }, 201)).report;
+  assert.equal(named.status, "PENDING");
+  assert.equal(named.authorName, "An");
+  assert.equal(named.reporterPhone, undefined); // nguoi tao (khong phai admin) khong thay sdt
+  const namedAdmin = (await request("GET", list + "/" + named.id, "admin", undefined, 200)).report;
+  assert.equal(namedAdmin.reporterPhone, "0901234567");
+  assert.equal(namedAdmin.authorName, "An");
+  await request("GET", list + "/" + named.id, "voter1", undefined, 404); // PENDING: nguoi la (khong phai tac gia/admin) chua thay
+  const approvedNamed = (await request("PATCH", list + "/" + named.id + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(approvedNamed.status, "ACTIVE");
+  assert.equal(approvedNamed.reporterPhone, "0901234567");
+  const readerListAfterNamed = (await request("GET", list, "reader", undefined, 200)).reports;
+  assert.equal(readerListAfterNamed.length, baselineReader + 1);
+  const namedPublic = readerListAfterNamed.find(r => r.id === named.id);
+  assert.equal(namedPublic.authorName, "An");
+  assert.equal(namedPublic.reporterPhone, undefined);
+  const adminListAfterNamed = (await request("GET", list, "admin", undefined, 200)).reports;
+  assert.equal(adminListAfterNamed.find(r => r.id === named.id).reporterPhone, "0901234567");
+
+  // 2. Dang +84 co khoang trang: chuan hoa ve 090... truoc khi luu.
+  const plus84 = (await request("POST", list, "reader",
+    { ...data, reporterName: "Binh", reporterPhone: "+84 901 234 567" }, 201)).report;
+  assert.equal(plus84.status, "PENDING");
+  assert.equal(plus84.authorName, "Binh");
+  const plus84Admin = (await request("GET", list + "/" + plus84.id, "admin", undefined, 200)).report;
+  assert.equal(plus84Admin.reporterPhone, "0901234567");
+  assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, baselineReader + 1);
+  assert.equal((await request("GET", list, "admin", undefined, 200)).reports.length, baselineAdmin + 2);
+
+  // 3. Sdt khong hop le: van 201 nhung tu dong REJECTED, co ly do; nguoi
+  // thuong khong thay; admin duyet lai ACTIVE thi xoa ly do, hien cong khai.
+  const badPhone = (await request("POST", list, "reader",
+    { ...data, reporterName: "Chi", reporterPhone: "0123456789" }, 201)).report;
+  assert.equal(badPhone.status, "REJECTED");
+  assert.equal(badPhone.rejectReason, "Số điện thoại không hợp lệ");
+  assert.equal(badPhone.authorName, "Chi");
+  await request("GET", list + "/" + badPhone.id, "voter1", undefined, 404); // REJECTED: nguoi la (khong phai tac gia/admin) khong thay
+  const readerListBad = (await request("GET", list, "reader", undefined, 200)).reports;
+  assert.equal(readerListBad.some(r => r.id === badPhone.id), false);
+  const adminListBad = (await request("GET", list, "admin", undefined, 200)).reports;
+  const badAdmin = adminListBad.find(r => r.id === badPhone.id);
+  assert.equal(badAdmin.rejectReason, "Số điện thoại không hợp lệ");
+  assert.equal(badAdmin.reporterPhone, "0123456789"); // luu nguyen van da go de admin doi chieu
+  const reapproved = (await request("PATCH", list + "/" + badPhone.id + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(reapproved.status, "ACTIVE");
+  assert.equal(reapproved.rejectReason, null);
+  assert.equal((await request("GET", list + "/" + badPhone.id, "reader", undefined, 200)).report.status, "ACTIVE");
+  assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, baselineReader + 2);
+
+  // 4. Khong ten, khong sdt (an danh): PENDING, ten hien "Người dân".
+  const anon = (await request("POST", list, null, data, 201)).report;
+  assert.equal(anon.status, "PENDING");
+  assert.equal(anon.authorName, "Người dân");
+  assert.equal(anon.reporterName, null);
+  assert.equal(anon.rejectReason, null);
+  const anonAdmin = (await request("GET", list + "/" + anon.id, "admin", undefined, 200)).report;
+  assert.equal(anonAdmin.reporterPhone, null);
+  assert.equal(anonAdmin.reporterName, null);
+  assert.equal((await request("GET", list, "admin", undefined, 200)).reports.length, baselineAdmin + 4);
+
+  // 5. PATCH: sdt khong hop le -> 400; dang +84 -> chuan hoa khi luu.
+  await request("PATCH", list + "/" + named.id, "reader", { reporterPhone: "0123456789" }, 400);
+  const patched = (await request("PATCH", list + "/" + named.id, "reader", { reporterPhone: "+84 912 345 678" }, 200)).report;
+  assert.equal(patched.status, "ACTIVE");
+  assert.equal((await request("GET", list + "/" + named.id, "admin", undefined, 200)).report.reporterPhone, "0912345678");
 });

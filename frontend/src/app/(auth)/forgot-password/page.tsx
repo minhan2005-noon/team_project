@@ -122,7 +122,7 @@ export default function ForgotPasswordPage() {
       className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-sm rounded-3xl p-6`}
     >
       <div className="flex flex-col items-center text-center">
-        <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-violet-500 text-white">
+        <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
           </svg>
@@ -141,7 +141,7 @@ export default function ForgotPasswordPage() {
             key={n}
             className={`auth-step-pill flex-1 rounded-full py-1 text-center ${
               step >= n
-                ? "auth-step-done bg-gradient-to-r from-cyan-500 to-violet-500 text-white"
+                ? "auth-step-done bg-gradient-to-r from-sky-500 to-sky-700 text-white"
                 : "bg-slate-100 text-muted"
             } ${step === n ? "auth-step-current" : ""}`}
           >

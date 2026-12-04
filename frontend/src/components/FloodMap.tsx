@@ -153,13 +153,13 @@ export default function FloodMap({
 }: FloodMapProps) {
   /* Popup nào đang mở thì ẩn tooltip của điểm đó để 2 khung không chồng lên nhau. */
   const [openPopupId, setOpenPopupId] = useState<string | null>(null);
-  const [tileMode, setTileMode] = useState<"dark" | "osm">("dark");
+  const [tileMode, setTileMode] = useState<"dark" | "osm">("osm");
   return (
     <div className="relative h-full w-full">
       <button
         type="button"
         onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
-        className="absolute bottom-8 left-3 z-[450] rounded-full border border-cyan-400/50 bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-cyan-200 shadow-lg backdrop-blur hover:bg-slate-800"
+        className="absolute bottom-8 left-3 z-[450] rounded-full border border-line bg-white/95 px-3 py-1.5 text-xs font-bold text-sky-700 shadow-lg backdrop-blur hover:bg-sky-50"
       >
         {tileMode === "dark" ? "Nền tối · Đổi sang nền sáng" : "Nền sáng · Đổi sang nền tối"}
       </button>
@@ -199,7 +199,7 @@ export default function FloodMap({
           <Popup>
             <div style={{ minWidth: 180 }}>
               <p style={{ fontWeight: 700 }}>{e.name}</p>
-              <p style={{ margin: "4px 0", color: "#94a3b8", fontSize: 13 }}>{EATERY_LABEL[e.kind]}</p>
+              <p style={{ margin: "4px 0", color: "#64748b", fontSize: 13 }}>{EATERY_LABEL[e.kind]}</p>
               <button
                 type="button"
                 onClick={() => onRouteToEatery(e)}
@@ -208,7 +208,7 @@ export default function FloodMap({
                   padding: "6px 12px",
                   borderRadius: 9999,
                   border: "none",
-                  background: "#06b6d4",
+                  background: "#0ea5e9",
                   color: "#fff",
                   fontWeight: 700,
                   fontSize: 13,
@@ -238,8 +238,8 @@ export default function FloodMap({
                 <Popup>
                   <div style={{ minWidth: 200 }}>
                     <p style={{ fontWeight: 700 }}>{p.name}</p>
-                    <p style={{ margin: "4px 0", color: "#94a3b8", fontSize: 13 }}>{p.address}</p>
-                    <p style={{ margin: "4px 0", color: "#34d399", fontSize: 13, fontWeight: 700 }}>
+                    <p style={{ margin: "4px 0", color: "#64748b", fontSize: 13 }}>{p.address}</p>
+                    <p style={{ margin: "4px 0", color: "#059669", fontSize: 13, fontWeight: 700 }}>
                       Lấy ngay, không cần đợi · Mở cửa {p.hours}
                     </p>
                     <p style={{ margin: "4px 0", fontSize: 13 }}>
@@ -270,7 +270,7 @@ export default function FloodMap({
         : null}
       {showHotspots
         ? hotspots.map((h) => {
-            const color = h.severity === "nang" ? "#ef4444" : h.severity === "vua" ? "#f59e0b" : "#22d3ee";
+            const color = h.severity === "nang" ? "#ef4444" : h.severity === "vua" ? "#f59e0b" : "#0ea5e9";
             return (
               <Circle
                 key={h.id}
@@ -296,8 +296,8 @@ export default function FloodMap({
         : null}
       {routeGeometry ? (
         <>
-          <Polyline positions={routeGeometry} pathOptions={{ color: "#164e63", weight: 10, opacity: 0.9 }} />
-          <Polyline positions={routeGeometry} pathOptions={{ color: "#22d3ee", weight: 5, opacity: 0.95 }} />
+          <Polyline positions={routeGeometry} pathOptions={{ color: "#075985", weight: 10, opacity: 0.9 }} />
+          <Polyline positions={routeGeometry} pathOptions={{ color: "#0ea5e9", weight: 5, opacity: 0.95 }} />
         </>
       ) : null}
       {routeCrossed.map((r) => (
@@ -358,7 +358,7 @@ export default function FloodMap({
               center={[r.latitude, r.longitude]}
               radius={9 + Math.min(r.waterLevelCm, 50) / 5}
               pathOptions={{
-                color: selected ? "#0f172a" : markerColor,
+                color: selected ? "#0b2447" : markerColor,
                 fillColor: markerColor,
                 fillOpacity: op,
                 weight: selected ? 3 : 2,
@@ -371,7 +371,7 @@ export default function FloodMap({
                   <div style={{ minWidth: 240, maxWidth: 280 }}>
                     <p style={{ fontWeight: 700 }}>{r.address}</p>
                     {area ? (
-                      <div style={{ marginTop: 4, fontSize: 12, color: "#cbd5e1" }}>
+                      <div style={{ marginTop: 4, fontSize: 12, color: "#475569" }}>
                         {area.place ? <p>Địa điểm: {area.place}</p> : null}
                         {area.road ? <p>Đường: {area.road}</p> : null}
                         {area.neighbourhood ? <p>Hẻm/Khu phố: {area.neighbourhood}</p> : null}
@@ -394,7 +394,7 @@ export default function FloodMap({
                         style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 8, marginTop: 6 }}
                       />
                     ) : null}
-                    <p style={{ marginTop: 6, fontSize: 12, color: "#22d3ee", fontWeight: 700 }}>
+                    <p style={{ marginTop: 6, fontSize: 12, color: "#0284c7", fontWeight: 700 }}>
                       Bấm để xem chi tiết
                     </p>
                   </div>

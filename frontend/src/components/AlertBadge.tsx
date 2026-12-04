@@ -138,12 +138,12 @@ export default function AlertBadge({ center, loggedIn, onToast }: AlertBadgeProp
                     onClick={() => void handleRead(a)}
                     className={
                       "block w-full rounded-lg border px-2.5 py-2 text-left text-xs " +
-                      (a.read ? "border-line bg-bg text-muted" : "border-cyan-400/50 bg-cyan-50 font-semibold")
+                      (a.read ? "border-line bg-bg text-muted" : "border-sky-300 bg-sky-50 font-semibold")
                     }
                   >
                     <span className="block">{a.title}</span>
                     {a.message ? <span className="mt-0.5 block font-normal text-muted">{a.message}</span> : null}
-                    {a.read ? null : <span className="mt-0.5 block text-[10px] font-bold text-cyan-700">Chưa đọc · bấm để đánh dấu đã đọc</span>}
+                    {a.read ? null : <span className="mt-0.5 block text-[10px] font-bold text-sky-700">Chưa đọc · bấm để đánh dấu đã đọc</span>}
                   </button>
                 </li>
               ))}

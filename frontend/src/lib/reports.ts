@@ -84,7 +84,7 @@ export interface AuditResponse {
 export type ReportInput = Pick<
   FloodReport,
   "address" | "latitude" | "longitude" | "waterLevelCm" | "photoUrl" | "description"
-> & { photoData?: string };
+> & { photoData?: string; reporterName?: string; reporterPhone?: string };
 
 async function apiJson<T>(url: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(url, {

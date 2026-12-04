@@ -129,23 +129,23 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
       </div>
 
       {error ? (
-        <div role="alert" className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400">
+        <div role="alert" className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
           {error}
         </div>
       ) : null}
 
       {activeList.length > 0 ? (
-        <div className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-          <p className="text-xs font-extrabold text-emerald-300">
+        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <p className="text-xs font-extrabold text-emerald-700">
             Đang giữ {activeList.length} món
           </p>
           <div className="mt-2 space-y-1.5">
             {activeList.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="truncate font-semibold text-ink">
-                  {r.productName || r.productId} · <strong className="text-cyan-300">{r.code}</strong>
+                  {r.productName || r.productId} · <strong className="text-sky-700">{r.code}</strong>
                 </span>
-                <span className="shrink-0 font-mono font-bold text-emerald-300">
+                <span className="shrink-0 font-mono font-bold text-emerald-700">
                   {formatRemaining(r.expiresAt, nowMs)}
                 </span>
               </div>
@@ -217,7 +217,7 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleCancel(activeHold)}
-                      className="flex-1 rounded-full border border-emerald-500/60 bg-emerald-600/90 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                      className="flex-1 rounded-full border border-emerald-600 bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
                     >
                       {isBusy ? "Đang hủy…" : `Hủy giữ (${formatRemaining(activeHold.expiresAt, nowMs)})`}
                     </button>
@@ -244,15 +244,15 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
                     <button
                       type="button"
                       onClick={() => onRouteToPickup(point)}
-                      className="flex-1 rounded-full bg-brand px-3 py-2 text-xs font-bold text-slate-950 hover:brightness-110"
+                      className="flex-1 rounded-full bg-brand px-3 py-2 text-xs font-bold text-white hover:brightness-110"
                     >
                       Chỉ đường tới lấy
                     </button>
                   ) : null}
                 </div>
                 {activeHold ? (
-                  <p className="mt-2 text-[11px] font-semibold leading-relaxed text-emerald-300">
-                    Mã nhận hàng: <span className="font-mono text-cyan-300">{activeHold.code}</span> — Đọc mã tại quầy để nhận ngay.
+                  <p className="mt-2 text-[11px] font-semibold leading-relaxed text-emerald-700">
+                    Mã nhận hàng: <span className="font-mono text-sky-700">{activeHold.code}</span> — Đọc mã tại quầy để nhận ngay.
                   </p>
                 ) : null}
               </div>
