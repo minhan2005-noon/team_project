@@ -18,7 +18,6 @@ export default function Header({ user, onReport, onIntro }: HeaderProps) {
       </span>
       <div className="leading-tight">
         <h1 className="title-gradient text-base font-extrabold tracking-tight">Bản đồ ngập</h1>
-        <p className="text-xs text-muted">Việt Nam - do người dân báo</p>
       </div>
       <div className="ml-auto flex items-center gap-2">
         {onIntro ? (

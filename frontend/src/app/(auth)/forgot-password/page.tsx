@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { useAuthTransition } from "@/components/AuthTransitionContext";
+import AuthWelcomePanel from "@/components/AuthWelcomePanel";
 
 /* Quên mật khẩu bằng mã OTP (plugin emailOTP của Better Auth).
    Bước 1: nhập email -> gửi mã 6 số. Bước 2: nhập mã -> kiểm tra mã.
@@ -119,152 +120,189 @@ export default function ForgotPasswordPage() {
 
   return (
     <div
-      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-sm rounded-3xl p-6`}
+      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
     >
-      <div className="flex flex-col items-center text-center">
-        <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
-          </svg>
-        </span>
-        <h1 className="title-gradient mt-3 text-xl font-extrabold">Quên mật khẩu</h1>
-        <p className="mt-1 text-sm text-muted">
-          {step === 1 && "Nhập email đã đăng ký để nhận mã xác minh."}
-          {step === 2 && "Nhập mã 6 số vừa được gửi về email của bạn."}
-          {step === 3 && "Đặt mật khẩu mới cho tài khoản của bạn."}
-          {step === 4 && "Đổi mật khẩu xong rồi."}
-        </p>
-      </div>
-      <p className="mt-4 flex gap-1 text-xs font-semibold">
-        {[1, 2, 3].map((n) => (
-          <span
-            key={n}
-            className={`auth-step-pill flex-1 rounded-full py-1 text-center ${
-              step >= n
-                ? "auth-step-done bg-gradient-to-r from-sky-500 to-sky-700 text-white"
-                : "bg-slate-100 text-muted"
-            } ${step === n ? "auth-step-current" : ""}`}
-          >
-            Bước {n}
-          </span>
-        ))}
-      </p>
-
-      {step === 1 ? (
-        <form onSubmit={sendCode} className="mt-5">
-          <label htmlFor="forgot-password-email" className="block text-sm font-semibold">Email</label>
-        <input
-          id="forgot-password-email"
-          name="email"
-          autoComplete="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="ban@email.com"
-            className="auth-input mt-1"
-          />
-          {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-neon mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
-          >
-            {loading ? "Đang gửi mã…" : "Gửi mã xác minh"}
-          </button>
-        </form>
-      ) : null}
-
-      {step === 2 ? (
-        <form onSubmit={verifyCode} className="mt-5">
-          <label htmlFor="forgot-password-otp" className="block text-sm font-semibold">Mã xác minh (6 số)</label>
-        <input
-          id="forgot-password-otp"
-          name="otp"
-          autoComplete="one-time-code"
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="123456"
-            inputMode="numeric"
-            className="auth-input mt-1 text-center text-lg font-bold tracking-[0.5em]"
-          />
-          {notice ? (
-            <p className="mt-3 rounded-lg bg-brand-light p-3 text-sm text-brand-dark">{notice}</p>
-          ) : null}
-          {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-neon mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
-          >
-            {loading ? "Đang kiểm tra…" : "Xác minh mã"}
-          </button>
-          <button
-            type="button"
-            onClick={resend}
-            className="mt-3 w-full text-sm font-semibold text-brand"
-          >
-            Gửi lại mã
-          </button>
-        </form>
-      ) : null}
-
-      {step === 3 ? (
-        <form onSubmit={resetPass} className="mt-5">
-          <label htmlFor="forgot-password-password" className="block text-sm font-semibold">Mật khẩu mới</label>
-        <input
-          id="forgot-password-password"
-          name="password"
-          autoComplete="new-password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Ít nhất 8 ký tự"
-            className="auth-input mt-1"
-          />
-          <label htmlFor="forgot-password-confirm" className="mt-4 block text-sm font-semibold">Nhập lại mật khẩu mới</label>
-        <input
-          id="forgot-password-confirm"
-          name="confirm"
-          autoComplete="new-password"
-            type="password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder="Nhập lại mật khẩu mới"
-            className="auth-input mt-1"
-          />
-          {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-neon mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
-          >
-            {loading ? "Đang đổi mật khẩu…" : "Đổi mật khẩu"}
-          </button>
-        </form>
-      ) : null}
-
-      {step === 4 ? (
-        <div className="mt-5 text-center">
-          <p className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
-            Mật khẩu mới đã được lưu. Đăng nhập lại bằng mật khẩu mới nhé.
+      <div className="grid sm:grid-cols-[1fr_1.15fr]">
+        <AuthWelcomePanel />
+        <div className="p-6 sm:p-8">
+          <div className="flex flex-col items-center text-center">
+            <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />
+              </svg>
+            </span>
+            <h1 className="title-gradient mt-3 text-xl font-extrabold">Quên mật khẩu</h1>
+            <p className="mt-1 text-sm text-muted">
+              {step === 1 && "Nhập email đã đăng ký để nhận mã xác minh."}
+              {step === 2 && "Nhập mã 6 số vừa được gửi về email của bạn."}
+              {step === 3 && "Đặt mật khẩu mới cho tài khoản của bạn."}
+              {step === 4 && "Đổi mật khẩu xong rồi."}
+            </p>
+          </div>
+          <p className="mt-4 flex gap-1 text-xs font-semibold">
+            {[1, 2, 3].map((n) => (
+              <span
+                key={n}
+                className={`auth-step-pill flex-1 rounded-full py-1 text-center ${
+                  step >= n
+                    ? "auth-step-done bg-gradient-to-r from-sky-500 to-sky-700 text-white"
+                    : "bg-slate-100 text-muted"
+                } ${step === n ? "auth-step-current" : ""}`}
+              >
+                Bước {n}
+              </span>
+            ))}
           </p>
-          <Link
-            href="/login"
-            onClick={go("/login")}
-            className="btn-neon mt-4 inline-block w-full rounded-xl py-3 text-sm font-bold"
-          >
-            Về trang đăng nhập
-          </Link>
-        </div>
-      ) : null}
 
-      {step !== 4 ? (
-        <p className="mt-4 text-center text-sm">
-          <Link href="/login" onClick={go("/login")} className="font-medium text-muted hover:text-ink">
-            ← Về trang đăng nhập
-          </Link>
-        </p>
-      ) : null}
+          {step === 1 ? (
+            <form onSubmit={sendCode} className="mt-5">
+              <label htmlFor="forgot-password-email" className="block text-sm font-semibold">Email</label>
+              <div className="auth-field relative mt-1">
+                <span className="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="M22 7l-10 6L2 7" />
+                  </svg>
+                </span>
+                <input
+                  id="forgot-password-email"
+                  name="email"
+                  autoComplete="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="ban@email.com"
+                  className="auth-input auth-input-icon"
+                />
+              </div>
+              {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-neon btn-sheen mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+              >
+                {loading ? "Đang gửi mã…" : "Gửi mã xác minh"}
+              </button>
+            </form>
+          ) : null}
+
+          {step === 2 ? (
+            <form onSubmit={verifyCode} className="mt-5">
+              <label htmlFor="forgot-password-otp" className="block text-sm font-semibold">Mã xác minh (6 số)</label>
+              <div className="auth-field relative mt-1">
+                <span className="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="forgot-password-otp"
+                  name="otp"
+                  autoComplete="one-time-code"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="123456"
+                  inputMode="numeric"
+                  className="auth-input auth-input-icon text-center text-lg font-bold tracking-[0.5em]"
+                />
+              </div>
+              {notice ? (
+                <p className="mt-3 rounded-lg bg-brand-light p-3 text-sm text-brand-dark">{notice}</p>
+              ) : null}
+              {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-neon btn-sheen mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+              >
+                {loading ? "Đang kiểm tra…" : "Xác minh mã"}
+              </button>
+              <button
+                type="button"
+                onClick={resend}
+                className="mt-3 w-full text-sm font-semibold text-brand"
+              >
+                Gửi lại mã
+              </button>
+            </form>
+          ) : null}
+
+          {step === 3 ? (
+            <form onSubmit={resetPass} className="mt-5">
+              <label htmlFor="forgot-password-password" className="block text-sm font-semibold">Mật khẩu mới</label>
+              <div className="auth-field relative mt-1">
+                <span className="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="forgot-password-password"
+                  name="password"
+                  autoComplete="new-password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Ít nhất 8 ký tự"
+                  className="auth-input auth-input-icon"
+                />
+              </div>
+              <label htmlFor="forgot-password-confirm" className="mt-4 block text-sm font-semibold">Nhập lại mật khẩu mới</label>
+              <div className="auth-field relative mt-1">
+                <span className="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input
+                  id="forgot-password-confirm"
+                  name="confirm"
+                  autoComplete="new-password"
+                  type="password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder="Nhập lại mật khẩu mới"
+                  className="auth-input auth-input-icon"
+                />
+              </div>
+              {error ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p> : null}
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-neon btn-sheen mt-5 w-full rounded-xl py-3 text-sm font-bold disabled:opacity-60"
+              >
+                {loading ? "Đang đổi mật khẩu…" : "Đổi mật khẩu"}
+              </button>
+            </form>
+          ) : null}
+
+          {step === 4 ? (
+            <div className="mt-5 text-center">
+              <p className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
+                Mật khẩu mới đã được lưu. Đăng nhập lại bằng mật khẩu mới nhé.
+              </p>
+              <Link
+                href="/login"
+                onClick={go("/login")}
+                className="btn-neon btn-sheen mt-4 inline-block w-full rounded-xl py-3 text-sm font-bold"
+              >
+                Về trang đăng nhập
+              </Link>
+            </div>
+          ) : null}
+
+          {step !== 4 ? (
+            <p className="mt-4 text-center text-sm">
+              <Link href="/login" onClick={go("/login")} className="font-medium text-muted hover:text-ink">
+                ← Về trang đăng nhập
+              </Link>
+            </p>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
