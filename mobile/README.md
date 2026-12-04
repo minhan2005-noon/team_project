@@ -13,7 +13,7 @@ Bản đồ dùng `react-native-maps` — thư viện này đã có sẵn trong 
 3. Chạy `npx expo start`, mở camera trên iPhone quét mã QR hiện trong terminal (hoặc mở link trong Expo Go). Điện thoại và Mac phải cùng mạng Wi-Fi. Nếu thay đổi URL, khởi động lại Metro.
 4. Mở app là thấy bản đồ ngay. Chọn điểm trên bản đồ hoặc vị trí hiện tại, rồi gửi báo cáo — báo cáo sẽ hiện thông báo "đang chờ duyệt". Muốn xác minh, đăng nhập bằng tài khoản quản trị viên tạo, rồi bấm Đúng/Sai trên một điểm ngập.
 
-App yêu cầu quyền vị trí khi chọn vị trí hiện tại, và quyền ảnh/máy ảnh khi thêm ảnh. API nhận JPEG, PNG hoặc WebP tối đa 2 MiB; nếu chọn ảnh HEIC hoặc ảnh lớn, cần đổi định dạng/giảm kích thước trước. Mức nước là số người dùng ước lượng, không phải phép đo từ ảnh.
+App yêu cầu quyền vị trí khi chọn vị trí hiện tại, và quyền ảnh/máy ảnh khi thêm ảnh. API nhận JPEG, PNG hoặc WebP tối đa 2 MiB; app tự thu nhỏ + nén ảnh về cạnh dài tối đa 1920px, JPEG chất lượng 0.8 nếu ảnh quá lớn (ảnh HEIC vẫn cần đổi định dạng trước). Mức nước là số người dùng ước lượng, không phải phép đo từ ảnh.
 
 ## Kiểm tra và build
 
