@@ -1,9 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { HttpError, isValidVietnamesePhone, normalizeVietnamesePhone } from "./validation.js";
-import { fetchAiInsights, withScores } from "./services.js";
+import { fetchAiInsights, haversineM, withScores } from "./services.js";
 import { decodePhoto, savePhoto } from "./photos.js";
 import { notifySubscribers } from "./alerts.js";
-import { recordAudit } from "./security.js";
+import { hashClientIp, recordAudit } from "./security.js";
+
+// Xac nhan tai cho (05/12/2026): ban kinh chap nhan — nguoi xac nhan
+// phai dung trong vong 200 m quanh diem ngap (server tu tinh khoang
+// cach haversine). Nguong nay la lua chon thiet ke, khong phai so do.
+export const ONSITE_RADIUS_M = 200;
 
 const selectReport = `
   SELECT r.id, r.latitude, r.longitude, r.address, r."waterLevelCm",
@@ -17,6 +22,7 @@ const selectReport = `
          totals."confirmCount", totals."disputeCount", mine.verdict AS "myVerdict",
          recent."confirmRecent", recent."disputeRecent",
          author_history."authorPriorConfirm", author_history."authorPriorDispute",
+         onsite."onsiteConfirmCount", onsite."onsiteClearedCount",
          comments."commentCount"
     FROM flood_report r
     LEFT JOIN "user" u ON u.id = r."userId"
@@ -41,6 +47,11 @@ const selectReport = `
         FROM report_verification v JOIN flood_report r2 ON r2.id = v."reportId"
        WHERE r2."userId" = r."userId" AND r2.id <> r.id
     ) author_history
+    CROSS JOIN LATERAL (
+      SELECT (count(*) FILTER (WHERE verdict = 'CONFIRM'))::int AS "onsiteConfirmCount",
+             (count(*) FILTER (WHERE verdict = 'CLEARED'))::int AS "onsiteClearedCount"
+        FROM onsite_confirmation WHERE "reportId" = r.id
+    ) onsite
     LEFT JOIN report_verification mine ON mine."reportId" = r.id AND mine."userId" = $1`;
 
 const canSee = (report, isAdmin = false) => isAdmin || !report.hidden || report.isOwner || report.myVerdict !== null;
@@ -304,6 +315,66 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
     targetId: id,
     ctx,
     metadata: { verdict: verdict ?? null },
+  });
+  return report;
+}
+
+export async function createOnsiteConfirm(db, ai, reportId, data, ctx = {}, internalSecret = "") {
+  const locked = await db.query(
+    'SELECT latitude, longitude, status FROM flood_report WHERE id = $1 FOR UPDATE',
+    [reportId],
+  );
+  if (!locked.rowCount) throw missing();
+  const row = locked.rows[0];
+  // Giong vote DUNG/SAI: chi xac nhan duoc bao cao da duyet; bao cao cho
+  // duyet hoac bi tu choi thi chua/khong xac nhan duoc.
+  if (row.status === "PENDING") throw new HttpError(403, "Báo cáo đang chờ duyệt, chưa xác nhận tại chỗ được.");
+  if (row.status === "REJECTED") throw new HttpError(403, "Báo cáo này đã bị từ chối nên không xác nhận tại chỗ được.");
+  // Kiem tra khoang cach phia server — client chi dung de hien nut an/hien
+  // truoc, server moi la noi quyet dinh (khong tin toa do gui len mot cach mu).
+  const distanceM = haversineM(data.latitude, data.longitude, row.latitude, row.longitude);
+  if (distanceM > ONSITE_RADIUS_M) {
+    throw new HttpError(400, "Bạn cần đứng gần điểm ngập mới xác nhận được.");
+  }
+  // An danh theo IP: chi luu hash, 1 IP chi xac nhan 1 lan cho moi loai
+  // tren moi bao cao. Khong luu toa do nguoi xac nhan vao bang rieng
+  // (toa do chi dung 1 lan de tinh khoang cach roi bo).
+  const ipHash = hashClientIp(ctx.ipAddress ?? "unknown");
+  const inserted = await db.query(
+    `INSERT INTO onsite_confirmation (id, "reportId", "ipHash", verdict, latitude, longitude)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT ("reportId", "ipHash", verdict) DO NOTHING`,
+    [randomUUID(), reportId, ipHash, data.verdict, data.latitude, data.longitude],
+  );
+  if (!inserted.rowCount) throw new HttpError(409, "Bạn đã xác nhận điểm này rồi.");
+  // Tin hieu rut nuoc: tu 2 dia chi IP khac nhau tro len bao "da rut" trong
+  // 24 gio thi tu dong danh dau RESOLVED (kieu luat ">= 3 DUNG thi duoc
+  // doi trang thai" cua resolveReport, nhung nang hon vi co GPS chung minh).
+  let autoResolved = false;
+  if (data.verdict === "CLEARED" && row.status === "ACTIVE") {
+    const cleared = await db.query(
+      `SELECT count(DISTINCT "ipHash")::int AS n FROM onsite_confirmation
+        WHERE "reportId" = $1 AND verdict = 'CLEARED' AND "createdAt" > now() - interval '24 hours'`,
+      [reportId],
+    );
+    if (cleared.rows[0].n >= 2) {
+      await db.query(
+        `UPDATE flood_report SET status = 'RESOLVED', "resolvedAt" = now(), "updatedAt" = now() WHERE id = $1`,
+        [reportId],
+      );
+      autoResolved = true;
+    }
+  }
+  const { rows } = await db.query(selectReport + " WHERE r.id = $2", [null, reportId]);
+  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  stripReporterPhone(report, false);
+  await recordAudit(db, {
+    actorUserId: null,
+    action: "ONSITE_CONFIRM",
+    targetType: "onsite_confirmation",
+    targetId: reportId,
+    ctx,
+    metadata: { verdict: data.verdict, distanceM: Math.round(distanceM), autoResolved },
   });
   return report;
 }

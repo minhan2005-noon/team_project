@@ -116,6 +116,13 @@ function sha256Bytes(value) {
   return createHash("sha256").update(String(value)).digest();
 }
 
+// Xac nhan tai cho (05/12/2026): dinh danh an danh bang hash SHA-256 cua
+// IP — khong luu IP that vao bang moi. (Nhat ky audit van luu IP that
+// nhu truoc, chi bang onsite_confirmation la chi luu hash.)
+export function hashClientIp(ip) {
+  return createHash("sha256").update(String(ip ?? "")).digest("hex");
+}
+
 export function verifyInternalSecret(req, expectedSecret, { allowEmpty = false } = {}) {
   if (!expectedSecret) {
     if (allowEmpty) return;
@@ -142,6 +149,9 @@ export class SlidingRateLimiter {
       // Hang doi duyet: gioi han theo gio cho viec gui bao cao (60/gio cho
       // moi nguoi / moi IP) de 1 dia chi khong tran hang doi bang bao cao rac.
       reportCreateHourly: { max: 60, windowMs: 3_600_000 },
+      // Xac nhan tai cho (05/12/2026): 60 lan/gio cho moi nguoi / moi IP,
+      // giong gioi han gui bao cao theo gio.
+      onsiteConfirmHourly: { max: 60, windowMs: 3_600_000 },
       commentCreate: { max: 25, windowMs: 60_000 },
       shopReserve: { max: 20, windowMs: 60_000 },
       ...limits,

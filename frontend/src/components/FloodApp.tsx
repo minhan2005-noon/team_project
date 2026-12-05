@@ -11,6 +11,7 @@ import QuickReport from "./QuickReport";
 import RoutePanel, { type RouteMode } from "./RoutePanel";
 import ShopPanel from "./ShopPanel";
 import VerifyButtons from "./VerifyButtons";
+import OnsiteConfirm, { type OnsiteCoords } from "./OnsiteConfirm";
 import TimeAgo from "./TimeAgo";
 import ChatbotPanel from "./ChatbotPanel";
 import AlertBadge from "./AlertBadge";
@@ -24,8 +25,10 @@ import { useReports } from "@/lib/useReports";
 import {
   fetchComments,
   postComment,
+  postOnsiteConfirm,
   removeComment,
   type ConfidenceLevel,
+  type OnsiteVerdict,
   type ReportComment,
   type ReportInput,
   type StoredReport,
@@ -64,6 +67,7 @@ const RISK_FLAG_LABEL: Record<string, string> = {
   EXTREME_WATER_LEVEL: "Mức nước cao bất thường",
   HIGH_DISPUTE_RATIO: "Nhiều phản đối",
   RESOLVED: "Đã rút nước",
+  ONSITE_CONFIRMED: "Có người xác nhận tại chỗ",
 };
 
 export default function FloodApp() {
@@ -384,6 +388,19 @@ export default function FloodApp() {
     } catch (error) {
       setLiveToast(error instanceof Error ? error.message : "Chưa lưu được xác minh.");
       void refresh();
+    }
+  }
+
+  /* Xac nhan tai cho (05/12/2026): an danh, khong can dang nhap. Toa do
+     da duoc kiem tra o client (<= 200 m) truoc khi goi; server kiem tra
+     lai truoc khi ghi nhan. */
+  async function handleOnsiteConfirm(report: StoredReport, verdict: OnsiteVerdict, coords: OnsiteCoords) {
+    try {
+      await postOnsiteConfirm(report.id, verdict, coords.lat, coords.lng);
+      setLiveToast("Cảm ơn, đã ghi nhận xác nhận của bạn.");
+      void refresh();
+    } catch (error) {
+      setLiveToast(error instanceof Error ? error.message : "Chưa ghi nhận được xác nhận.");
     }
   }
 
@@ -782,6 +799,7 @@ export default function FloodApp() {
                   </p>
                 ) : null}
                 <VerifyButtons report={selected} busy={saving} onVote={handleVote} />
+                <OnsiteConfirm key={selected.id} report={selected} onConfirm={handleOnsiteConfirm} />
                 {(selected.isOwner || selected.confirmCount >= 3 || isAdmin) ? (
                   <button
                     type="button"
@@ -909,6 +927,7 @@ export default function FloodApp() {
             onPick={handlePick}
             saving={saving}
             onVote={handleVote}
+            onOnsiteConfirm={handleOnsiteConfirm}
             routeGeometry={activeRoute ? activeRoute.geometry : null}
             routeCrossed={activeRoute ? activeRoute.crossed : []}
             routeFrom={routeFrom}

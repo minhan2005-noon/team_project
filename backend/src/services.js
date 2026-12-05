@@ -44,7 +44,7 @@ function aiHeaders(internalSecret) {
 
 const FRESHNESS_MS = 24 * 60 * 60 * 1000;
 
-function haversineM(lat1, lng1, lat2, lng2) {
+export function haversineM(lat1, lng1, lat2, lng2) {
   const r = 6371000;
   const p1 = (lat1 * Math.PI) / 180;
   const p2 = (lat2 * Math.PI) / 180;
@@ -104,12 +104,18 @@ function localScoreReports(reports) {
       else { reputation = "MIXED"; }
     }
     const corroborationBonus = (nearbyCount >= 2 ? 0.5 : 0) + (burstCount >= 2 ? 0.5 : 0);
+    // Xac nhan tai cho (05/12/2026): co it nhat 1 nguoi dung gan diem
+    // (<= 200 m, GPS chung minh) xac nhan dang ngap thi cong them 0,5 —
+    // nang nhu bonus corroboration vi kho bia hon vote tu xa.
+    const onsiteConfirm = Number(report.onsiteConfirmCount ?? 0);
+    const onsiteBonus = onsiteConfirm >= 1 ? 0.5 : 0;
     const riskFlags = [];
     if (report.duplicatePhoto) riskFlags.push("DUPLICATE_PHOTO");
     if ((report.waterLevelCm ?? 0) >= 80) riskFlags.push("EXTREME_WATER_LEVEL");
     if (report.dispute >= 2 && report.dispute > report.confirm) riskFlags.push("HIGH_DISPUTE_RATIO");
     if (report.status === "RESOLVED") riskFlags.push("RESOLVED");
     if (nearbyCount >= 2) riskFlags.push("CORROBORATED");
+    if (onsiteConfirm >= 1) riskFlags.push("ONSITE_CONFIRMED");
     if (inconsistent) riskFlags.push("INCONSISTENT_WATER_LEVEL");
     if (reputation === "UNRELIABLE") riskFlags.push("UNRELIABLE_AUTHOR");
     const hidden = wBalance <= (nearbyCount >= 2 ? -5 : -3);
@@ -122,7 +128,7 @@ function localScoreReports(reports) {
     else if (report.confirm >= 1 || freshness >= 0.5) confidenceLevel = "MEDIUM";
     return {
       ...report,
-      trustScore: Math.round((wBalance + freshness + corroborationBonus + reputationBonus - (inconsistent ? 0.5 : 0)) * 1000) / 1000,
+      trustScore: Math.round((wBalance + freshness + corroborationBonus + onsiteBonus + reputationBonus - (inconsistent ? 0.5 : 0)) * 1000) / 1000,
       hidden,
       confidenceLevel,
       riskFlags,

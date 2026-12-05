@@ -4,6 +4,7 @@ import {
   alertSubscriptionSchema,
   commentSchema,
   createSchema,
+  onsiteConfirmSchema,
   pagination,
   readBody,
   reservationSchema,
@@ -25,6 +26,7 @@ import {
   changeReport,
   changeVote,
   createComment,
+  createOnsiteConfirm,
   createReport,
   deleteComment,
   findReport,
@@ -67,6 +69,8 @@ function isPublicRoute(method, pathname) {
   if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/?$/.test(pathname)) return true;
   if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/photo\/?$/.test(pathname)) return true;
   if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/comments\/?$/.test(pathname)) return true;
+  // Xac nhan tai cho (05/12/2026): an danh, khong can dang nhap.
+  if (method === "POST" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/onsite-confirm\/?$/.test(pathname)) return true;
   if (method === "GET" && /^\/api\/shop\/?$/.test(pathname)) return true;
   return false;
 }
@@ -263,7 +267,7 @@ export function createApi({
       }
 
       // Reports + children routes
-      const route = /^\/api\/reports(?:\/([a-zA-Z0-9_-]{1,128})(?:\/(verification|photo|comments|resolve))?)?\/?$/.exec(url.pathname);
+      const route = /^\/api\/reports(?:\/([a-zA-Z0-9_-]{1,128})(?:\/(verification|photo|comments|resolve|onsite-confirm))?)?\/?$/.exec(url.pathname);
       if (!route) throw new HttpError(404, "Không tìm thấy đường dẫn.");
       const [, id, child] = route;
 
@@ -320,6 +324,27 @@ export function createApi({
         const verdict = method === "DELETE" ? undefined : (await readBody(req, voteSchema)).verdict;
         const report = await transaction(pool, db => changeVote(db, aiUrl, userId, id, method, verdict, ctx, internalSecret));
         return json(res, method === "POST" ? 201 : 200, { report });
+      }
+
+      // Xac nhan tai cho (05/12/2026): an danh, can dung gan diem ngap
+      // (<= 200 m, server kiem tra). Gioi han them 60 lan/gio moi IP.
+      if (child === "onsite-confirm") {
+        if (method !== "POST") methodNotAllowed(res, "POST");
+        const onsiteRate = limiter.consume("onsiteConfirmHourly", rateKey);
+        if (!onsiteRate.allowed) {
+          await recordAudit(pool, {
+            actorUserId: userId,
+            action: "SECURITY_RATE_LIMIT",
+            targetType: "onsite_confirmation",
+            ctx,
+            status: "BLOCKED",
+          });
+          res.setHeader("Retry-After", String(onsiteRate.resetSeconds));
+          throw new HttpError(429, "Bạn đã xác nhận nhiều lần trong 1 giờ qua. Vui lòng đợi rồi thử lại.");
+        }
+        const data = await readBody(req, onsiteConfirmSchema);
+        const report = await transaction(pool, db => createOnsiteConfirm(db, aiUrl, id, data, ctx, internalSecret));
+        return json(res, 201, { report });
       }
 
       if (method === "GET") {
