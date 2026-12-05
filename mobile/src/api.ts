@@ -92,6 +92,22 @@ export async function postOnsiteConfirm(
   return request(`/api/reports/${reportId}/onsite-confirm`, "POST", { verdict, latitude, longitude });
 }
 
+/* Ban tin ngap buoi sang bang AI (05/12/2026, muc 5/10 — muc cuoi):
+   the o dau moi sang, tom tat tu bao cao that + du bao mua. Khong co
+   bao cao thi van hien the voi du bao mua + dong "chua co bao cao
+   ngap nao" — khong giau the di. */
+export type DigestDistrict = { name: string; count: number; maxLevelCm: number };
+export type Digest = {
+  date: string; summary: string; districts: DigestDistrict[];
+  worstStreet: string | null; worstLevelCm: number | null;
+  rainOutlook: string; generatedAt: string; ai: boolean;
+};
+
+export async function getDigest(): Promise<Digest> {
+  const { digest } = await request<{ digest: Digest }>("/api/digest");
+  return digest;
+}
+
 /* Du bao rut nuoc (05/12/2026): dong hien thi uoc luong thoi gian rut
    nuoc. Tra ve null khi khong co uoc luong — giao dien khong hien gi,
    khong hien chu "chua ro". */

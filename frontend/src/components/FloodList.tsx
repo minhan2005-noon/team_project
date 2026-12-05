@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { StoredReport } from "@/lib/reports";
-import { ageOpacity, displayAddress, severityOf } from "@/lib/flood";
+import type { AreaDetail } from "@/lib/routing";
+import { ageOpacity, displayAddress, pinSeverityColor, severityOf } from "@/lib/flood";
 import type { CSSProperties } from "react";
 import TimeAgo from "./TimeAgo";
 import DropMascot from "./DropMascot";
@@ -11,15 +12,29 @@ interface FloodListProps {
   reports: StoredReport[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /* Khu vuc tra tu toa do (phuong/quan) de hien dong phu duoi ten duong
+     — FloodApp nap bang reverseGeocodeDetail khi chon diem. Chua co thi
+     hien "Bao boi: <ten>" nhu cu. */
+  reportAreas?: Record<string, AreaDetail>;
 }
 
-export default function FloodList({ reports, selectedId, onSelect }: FloodListProps) {
+/* Dong phu duoi ten duong: "Phuong X, Quan Y" khi co du lieu khu vuc
+   that, neu khong thi "Bao boi: <ten nguoi bao>". */
+export function wardLine(report: StoredReport, area?: AreaDetail): string {
+  const parts: string[] = [];
+  if (area?.suburb) parts.push(area.suburb);
+  if (area?.cityDistrict) parts.push(area.cityDistrict);
+  if (parts.length > 0) return parts.join(", ");
+  return `Báo bởi: ${report.authorName}`;
+}
+
+export default function FloodList({ reports, selectedId, onSelect, reportAreas = {} }: FloodListProps) {
   /* Độ mờ theo tuổi cũng dùng Date.now() nên chỉ áp sau khi mount ở client,
      trước đó để opacity 1 cho khớp với bản server render (tránh hydration). */
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
-    <div>
+    <div className="space-y-3 px-5 py-4">
       {reports.length === 0 ? (
         <div className="flex flex-col items-center px-4 py-8 text-center">
           <DropMascot size={64} />
@@ -31,45 +46,45 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
         const sev = severityOf(r.waterLevelCm);
         const op = mounted ? ageOpacity(r.createdAt) : 1;
         const selected = r.id === selectedId;
+        const isResolved = r.status === "RESOLVED";
+        const pinColor = pinSeverityColor(r.waterLevelCm, isResolved);
+        const area = reportAreas[r.latitude + "," + r.longitude];
         return (
           <button
             key={r.id}
             onClick={() => onSelect(r.id)}
             style={{ opacity: Math.max(op, 0.55), "--d": `${Math.min(i, 8) * 45}ms` } as CSSProperties}
-            className={`row-neon lift animate-slide-up flex w-full gap-3 border-b border-line px-4 py-3 text-left transition hover:bg-brand-light ${
-              selected ? "row-selected" : "bg-white"
+            className={`row-neon lift animate-slide-up flex w-full gap-3 rounded-[20px] p-4 text-left transition ${
+              selected ? "row-selected" : "report-card"
             }`}
           >
-            <span
-              className="mt-1 h-3 w-3 shrink-0 rounded-full"
-              style={{ background: `linear-gradient(135deg, ${sev.color}, ${sev.color}cc)`, boxShadow: `0 0 0 3px ${sev.bg}, 0 0 10px ${sev.color}` }}
-            />
+            <span className="relative mt-1 h-[18px] w-[18px] shrink-0">
+              <span
+                className="absolute inset-0 rounded-full"
+                style={{ background: pinColor, opacity: 0.15 }}
+              />
+              <span
+                className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{ background: pinColor }}
+              />
+            </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{displayAddress(r)}</span>
-              <span className="mt-0.5 block text-xs text-muted">Báo bởi: {r.authorName}</span>
-              {r.hidden ? (
-                <span className="mt-1 inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                  Cần xác minh
+              <span className="block truncate text-base font-semibold text-ink">{displayAddress(r)}</span>
+              <span className="mt-0.5 block text-[13px] text-[#587286]">{wardLine(r, area)}</span>
+              <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="level-pill" style={{ color: pinColor }}>
+                  {isResolved ? "Đã rút" : `${r.waterLevelCm} cm`}
                 </span>
-              ) : null}
-              <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                <span className={sev.chip}>{sev.label} · {r.waterLevelCm} cm</span>
-                {r.hidden ? "Đã ẩn trên bản đồ" : ""}
-                <TimeAgo date={r.createdAt} prefix=" · " />
-              </span>
-              <span className="mt-1 block text-xs">
-                <span className="font-medium text-emerald-700">✓ {r.confirmCount} đúng</span>
-                {" · "}
-                <span className="text-muted">✕ {r.disputeCount} sai</span>
+                {r.hidden ? (
+                  <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                    Cần xác minh
+                  </span>
+                ) : null}
               </span>
             </span>
-            {r.photoUrl ? (
-              <img
-                src={r.photoUrl}
-                alt=""
-                className="h-14 w-14 shrink-0 rounded-lg object-cover shadow-sm ring-1 ring-line"
-              />
-            ) : null}
+            <span className="shrink-0 self-end text-xs text-[#587286]">
+              <TimeAgo date={r.createdAt} />
+            </span>
           </button>
         );
       })}
