@@ -87,6 +87,14 @@ export type ReportComment = Prisma.ReportCommentModel
  */
 export type AuditLog = Prisma.AuditLogModel
 /**
+ * Model DailyDigest
+ * Ban tin ngap buoi sang bang AI (05/12/2026, muc 5/10 — muc cuoi):
+ *    luu ban tin da tao trong ngay (khoa = ngay YYYY-MM-DD theo gio
+ *    Viet Nam) de chi goi Groq toi da 1 lan/ngay. content la toan bo
+ *    ban tin dang JSON (xem Digest trong src/lib/digest.ts).
+ */
+export type DailyDigest = Prisma.DailyDigestModel
+/**
  * Model PickupPoint
  * 
  */

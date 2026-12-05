@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ageOpacity, displayAddress, distanceM, drainEstimateLine, formatDateVn, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, severityOf } from "./flood";
+import { ageOpacity, displayAddress, distanceM, drainEstimateLine, filterReportForList, floodAdvice, formatDateVn, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, pinSeverityColor, severityOf, type ReportListFilter } from "./flood";
+import type { StoredReport } from "./reports";
 afterEach(() => vi.useRealTimers());
 it.each([[14,"nhe"],[15,"vua"],[30,"vua"],[31,"nang"]])("classifies %i cm", (cm,key) => {
   expect(severityOf(Number(cm)).key).toBe(key);
@@ -54,4 +55,68 @@ it("shows the drain-time estimate only when the server has one", () => {
   expect(drainEstimateLine(undefined)).toBe(null);
   expect(drainEstimateLine(0)).toBe(null);
   expect(drainEstimateLine(-1)).toBe(null);
+});
+it("colors numbered map pins by severity (mockup palette)", () => {
+  expect(pinSeverityColor(12, false)).toBe("#0EA5E9");
+  expect(pinSeverityColor(28, false)).toBe("#EA580C");
+  expect(pinSeverityColor(45, false)).toBe("#C45151");
+  expect(pinSeverityColor(45, true)).toBe("#328A7B");
+  expect(pinSeverityColor(8, true)).toBe("#328A7B");
+});
+it("gives a short driving tip by severity", () => {
+  expect(floodAdvice(12, false)).toBe("xe máy đi được, đi chậm");
+  expect(floodAdvice(28, false)).toBe("xe máy nên đi chậm");
+  expect(floodAdvice(45, false)).toBe("không nên đi qua");
+  expect(floodAdvice(45, true)).toBe("đã rút, đi được");
+});
+function sampleReport(over: Partial<StoredReport>): StoredReport {
+  return {
+    id: "r1",
+    latitude: 10.75,
+    longitude: 106.65,
+    address: "Đường Hậu Giang",
+    waterLevelCm: 28,
+    createdAt: "2026-12-05T10:00:00.000Z",
+    authorName: "Người dân",
+    confirmCount: 3,
+    disputeCount: 0,
+    isOwner: false,
+    myVerdict: null,
+    hidden: false,
+    duplicatePhoto: false,
+    trustScore: 3,
+    status: "ACTIVE",
+    ...over,
+  };
+}
+const BASE_FILTER: ReportListFilter = { statusFilter: "ALL", severityFilter: "all", query: "", isAdmin: false };
+it("filters the list by the status chips (Tất cả / Đang ngập / Đã rút)", () => {
+  const active = sampleReport({ status: "ACTIVE" });
+  const resolved = sampleReport({ id: "r2", status: "RESOLVED", waterLevelCm: 10 });
+  expect(filterReportForList(active, { ...BASE_FILTER, statusFilter: "ACTIVE" })).toBe(true);
+  expect(filterReportForList(resolved, { ...BASE_FILTER, statusFilter: "ACTIVE" })).toBe(false);
+  expect(filterReportForList(active, { ...BASE_FILTER, statusFilter: "RESOLVED" })).toBe(false);
+  expect(filterReportForList(resolved, { ...BASE_FILTER, statusFilter: "RESOLVED" })).toBe(true);
+  expect(filterReportForList(active, BASE_FILTER)).toBe(true);
+  expect(filterReportForList(resolved, BASE_FILTER)).toBe(true);
+});
+it("never shows pending or rejected reports in the public list", () => {
+  expect(filterReportForList(sampleReport({ status: "PENDING" }), BASE_FILTER)).toBe(false);
+  expect(filterReportForList(sampleReport({ status: "REJECTED" }), BASE_FILTER)).toBe(false);
+});
+it("filters by severity and by the search box (street name, case-insensitive)", () => {
+  const report = sampleReport({});
+  expect(filterReportForList(report, { ...BASE_FILTER, severityFilter: "vua" })).toBe(true);
+  expect(filterReportForList(report, { ...BASE_FILTER, severityFilter: "nhe" })).toBe(false);
+  expect(filterReportForList(report, { ...BASE_FILTER, query: "hậu giang" })).toBe(true);
+  expect(filterReportForList(report, { ...BASE_FILTER, query: "  HẬU GIANG  " })).toBe(true);
+  expect(filterReportForList(report, { ...BASE_FILTER, query: "minh phụng" })).toBe(false);
+});
+it("shows hidden reports only in the disputed filter (or to owner/admin)", () => {
+  const hidden = sampleReport({ hidden: true });
+  expect(filterReportForList(hidden, BASE_FILTER)).toBe(false);
+  expect(filterReportForList(hidden, { ...BASE_FILTER, statusFilter: "DISPUTED" })).toBe(true);
+  expect(filterReportForList(sampleReport({ hidden: false }), { ...BASE_FILTER, statusFilter: "DISPUTED" })).toBe(false);
+  expect(filterReportForList(hidden, { ...BASE_FILTER, isAdmin: true })).toBe(true);
+  expect(filterReportForList(hidden, { ...BASE_FILTER, isAdmin: false, statusFilter: "ALL" })).toBe(false);
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { drainEstimateLine, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines } from "./api";
+import { drainEstimateLine, getDigest, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines } from "./api";
 
 vi.mock("./auth", () => ({ baseURL: "https://example.test", authClient: { getCookie: async () => "better-auth.session_token=abc" } }));
 
@@ -89,5 +89,24 @@ describe("dự báo rút nước", () => {
     expect(drainEstimateLine(undefined)).toBe(null);
     expect(drainEstimateLine(0)).toBe(null);
     expect(drainEstimateLine(-1)).toBe(null);
+  });
+});
+
+describe("bản tin ngập buổi sáng", () => {
+  it("lấy bản tin hôm nay từ tuyến công khai", async () => {
+    const digest = {
+      date: "2026-12-05",
+      summary: "Hôm nay chưa có báo cáo ngập nào. Hôm nay ít mưa, khả năng mưa cao nhất 10%.",
+      districts: [],
+      worstStreet: null,
+      worstLevelCm: null,
+      rainOutlook: "Hôm nay ít mưa, khả năng mưa cao nhất 10%.",
+      generatedAt: "2026-12-05T00:30:00.000Z",
+      ai: false,
+    };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ digest }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getDigest()).toEqual(digest);
+    expect(fetchMock).toHaveBeenCalledWith("https://example.test/api/digest", expect.objectContaining({ method: "GET" }));
   });
 });

@@ -39,6 +39,7 @@ services:
       - ./frontend/prisma/migrations/reporter_contact.sql:/sql/reporter_contact.sql:ro
       - ./frontend/prisma/migrations/quick_report_address.sql:/sql/quick_report_address.sql:ro
       - ./frontend/prisma/migrations/onsite_confirmation.sql:/sql/onsite_confirmation.sql:ro
+      - ./frontend/prisma/migrations/daily_digest.sql:/sql/daily_digest.sql:ro
     command:
       [
         "psql", "-v", "ON_ERROR_STOP=1", "-h", "db", "-U", "flood", "-d", "flood",
@@ -49,6 +50,7 @@ services:
         "-f", "/sql/reporter_contact.sql",
         "-f", "/sql/quick_report_address.sql",
         "-f", "/sql/onsite_confirmation.sql",
+        "-f", "/sql/daily_digest.sql",
         "-f", "/sql/photos.sql",
         "-f", "/sql/alerts.sql",
         "-f", "/sql/security_audit.sql",

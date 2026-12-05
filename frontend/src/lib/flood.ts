@@ -1,4 +1,5 @@
 import type { FloodReport, Severity } from "./types";
+import type { StoredReport } from "./reports";
 
 /* Mức ngập: càng sâu màu càng nóng (xanh trời -> hổ phách -> đỏ).
    Nền badge dùng tông nhạt trong suốt để đọc rõ trên nền sáng.
@@ -103,4 +104,60 @@ export function onsiteCountLines(
     lines.push(`${report.onsiteClearedCount} người báo đã rút nước`);
   }
   return lines;
+}
+
+/* Mau ghim tron co so cm (05/12/2026, theo mau thiet ke giao dien moi):
+   nhe #0EA5E9, vua #EA580C (cam), nang #C45151 (do), da rut #328A7B
+   (xanh ngoc, hien dau ✓ thay so). Khac mau cua severityOf (dung cho
+   chip/bo dem) — chi dung cho ghim tren ban do + vien muc nuoc tren
+   danh sach. Logic muc (nguong 15/30 cm) giu nguyen nhu severityOf. */
+export function pinSeverityColor(levelCm: number, resolved: boolean): string {
+  if (resolved) return "#328A7B";
+  const key = severityOf(levelCm).key;
+  if (key === "vua") return "#EA580C";
+  if (key === "nang") return "#C45151";
+  return "#0EA5E9";
+}
+
+/* Loi khuyen ngan theo muc ngap (05/12/2026): chu UI hien cung muc nuoc
+   tren popup ban do + the chi tiet — khong phai so lieu, khong doi theo
+   bao cao cu the. */
+export function floodAdvice(levelCm: number, resolved: boolean): string {
+  if (resolved) return "đã rút, đi được";
+  const key = severityOf(levelCm).key;
+  if (key === "nhe") return "xe máy đi được, đi chậm";
+  if (key === "vua") return "xe máy nên đi chậm";
+  return "không nên đi qua";
+}
+
+/* Loc danh sach bao cao cho chip loc + o tim kiem (05/12/2026, giao
+   dien moi theo mau): ham thuan, logic y het khoi `filtered` cu trong
+   FloodApp — tach ra de test duoc chip "Tat ca / Dang ngap / Da rut"
+   va tim theo ten duong. */
+export type ReportStatusFilter = "ALL" | "ACTIVE" | "RESOLVED" | "DISPUTED";
+
+export interface ReportListFilter {
+  statusFilter: ReportStatusFilter;
+  severityFilter: "all" | Severity;
+  query: string;
+  isAdmin: boolean;
+}
+
+export function filterReportForList(
+  r: StoredReport,
+  f: ReportListFilter,
+): boolean {
+  // Hang doi duyet: bao cao cho duyet / bi tu choi khong hien trong danh
+  // sach cong khai (ke ca voi quan tri vien — hang doi nam o /admin).
+  if (r.status === "PENDING" || r.status === "REJECTED") return false;
+  if (f.statusFilter === "DISPUTED") {
+    if (!r.hidden) return false;
+  } else {
+    if (r.hidden && !r.isOwner && r.myVerdict === null && !f.isAdmin) return false;
+    if (f.statusFilter !== "ALL" && (r.status ?? "ACTIVE") !== f.statusFilter) return false;
+  }
+  if (f.severityFilter !== "all" && severityOf(r.waterLevelCm).key !== f.severityFilter) return false;
+  const q = f.query.trim().toLowerCase();
+  if (q !== "" && !r.address.toLowerCase().includes(q)) return false;
+  return true;
 }

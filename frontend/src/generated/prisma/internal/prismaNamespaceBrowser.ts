@@ -60,6 +60,7 @@ export const ModelName = {
   ReportPhoto: 'ReportPhoto',
   ReportComment: 'ReportComment',
   AuditLog: 'AuditLog',
+  DailyDigest: 'DailyDigest',
   PickupPoint: 'PickupPoint',
   ShopProduct: 'ShopProduct',
   ShopReservation: 'ShopReservation'
@@ -87,6 +88,9 @@ export const UserScalarFieldEnum = {
   email: 'email',
   emailVerified: 'emailVerified',
   role: 'role',
+  banned: 'banned',
+  banReason: 'banReason',
+  banExpires: 'banExpires',
   image: 'image',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -103,6 +107,7 @@ export const SessionScalarFieldEnum = {
   updatedAt: 'updatedAt',
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
+  impersonatedBy: 'impersonatedBy',
   userId: 'userId'
 } as const
 
@@ -149,6 +154,9 @@ export const FloodReportScalarFieldEnum = {
   waterLevelCm: 'waterLevelCm',
   photoUrl: 'photoUrl',
   description: 'description',
+  reporterName: 'reporterName',
+  reporterPhone: 'reporterPhone',
+  rejectReason: 'rejectReason',
   status: 'status',
   resolvedAt: 'resolvedAt',
   updatedAt: 'updatedAt',
@@ -204,6 +212,15 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const DailyDigestScalarFieldEnum = {
+  date: 'date',
+  content: 'content',
+  generatedAt: 'generatedAt'
+} as const
+
+export type DailyDigestScalarFieldEnum = (typeof DailyDigestScalarFieldEnum)[keyof typeof DailyDigestScalarFieldEnum]
 
 
 export const PickupPointScalarFieldEnum = {
