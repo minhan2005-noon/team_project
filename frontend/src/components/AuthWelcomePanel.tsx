@@ -11,7 +11,7 @@ const FEATURES = [
   {
     icon: "map",
     title: "Xem bản đồ ngay",
-    desc: "Không cần đăng nhập.",
+    desc: "",
   },
   {
     icon: "shield",
@@ -70,8 +70,7 @@ export default function AuthWelcomePanel() {
         </p>
         <h2 className="mt-2 text-2xl font-extrabold leading-tight">Cùng nhau tránh đường ngập</h2>
         <p className="mt-2 text-sm leading-relaxed text-sky-50">
-          Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem,
-          không cần đăng nhập.
+          Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem.
         </p>
       </div>
       <ul className="relative hidden space-y-2.5 sm:block">
@@ -82,7 +81,7 @@ export default function AuthWelcomePanel() {
             </span>
             <span>
               <span className="block text-sm font-bold">{f.title}</span>
-              <span className="mt-0.5 block text-xs text-sky-100">{f.desc}</span>
+              {f.desc ? <span className="mt-0.5 block text-xs text-sky-100">{f.desc}</span> : null}
             </span>
           </li>
         ))}
@@ -93,3 +92,4 @@ export default function AuthWelcomePanel() {
     </div>
   );
 }
+

@@ -97,7 +97,7 @@ export default function LoginPage() {
               </svg>
             </span>
             <h1 className="title-gradient mt-3 text-xl font-extrabold">Đăng nhập</h1>
-            <p className="mt-1 text-sm text-muted">Dành cho quản trị viên và thành viên nhóm. Người dân xem bản đồ và báo ngập không cần đăng nhập.</p>
+            <p className="mt-1 text-sm text-muted">Dành cho quản trị viên và thành viên nhóm. Người dân xem bản đồ và báo ngập.</p>
           </div>
           <form onSubmit={submit} className="mt-5">
             <label htmlFor="login-email" className="block text-sm font-semibold">Email</label>
@@ -160,3 +160,4 @@ export default function LoginPage() {
     </div>
   );
 }
+
