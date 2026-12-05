@@ -15,6 +15,10 @@ Bản đồ dùng `react-native-maps` — thư viện này đã có sẵn trong 
 
 App yêu cầu quyền vị trí khi chọn vị trí hiện tại, và quyền ảnh/máy ảnh khi thêm ảnh. API nhận JPEG, PNG hoặc WebP tối đa 2 MiB; app tự thu nhỏ + nén ảnh về cạnh dài tối đa 1920px, JPEG chất lượng 0.8 nếu ảnh quá lớn (ảnh HEIC vẫn cần đổi định dạng trước). Mức nước là số người dùng ước lượng, không phải phép đo từ ảnh.
 
+## Báo nhanh (05/12/2026, nhánh feature/bao-nhanh-1-cham)
+
+Cho người đang đi đường, mưa, tay ướt — báo trong vài giây, không cần gõ gì. Nút **"Báo nhanh"** ngay trên nút "Báo điểm ngập": bấm là app xin quyền vị trí, lấy vị trí hiện tại rồi mở camera ngay — chụp xong là gửi luôn với mức nước mặc định 15 cm, không cần bấm thêm; báo cáo ẩn danh, không hỏi tên/số điện thoại, địa chỉ để trống (server chấp nhận báo cáo chỉ có tọa độ, xem `backend/src/validation.js`). Nếu hủy chụp thì mở bảng báo nhanh để gửi không ảnh, đổi mức nước (10/25/45 cm) hoặc chụp lại; nếu gửi lỗi thì bảng báo rõ lỗi để bấm "Gửi ngay" lại. Báo cáo mới chờ quản trị viên duyệt rồi mới hiện lên bản đồ, giống báo cáo thường. Dùng `expo-location` và `expo-image-picker` đã có sẵn trong app (không thêm thư viện mới); ảnh tự nén qua `mobile/src/photo.ts` như form đầy đủ. Báo cáo không có địa chỉ thì thẻ chi tiết và ghim trên bản đồ hiện tọa độ thay tên đường (`displayAddress` trong `src/app/index.tsx`).
+
 ## Kiểm tra và build
 
 Chạy `npm run typecheck`, `npm test` và `npx expo export --platform ios` để kiểm tra TypeScript, test và bundle. Muốn chạy không cần Expo Go (build native trên máy), dùng `npx expo run:ios --device` trên Mac có Xcode — app cài trực tiếp lên iPhone, hết hạn sau 7 ngày với tài khoản Apple miễn phí. Trước khi phát hành, nhóm cần chọn bundle identifier thuộc tài khoản Apple của mình (giá trị trong `app.json` chỉ là đề xuất), cấu hình chứng chỉ và thử trên thiết bị thật.

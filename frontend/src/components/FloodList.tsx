@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { StoredReport } from "@/lib/reports";
-import { ageOpacity, severityOf } from "@/lib/flood";
+import { ageOpacity, displayAddress, severityOf } from "@/lib/flood";
 import type { CSSProperties } from "react";
 import TimeAgo from "./TimeAgo";
 import DropMascot from "./DropMascot";
@@ -45,7 +45,7 @@ export default function FloodList({ reports, selectedId, onSelect }: FloodListPr
               style={{ background: `linear-gradient(135deg, ${sev.color}, ${sev.color}cc)`, boxShadow: `0 0 0 3px ${sev.bg}, 0 0 10px ${sev.color}` }}
             />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{r.address}</span>
+              <span className="block truncate text-sm font-semibold">{displayAddress(r)}</span>
               <span className="mt-0.5 block text-xs text-muted">Báo bởi: {r.authorName}</span>
               {r.hidden ? (
                 <span className="mt-1 inline-block rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700">

@@ -33,6 +33,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     "frontend/prisma/migrations/roles.sql",
     "database/do.sql",
     "frontend/prisma/migrations/reporter_contact.sql",
+    "frontend/prisma/migrations/quick_report_address.sql",
     "database/photos.sql",
     "database/security_audit.sql",
     "database/shop.sql",
@@ -103,6 +104,16 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const approvedSecond = (await request("PATCH", list + "/" + second.id + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
   assert.equal(approvedSecond.status, "ACTIVE");
   assert.equal((await request("GET", path, "reader", undefined, 200)).report.duplicatePhoto, true);
+  // Bao nhanh (05/12/2026): tao bao cao khong co dia chi, chi co toa do —
+  // nhan 201, PENDING, dia chi luu ""; thieu ca toa do thi 400.
+  await request("POST", list, "author", { waterLevelCm: 15 }, 400);
+  const quick = (await request("POST", list, "author", { latitude: 10.76, longitude: 106.66, waterLevelCm: 15 }, 201)).report;
+  assert.equal(quick.status, "PENDING");
+  assert.equal(quick.address, "");
+  const approvedQuick = (await request("PATCH", list + "/" + quick.id + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(approvedQuick.status, "ACTIVE");
+  assert.equal((await request("GET", list + "/" + quick.id, "reader", undefined, 200)).report.address, "");
+  await request("DELETE", list + "/" + quick.id, "admin", undefined, 204);
   // Tu choi: admin tu choi bao cao thu 3, nguoi thuong khong thay nua, tac
   // gia van xem duoc bao cao cua minh; xoa luon de cac dem sau khong lech.
   const toReject = (await request("POST", list, "author", data, 201)).report;

@@ -43,7 +43,11 @@ const fields = {
 };
 
 const hasSinglePhoto = obj => !(obj.photoData && obj.photoUrl);
-export const createSchema = z.strictObject(fields).refine(hasSinglePhoto);
+// Bao nhanh (05/12/2026): tao bao cao moi khong bat buoc dia chi — co toa
+// do la du; khong co dia chi thi luu "" va hien toa do, khong bia ten
+// duong. Cap nhat (PATCH) van giu luat cu: sua dia chi thi phai nhap dia
+// chi that (min 1 ky tu) qua updateSchema ben duoi.
+export const createSchema = z.strictObject({ ...fields, address: safeString(0, 300).optional() }).refine(hasSinglePhoto);
 export const updateSchema = z.strictObject(fields).partial().refine(hasSinglePhoto)
   .refine(obj => Object.keys(obj).length > 0);
 export const voteSchema = z.strictObject({ verdict: z.enum(["DUNG", "SAI"]) });

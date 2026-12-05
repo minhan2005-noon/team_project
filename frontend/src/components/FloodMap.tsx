@@ -19,7 +19,7 @@ import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
-import { ageOpacity, severityOf, timeAgo } from "@/lib/flood";
+import { ageOpacity, displayAddress, severityOf, timeAgo } from "@/lib/flood";
 import type { FloodHotspot, StoredReport, Verdict } from "@/lib/reports";
 import VerifyButtons from "./VerifyButtons";
 import CompassControl from "./CompassControl";
@@ -369,7 +369,7 @@ export default function FloodMap({
               {openPopupId === r.id ? null : (
                 <Tooltip direction="top" offset={[0, -16]} opacity={1}>
                   <div style={{ minWidth: 240, maxWidth: 280 }}>
-                    <p style={{ fontWeight: 700 }}>{r.address}</p>
+                    <p style={{ fontWeight: 700 }}>{displayAddress(r)}</p>
                     {area ? (
                       <div style={{ marginTop: 4, fontSize: 12, color: "#475569" }}>
                         {area.place ? <p>Địa điểm: {area.place}</p> : null}
@@ -390,7 +390,7 @@ export default function FloodMap({
                     {r.photoUrl ? (
                       <img
                         src={r.photoUrl}
-                        alt={r.address}
+                        alt={displayAddress(r)}
                         style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 8, marginTop: 6 }}
                       />
                     ) : null}
@@ -407,7 +407,7 @@ export default function FloodMap({
                 }}
               >
                 <div style={{ minWidth: 220 }}>
-                  <p style={{ fontWeight: 700 }}>{r.address}</p>
+                  <p style={{ fontWeight: 700 }}>{displayAddress(r)}</p>
                   <p style={{ margin: "4px 0" }}>
                     Mức nước: <strong>{r.waterLevelCm} cm</strong> · {sev.label} ·{" "}
                     {timeAgo(r.createdAt)}
@@ -415,7 +415,7 @@ export default function FloodMap({
                   {r.photoUrl ? (
                     <img
                       src={r.photoUrl}
-                      alt={r.address}
+                      alt={displayAddress(r)}
                       style={{ width: "100%", borderRadius: 8 }}
                     />
                   ) : null}
