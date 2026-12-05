@@ -6,7 +6,7 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../auth";
-import { drainEstimateLine, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines, type FloodZone, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
+import { drainEstimateLine, getDigest, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines, type FloodZone, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 
@@ -150,6 +150,10 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
      dinh bat, dong bo lai moi 5 phut (vung chi doi khi co bao cao moi
      duoc duyet). */
   const zones = useQuery({ queryKey: ["flood-zones"], queryFn: getFloodZones, refetchInterval: 300000 });
+  /* Ban tin ngap buoi sang bang AI (05/12/2026, muc 5/10 — muc cuoi):
+     the o dau moi sang, tom tat tu bao cao that + du bao mua; server
+     chi tao 1 lan/ngay nen app dong bo lai moi gio la du. */
+  const digest = useQuery({ queryKey: ["digest"], queryFn: getDigest, refetchInterval: 3600000 });
   const [showZones, setShowZones] = useState(true);
   const [selectedZone, setSelectedZone] = useState<FloodZone | null>(null);
   const [point, setPoint] = useState<Point | null>(null); const [picking, setPicking] = useState(false);
@@ -282,6 +286,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       ))}
     </MapView>
     <ScrollView style={styles.bottom} contentContainerStyle={styles.bottomContent}>
+      {digest.data && <View style={styles.card}><Text style={styles.cardTitle}>Bản tin ngập hôm nay</Text><Text style={styles.detail}>{digest.data.summary}</Text><Text style={styles.caption}>{digest.data.ai ? "Tóm tắt bằng AI từ báo cáo thật và dự báo mưa · Cập nhật mỗi sáng." : "Tóm tắt từ báo cáo thật và dự báo mưa · Cập nhật mỗi sáng."}</Text></View>}
       {picking && <Text style={styles.info}>Chạm vào bản đồ để chọn vị trí ngập.</Text>}
       {reports.isPending && <ActivityIndicator color={NAVY_BUTTON} />}{reports.error && <Text style={styles.error}>{message(reports.error)}</Text>}
       {!reports.isPending && !reports.error && (reports.data?.length ?? 0) === 0 && !current && !point && <View style={styles.emptyCard}><Raindrop size={56} /><Text style={styles.emptyTitle}>Chưa có điểm ngập nào</Text><Text style={styles.emptyText}>Chạm vào bản đồ để báo điểm ngập mới cho mọi người cùng biết.</Text></View>}
