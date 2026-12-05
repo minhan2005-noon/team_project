@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { authClient, signOut } from "@/lib/auth-client";
+import { normalizeEmailInput } from "@/lib/auth-email";
 import { fetchRainByDistrict, type DistrictRain } from "@/lib/rainForecast";
 import { useReports } from "@/lib/useReports";
 import DropMascot from "./DropMascot";
@@ -13,15 +13,8 @@ import RainForecast from "./RainForecast";
 import TimeAgo from "./TimeAgo";
 import { displayAddress } from "@/lib/flood";
 
-/* Bản đồ kẹt xe Vietmap chỉ tải ở trang quản trị, không đưa vào bundle
-   của bản đồ công khai. */
-const TrafficMap = dynamic(() => import("./TrafficMap"), {
-  ssr: false,
-  loading: () => <p className="p-4 text-sm text-muted">Đang tải bản đồ kẹt xe…</p>,
-});
-
 /* Trang quan tri (chi ADMIN): theo doi mua, vung mua to, vung nuoc nhieu
-   (uoc luong), ket xe Vietmap, tong quan + nhat ky, tao tai khoan moi. */
+   (uoc luong), tong quan + nhat ky, tao tai khoan moi. */
 
 /* Lấy tên quận từ địa chỉ báo cáo. Không rõ quận thì gom vào Khu vực khác. */
 function districtOf(address: string): string {
@@ -143,7 +136,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
       setFormErr("Nhập tên hiển thị đã.");
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!/^\S+@\S+\.\S+$/.test(normalizeEmailInput(email))) {
       setFormErr("Email chưa đúng định dạng.");
       return;
     }
@@ -151,10 +144,11 @@ export default function AdminPanel({ userName }: { userName: string }) {
       setFormErr("Mật khẩu ít nhất 8 ký tự.");
       return;
     }
+    const cleanEmail = normalizeEmailInput(email);
     setFormBusy(true);
     try {
       const res = await authClient.admin.createUser({
-        email: email.trim(),
+        email: cleanEmail,
         name: name.trim(),
         password,
         role,
@@ -162,12 +156,18 @@ export default function AdminPanel({ userName }: { userName: string }) {
       if (res.error) {
         const code = res.error.code || "";
         if (res.error.status === 403) setFormErr("Bạn không có quyền tạo tài khoản.");
-        else if (code.includes("USER_ALREADY_EXISTS")) setFormErr("Email này đã có tài khoản rồi.");
+        else if (code.includes("USER_ALREADY_EXISTS"))
+          // "Đã tồn tại" ở đây là đúng sự thật (tài khoản đã có) — không phải
+          // lỗi đăng nhập. Người đó dùng trang Quên mật khẩu để đặt lại
+          // mật khẩu, không cần tạo lại tài khoản.
+          setFormErr(
+            "Email này đã có tài khoản rồi. Nếu người này quên mật khẩu, họ dùng trang Quên mật khẩu để đặt lại, không cần tạo lại tài khoản.",
+          );
         else setFormErr("Chưa tạo được tài khoản, kiểm tra lại rồi thử lại.");
         return;
       }
       setFormMsg(
-        `Đã tạo tài khoản ${email.trim()} (${role === "ADMIN" ? "quản trị viên" : "thành viên"}).`,
+        `Đã tạo tài khoản ${cleanEmail} (${role === "ADMIN" ? "quản trị viên" : "thành viên"}).`,
       );
       setName("");
       setEmail("");
@@ -365,14 +365,6 @@ export default function AdminPanel({ userName }: { userName: string }) {
             )}
           </section>
         </div>
-
-        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="section-head-grad border-b border-line px-4 py-3">
-            <h2 className="text-base font-bold">Kẹt xe (Vietmap)</h2>
-            <p className="text-xs text-muted">Lớp kẹt xe theo thời gian thực cho TP.HCM.</p>
-          </div>
-          <TrafficMap />
-        </section>
 
         <section className="card overflow-hidden rounded-2xl border border-line bg-white">
           <div className="section-head-grad border-b border-line px-4 py-3">
