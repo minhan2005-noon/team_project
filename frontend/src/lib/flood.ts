@@ -45,6 +45,14 @@ export function timeAgo(createdAt: string): string {
   return `${Math.floor(h / 24)} ngày trước`;
 }
 
+/* Ngày tháng gọn kiểu Việt Nam (VD: 3/12/2026) — dùng cho "lần ngập
+   gần nhất" của vùng hay ngập. Ngày không hợp lệ thì trả chuỗi rỗng. */
+export function formatDateVn(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: "numeric" });
+}
+
 /* Điểm tin cậy của một báo cáo: xác nhận đúng trừ xác nhận sai.
    AI sẽ dùng số này để ẩn báo cáo bị đánh sai nhiều (xem AI/README.md). */
 export function trustScore(r: FloodReport): number {

@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { createApi } from "../src/app.js";
 import { createOnsiteConfirm, transaction } from "../src/reports.js";
+import { clusterFloodZones, ZONE_MIN_REPORTS, ZONE_RADIUS_M } from "../src/zones.js";
 import { isValidVietnamesePhone, normalizeVietnamesePhone } from "../src/validation.js";
 
 async function listen(server, t) {
@@ -371,4 +372,79 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(afterCleared.onsiteClearedCount, 2);
   assert.equal(afterCleared.onsiteConfirmCount, 1);
   await request("DELETE", list + "/" + onsiteReport.id, "admin", undefined, 204);
+
+  // Vung hay ngap (05/12/2026): chi tinh tu bao cao da duyet, gom nhom
+  // trong 300 m, can tu 3 bao cao tro len; PENDING khong dem vao vung.
+  // Luu y: diem mau Pham Dinh Ho (10.7501,106.6513) cach 2 bao cao that
+  // o (10.75,106.65) chi ~143 m nen chung da tao san 1 vung dem 3 —
+  // vung test moi la vung thu 2.
+  const zoneBase = { address: "Đường Vùng Hay Ngập", latitude: 10.76, longitude: 106.66, waterLevelCm: 20 };
+  const zoneIds = [];
+  for (let i = 0; i < 3; i++) {
+    const created = (await request("POST", list, "reader", zoneBase, 201)).report;
+    await request("PATCH", list + "/" + created.id + "/resolve", "admin", { status: "ACTIVE" }, 200);
+    zoneIds.push(created.id);
+  }
+  const zones = await request("GET", "/api/flood-zones", null, undefined, 200);
+  assert.equal(zones.zones.length, 2);
+  const mine = zones.zones.find((z) => z.streets.includes("Đường Vùng Hay Ngập"));
+  assert.equal(mine.count, 3);
+  assert.deepEqual(mine.streets, ["Đường Vùng Hay Ngập"]);
+  assert.ok(mine.radiusM >= 50);
+  // Bao cao thu 4 cung cho, chua duyet (PENDING) thi vung van dem 3.
+  const pendingZone = (await request("POST", list, "reader", zoneBase, 201)).report;
+  assert.equal((await request("GET", "/api/flood-zones", null, undefined, 200)).zones.find((z) => z.streets.includes("Đường Vùng Hay Ngập")).count, 3);
+  for (const id of [...zoneIds, pendingZone.id]) {
+    await request("DELETE", list + "/" + id, "admin", undefined, 204);
+  }
+  // Sau khi xoa 4 bao cao test: chi con vung Pham Dinh Ho + 2 bao cao that.
+  const afterCleanup = await request("GET", "/api/flood-zones", null, undefined, 200);
+  assert.equal(afterCleanup.zones.length, 1);
+  assert.equal(afterCleanup.zones[0].count, 3);
+  assert.deepEqual(afterCleanup.zones[0].streets, ["[DỮ LIỆU MẪU] Đường Phạm Đình Hổ, Quận 6", "Hậu Giang"]);
+});
+
+// Vung hay ngap (05/12/2026): gom nhom thuan — khong can DB.
+test("Vùng hay ngập: gom 3 báo cáo gần nhau, dưới ngưỡng thì không có vùng", () => {
+  assert.equal(ZONE_MIN_REPORTS, 3);
+  assert.equal(ZONE_RADIUS_M, 300);
+  const close = (lat, lng, address, createdAt) => ({ id: `${lat}-${lng}`, latitude: lat, longitude: lng, address, createdAt });
+  // 3 bao cao cach nhau vai chuc met -> 1 vung, dem 3, lay ngay moi nhat.
+  const three = clusterFloodZones([
+    close(10.75, 106.65, "Đường A", "2026-12-01T10:00:00.000Z"),
+    close(10.7501, 106.6501, "Đường A", "2026-12-02T10:00:00.000Z"),
+    close(10.7502, 106.65, "Đường B", "2026-12-03T10:00:00.000Z"),
+  ]);
+  assert.equal(three.length, 1);
+  assert.equal(three[0].count, 3);
+  assert.equal(three[0].lastAt, "2026-12-03T10:00:00.000Z");
+  assert.deepEqual(three[0].streets, ["Đường A", "Đường B"]);
+  assert.ok(three[0].radiusM >= 50);
+  // Chi 2 bao cao gan nhau -> chua du nguong, khong co vung.
+  assert.deepEqual(clusterFloodZones([
+    close(10.75, 106.65, "Đường A", "2026-12-01T10:00:00.000Z"),
+    close(10.7501, 106.6501, "Đường A", "2026-12-02T10:00:00.000Z"),
+  ]), []);
+  // 3 bao cao, moi bao cach nhau hon 300 m -> khong gom duoc vung nao.
+  assert.deepEqual(clusterFloodZones([
+    close(10.7475, 106.6413, "Hậu Giang", "2026-12-01T10:00:00.000Z"),
+    close(10.7516, 106.6436, "Minh Phụng", "2026-12-02T10:00:00.000Z"),
+    close(10.7501, 106.6513, "Phạm Đình Hổ", "2026-12-03T10:00:00.000Z"),
+  ]), []);
+  // 3 bao cao gan nhau + 1 bao cao xa (hon 300 m) -> chi 1 vung dem 3.
+  const mixed = clusterFloodZones([
+    close(10.75, 106.65, "Đường A", "2026-12-01T10:00:00.000Z"),
+    close(10.7501, 106.6501, "Đường A", "2026-12-02T10:00:00.000Z"),
+    close(10.7502, 106.65, "Đường B", "2026-12-03T10:00:00.000Z"),
+    close(10.8, 106.7, "Đường Xa", "2026-12-03T11:00:00.000Z"),
+  ]);
+  assert.equal(mixed.length, 1);
+  assert.equal(mixed[0].count, 3);
+  // Hang loi (thieu toa do / ngay) thi bo qua, khong lam vo gom nhom.
+  assert.equal(clusterFloodZones([
+    close(10.75, 106.65, "Đường A", "2026-12-01T10:00:00.000Z"),
+    close(10.7501, 106.6501, "Đường A", "2026-12-02T10:00:00.000Z"),
+    close(10.7502, 106.65, "Đường B", "2026-12-03T10:00:00.000Z"),
+    { id: "x", latitude: null, longitude: 106.65, address: "Lỗi", createdAt: "2026-12-03T12:00:00.000Z" },
+  ]).length, 1);
 });

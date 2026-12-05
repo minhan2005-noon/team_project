@@ -45,6 +45,19 @@ export interface FloodHotspot {
   sampleAddresses: string[];
 }
 
+/* Vung hay ngap (05/12/2026): vung gom tu it nhat 3 bao cao da duyet
+   trong vong 300 m — chi tu bao cao that, khong bia. centerLat/lng la
+   trung binh toa do cac bao cao trong vung; radiusM la do rong thuc te
+   (toi thieu 50 m); streets la ten duong khac nhau, toi da 3. */
+export interface FloodZone {
+  centerLat: number;
+  centerLng: number;
+  radiusM: number;
+  count: number;
+  lastAt: string;
+  streets: string[];
+}
+
 export interface AiInsights {
   generatedAt: string;
   totalActive: number;
@@ -110,6 +123,11 @@ export function reportRequest<T>(path = "", method = "GET", body?: unknown): Pro
 
 export function fetchInsights(): Promise<AiInsights> {
   return apiJson<AiInsights>("/api/reports/insights");
+}
+
+/* Vung hay ngap (05/12/2026): xem cong khai, khong can dang nhap. */
+export function fetchFloodZones(): Promise<{ zones: FloodZone[] }> {
+  return apiJson<{ zones: FloodZone[] }>("/api/flood-zones");
 }
 
 export function fetchComments(reportId: string): Promise<{ comments: ReportComment[] }> {

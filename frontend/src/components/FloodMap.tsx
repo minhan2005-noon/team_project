@@ -19,8 +19,8 @@ import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
-import { ageOpacity, displayAddress, severityOf, timeAgo } from "@/lib/flood";
-import type { FloodHotspot, OnsiteVerdict, StoredReport, Verdict } from "@/lib/reports";
+import { ageOpacity, displayAddress, formatDateVn, severityOf, timeAgo } from "@/lib/flood";
+import type { FloodHotspot, FloodZone, OnsiteVerdict, StoredReport, Verdict } from "@/lib/reports";
 import VerifyButtons from "./VerifyButtons";
 import OnsiteConfirm, { type OnsiteCoords } from "./OnsiteConfirm";
 import CompassControl from "./CompassControl";
@@ -51,6 +51,10 @@ interface FloodMapProps {
   picked: { lat: number; lng: number } | null;
   hotspots?: FloodHotspot[];
   showHotspots?: boolean;
+  /* Vung hay ngap (05/12/2026): vung gom tu bao cao that, mac dinh bat. */
+  zones?: FloodZone[];
+  showZones?: boolean;
+  onToggleZones?: () => void;
 }
 
 /* Bay tới điểm được chọn từ danh sách. */
@@ -153,12 +157,32 @@ export default function FloodMap({
   picked,
   hotspots = [],
   showHotspots = false,
+  zones = [],
+  showZones = true,
+  onToggleZones,
 }: FloodMapProps) {
   /* Popup nào đang mở thì ẩn tooltip của điểm đó để 2 khung không chồng lên nhau. */
   const [openPopupId, setOpenPopupId] = useState<string | null>(null);
   const [tileMode, setTileMode] = useState<"dark" | "osm">("osm");
   return (
     <div className="relative h-full w-full">
+      {/* Vung hay ngap (05/12/2026): nut bat/tat + giai thich ngan ngay
+          tren nut doi nen ban do — vung chi tu bao cao that, khong phai
+          dang ngap luc nay. */}
+      {onToggleZones ? (
+        <div className="absolute bottom-20 left-3 z-[450] flex max-w-[240px] flex-col gap-1 rounded-2xl border border-line bg-white/95 px-3 py-2 shadow-lg backdrop-blur">
+          <button
+            type="button"
+            onClick={onToggleZones}
+            className="text-left text-xs font-bold text-orange-700 hover:text-orange-800"
+          >
+            {showZones ? `✓ Vùng hay ngập${zones.length ? ` (${zones.length})` : ""}` : "Vùng hay ngập"}
+          </button>
+          <p className="text-[11px] leading-snug text-muted">
+            Vùng từng ngập nhiều lần, từ báo cáo đã có — không phải ngập lúc này.
+          </p>
+        </div>
+      ) : null}
       <button
         type="button"
         onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
@@ -296,6 +320,38 @@ export default function FloodMap({
               </Circle>
             );
           })
+        : null}
+      {/* Vung hay ngap (05/12/2026): vong tron cam nhat, khac han ghim
+          diem ngap — bam vao thi popup noi ro day la vung TUNG ngap
+          nhieu lan, khong phai dang ngap luc nay. */}
+      {showZones
+        ? zones.map((z) => (
+            <Circle
+              key={`zone-${z.centerLat}-${z.centerLng}`}
+              center={[z.centerLat, z.centerLng]}
+              radius={z.radiusM}
+              pathOptions={{
+                color: "#ea580c",
+                fillColor: "#ea580c",
+                fillOpacity: 0.12,
+                weight: 2,
+                dashArray: "8 6",
+              }}
+            >
+              <Popup>
+                <div style={{ minWidth: 200 }}>
+                  <p style={{ fontWeight: 700 }}>Khu vực từng ngập {z.count} lần</p>
+                  <p style={{ margin: "4px 0" }}>Lần gần nhất: {formatDateVn(z.lastAt)}</p>
+                  {z.streets.length > 0 ? (
+                    <p style={{ margin: "4px 0" }}>Đường: {z.streets.join(", ")}</p>
+                  ) : null}
+                  <p style={{ margin: "4px 0", color: "#64748b", fontSize: 13 }}>
+                    Vùng từng ngập nhiều lần, không phải đang ngập lúc này.
+                  </p>
+                </div>
+              </Popup>
+            </Circle>
+          ))
         : null}
       {routeGeometry ? (
         <>
