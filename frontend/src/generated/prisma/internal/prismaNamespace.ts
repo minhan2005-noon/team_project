@@ -406,6 +406,7 @@ export const ModelName = {
   ReportPhoto: 'ReportPhoto',
   ReportComment: 'ReportComment',
   AuditLog: 'AuditLog',
+  DailyDigest: 'DailyDigest',
   PickupPoint: 'PickupPoint',
   ShopProduct: 'ShopProduct',
   ShopReservation: 'ShopReservation'
@@ -424,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "floodReport" | "reportVerification" | "reportPhoto" | "reportComment" | "auditLog" | "pickupPoint" | "shopProduct" | "shopReservation"
+    modelProps: "user" | "session" | "account" | "verification" | "floodReport" | "reportVerification" | "reportPhoto" | "reportComment" | "auditLog" | "dailyDigest" | "pickupPoint" | "shopProduct" | "shopReservation"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1094,6 +1095,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DailyDigest: {
+      payload: Prisma.$DailyDigestPayload<ExtArgs>
+      fields: Prisma.DailyDigestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyDigestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyDigestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyDigestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyDigestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>
+        }
+        findMany: {
+          args: Prisma.DailyDigestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>[]
+        }
+        create: {
+          args: Prisma.DailyDigestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>
+        }
+        createMany: {
+          args: Prisma.DailyDigestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyDigestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyDigestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>
+        }
+        update: {
+          args: Prisma.DailyDigestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyDigestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyDigestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyDigestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyDigestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDigestPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyDigestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyDigest>
+        }
+        groupBy: {
+          args: Prisma.DailyDigestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyDigestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyDigestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyDigestCountAggregateOutputType> | number
+        }
+      }
+    }
     PickupPoint: {
       payload: Prisma.$PickupPointPayload<ExtArgs>
       fields: Prisma.PickupPointFieldRefs
@@ -1361,6 +1436,9 @@ export const UserScalarFieldEnum = {
   email: 'email',
   emailVerified: 'emailVerified',
   role: 'role',
+  banned: 'banned',
+  banReason: 'banReason',
+  banExpires: 'banExpires',
   image: 'image',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1377,6 +1455,7 @@ export const SessionScalarFieldEnum = {
   updatedAt: 'updatedAt',
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
+  impersonatedBy: 'impersonatedBy',
   userId: 'userId'
 } as const
 
@@ -1423,6 +1502,9 @@ export const FloodReportScalarFieldEnum = {
   waterLevelCm: 'waterLevelCm',
   photoUrl: 'photoUrl',
   description: 'description',
+  reporterName: 'reporterName',
+  reporterPhone: 'reporterPhone',
+  rejectReason: 'rejectReason',
   status: 'status',
   resolvedAt: 'resolvedAt',
   updatedAt: 'updatedAt',
@@ -1478,6 +1560,15 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const DailyDigestScalarFieldEnum = {
+  date: 'date',
+  content: 'content',
+  generatedAt: 'generatedAt'
+} as const
+
+export type DailyDigestScalarFieldEnum = (typeof DailyDigestScalarFieldEnum)[keyof typeof DailyDigestScalarFieldEnum]
 
 
 export const PickupPointScalarFieldEnum = {
@@ -1865,6 +1956,7 @@ export type GlobalOmitConfig = {
   reportPhoto?: Prisma.ReportPhotoOmit
   reportComment?: Prisma.ReportCommentOmit
   auditLog?: Prisma.AuditLogOmit
+  dailyDigest?: Prisma.DailyDigestOmit
   pickupPoint?: Prisma.PickupPointOmit
   shopProduct?: Prisma.ShopProductOmit
   shopReservation?: Prisma.ShopReservationOmit
