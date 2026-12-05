@@ -25,4 +25,10 @@ export interface FloodReport {
   reporterName?: string | null;
   reporterPhone?: string | null;
   rejectReason?: string | null;
+  /* Xac nhan tai cho (05/12/2026): so nguoi dung gan diem (<= 200 m) da
+     xac nhan. Chi dem so luong, khong bao gio tra ve IP hay toa do nguoi
+     xac nhan. Tuy chon vi du lieu mau / mo phong chua co so nay (thieu
+     thi coi nhu 0); API that luon tra ve. */
+  onsiteConfirmCount?: number;
+  onsiteClearedCount?: number;
 }

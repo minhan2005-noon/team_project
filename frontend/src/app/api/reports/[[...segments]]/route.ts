@@ -17,6 +17,7 @@ function isAllowedRoute(segments: string[], method: string) {
     if (segments[1] === "photo") return method === "GET";
     if (segments[1] === "resolve") return method === "PATCH";
     if (segments[1] === "comments") return ["GET", "POST"].includes(method);
+    if (segments[1] === "onsite-confirm") return method === "POST";
     return false;
   }
   if (segments.length === 3 && segments[1] === "comments" && /^[a-zA-Z0-9_-]+$/.test(segments[2])) {
@@ -26,13 +27,15 @@ function isAllowedRoute(segments: string[], method: string) {
 }
 
 /* Tuyen cong khai (khong can dang nhap): xem danh sach + 1 bao cao + anh,
-   gui bao cao moi, xem binh luan. Con lai (xac minh, sua/xoa, doi trang
-   thai, gui binh luan, thong ke) van can dang nhap; thong ke chi admin. */
+   gui bao cao moi, xem binh luan, xac nhan tai cho. Con lai (xac minh,
+   sua/xoa, doi trang thai, gui binh luan, thong ke) van can dang nhap;
+   thong ke chi admin. */
 function isPublicRoute(segments: string[], method: string) {
   if (segments.length === 0) return method === "GET" || method === "POST";
   if (segments.length === 1) return method === "GET" && segments[0] !== "insights";
   if (segments.length === 2 && segments[1] === "photo") return method === "GET";
   if (segments.length === 2 && segments[1] === "comments") return method === "GET";
+  if (segments.length === 2 && segments[1] === "onsite-confirm") return method === "POST";
   return false;
 }
 

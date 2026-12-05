@@ -3,6 +3,9 @@ import type { FloodReport } from "./types";
 export type Verdict = "DUNG" | "SAI";
 export type ReportStatus = "ACTIVE" | "RESOLVED" | "PENDING" | "REJECTED";
 export type ConfidenceLevel = "HIGH" | "MEDIUM" | "LOW" | "SUSPICIOUS";
+// Xac nhan tai cho (05/12/2026): CONFIRM = "dung, dang ngap o day",
+// CLEARED = "da rut roi". An danh, can dung gan diem (<= 200 m).
+export type OnsiteVerdict = "CONFIRM" | "CLEARED";
 
 export interface StoredReport extends FloodReport {
   isOwner: boolean;
@@ -111,6 +114,21 @@ export function fetchInsights(): Promise<AiInsights> {
 
 export function fetchComments(reportId: string): Promise<{ comments: ReportComment[] }> {
   return apiJson<{ comments: ReportComment[] }>(`/api/reports/${reportId}/comments`);
+}
+
+/* Xac nhan tai cho (05/12/2026): an danh, khong can dang nhap; server
+   tu kiem tra khoang cach (<= 200 m) truoc khi ghi nhan. */
+export function postOnsiteConfirm(
+  reportId: string,
+  verdict: OnsiteVerdict,
+  latitude: number,
+  longitude: number,
+): Promise<{ report: StoredReport }> {
+  return apiJson<{ report: StoredReport }>(`/api/reports/${reportId}/onsite-confirm`, "POST", {
+    verdict,
+    latitude,
+    longitude,
+  });
 }
 
 export function postComment(reportId: string, content: string): Promise<{ comment: ReportComment }> {

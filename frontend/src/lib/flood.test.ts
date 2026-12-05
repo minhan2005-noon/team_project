@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ageOpacity, displayAddress, severityOf } from "./flood";
+import { ageOpacity, displayAddress, distanceM, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, severityOf } from "./flood";
 afterEach(() => vi.useRealTimers());
 it.each([[14,"nhe"],[15,"vua"],[30,"vua"],[31,"nang"]])("classifies %i cm", (cm,key) => {
   expect(severityOf(Number(cm)).key).toBe(key);
@@ -17,4 +17,29 @@ it("fades reports across time boundaries", () => {
   expect(ageOpacity("2026-11-26T11:00:00Z")).toBe(0.8);
   expect(ageOpacity("2026-11-26T06:00:00Z")).toBe(0.55);
   expect(ageOpacity("2026-11-25T12:00:00Z")).toBe(0.35);
+});
+it("measures on-site distance (haversine)", () => {
+  expect(ONSITE_RADIUS_M).toBe(200);
+  expect(distanceM(10.75, 106.65, 10.75, 106.65)).toBe(0);
+  // Cung diem, lech ~15 m ve bac (0,00013 do vi ~ 14,5 m).
+  const near = distanceM(10.75, 106.65, 10.75013, 106.65);
+  expect(near).toBeGreaterThan(10);
+  expect(near).toBeLessThan(20);
+  // Cach nhau ~1 km thi vuot xa ban kinh 200 m.
+  expect(distanceM(10.75, 106.65, 10.759, 106.65)).toBeGreaterThan(900);
+});
+it("formats distances for display", () => {
+  expect(formatDistanceM(45)).toBe("45 m");
+  expect(formatDistanceM(1234)).toBe("1,2 km");
+});
+it("shows on-site confirmation counts only when someone confirmed", () => {
+  expect(onsiteCountLines({})).toEqual([]);
+  expect(onsiteCountLines({ onsiteConfirmCount: 0, onsiteClearedCount: 0 })).toEqual([]);
+  expect(onsiteCountLines({ onsiteConfirmCount: 3 })).toEqual([
+    "✓ 3 người xác nhận đang ngập tại chỗ",
+  ]);
+  expect(onsiteCountLines({ onsiteConfirmCount: 2, onsiteClearedCount: 1 })).toEqual([
+    "✓ 2 người xác nhận đang ngập tại chỗ",
+    "1 người báo đã rút nước",
+  ]);
 });

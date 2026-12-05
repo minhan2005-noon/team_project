@@ -7,7 +7,13 @@ export type Report = {
   authorName: string; confirmCount: number; disputeCount: number;
   isOwner: boolean; myVerdict: Verdict | null; trustScore: number;
   status?: "ACTIVE" | "RESOLVED" | "PENDING" | "REJECTED";
+  /* Xac nhan tai cho (05/12/2026): chi dem so luong, khong bao gio tra
+     ve IP hay toa do nguoi xac nhan. */
+  onsiteConfirmCount: number; onsiteClearedCount: number;
 };
+// Xac nhan tai cho (05/12/2026): CONFIRM = "dung, dang ngap o day",
+// CLEARED = "da rut roi". An danh, can dung gan diem (<= 200 m).
+export type OnsiteVerdict = "CONFIRM" | "CLEARED";
 
 export type ReportInput = {
   latitude: number; longitude: number; address: string; waterLevelCm: number;
@@ -39,4 +45,30 @@ export async function getReports(): Promise<Report[]> {
     cursor = page.nextCursor;
   } while (cursor);
   return reports;
+}
+
+/* Xac nhan tai cho (05/12/2026): an danh, khong can dang nhap; server
+   tu kiem tra khoang cach (<= 200 m) truoc khi ghi nhan. */
+export async function postOnsiteConfirm(
+  reportId: string,
+  verdict: OnsiteVerdict,
+  latitude: number,
+  longitude: number,
+): Promise<{ report: Report }> {
+  return request(`/api/reports/${reportId}/onsite-confirm`, "POST", { verdict, latitude, longitude });
+}
+
+/* Dong hien thi so luot xac nhan tai cho (chi dem so luong). Tra ve mang
+   rong khi chua co ai xac nhan — giao dien khong hien gi. */
+export function onsiteCountLines(
+  report: Pick<Report, "onsiteConfirmCount" | "onsiteClearedCount">,
+): string[] {
+  const lines: string[] = [];
+  if ((report.onsiteConfirmCount ?? 0) > 0) {
+    lines.push(`✓ ${report.onsiteConfirmCount} người xác nhận đang ngập tại chỗ`);
+  }
+  if ((report.onsiteClearedCount ?? 0) > 0) {
+    lines.push(`${report.onsiteClearedCount} người báo đã rút nước`);
+  }
+  return lines;
 }

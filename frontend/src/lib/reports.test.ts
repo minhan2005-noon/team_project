@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { reportRequest } from "./reports";
+import { postOnsiteConfirm, reportRequest } from "./reports";
 afterEach(() => vi.unstubAllGlobals());
 it("explains expired sessions", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", {status:401})));
@@ -16,4 +16,28 @@ it("accepts an empty delete response", async () => {
 it("handles HTML errors from an upstream service", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<h1>Unavailable</h1>", {status:503})));
   await expect(reportRequest()).rejects.toThrow("Yêu cầu chưa thành công");
+});
+it("posts an on-site confirmation with verdict and GPS coordinates", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ report: { id: "r1", onsiteConfirmCount: 1 } }), { status: 201 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(postOnsiteConfirm("r1", "CONFIRM", 10.75, 106.65)).resolves.toEqual({
+    report: { id: "r1", onsiteConfirmCount: 1 },
+  });
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/reports/r1/onsite-confirm",
+    expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ verdict: "CONFIRM", latitude: 10.75, longitude: 106.65 }),
+    }),
+  );
+});
+it("surfaces the server message when too far from the point", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ error: "Bạn cần đứng gần điểm ngập mới xác nhận được." }), { status: 400 }),
+  ));
+  await expect(postOnsiteConfirm("r1", "CLEARED", 10.8, 106.7)).rejects.toThrow(
+    "Bạn cần đứng gần điểm ngập mới xác nhận được.",
+  );
 });

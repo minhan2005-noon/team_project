@@ -20,8 +20,9 @@ import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
 import { ageOpacity, displayAddress, severityOf, timeAgo } from "@/lib/flood";
-import type { FloodHotspot, StoredReport, Verdict } from "@/lib/reports";
+import type { FloodHotspot, OnsiteVerdict, StoredReport, Verdict } from "@/lib/reports";
 import VerifyButtons from "./VerifyButtons";
+import OnsiteConfirm, { type OnsiteCoords } from "./OnsiteConfirm";
 import CompassControl from "./CompassControl";
 
 interface FloodMapProps {
@@ -33,6 +34,7 @@ interface FloodMapProps {
   onPick: (lat: number, lng: number) => void;
   saving: boolean;
   onVote: (report: StoredReport, vote: Verdict | null) => void;
+  onOnsiteConfirm: (report: StoredReport, verdict: OnsiteVerdict, coords: OnsiteCoords) => Promise<void>;
   routeGeometry: [number, number][] | null;
   routeCrossed: FloodReport[];
   routeFrom: GeoPoint | null;
@@ -134,6 +136,7 @@ export default function FloodMap({
   onPick,
   saving,
   onVote,
+  onOnsiteConfirm,
   routeGeometry,
   routeCrossed,
   routeFrom,
@@ -426,6 +429,7 @@ export default function FloodMap({
                       busy={saving}
                       onVote={onVote}
                     />
+                    <OnsiteConfirm key={r.id} report={r} onConfirm={onOnsiteConfirm} />
                   </div>
                 </div>
               </Popup>
