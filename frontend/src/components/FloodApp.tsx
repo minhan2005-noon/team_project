@@ -555,7 +555,7 @@ export default function FloodApp() {
   return (
     <div
       className={
-        "map-dark map-page-bg flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:gap-5 lg:p-6" +
+        "map-dark map-page-bg flex min-h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
         (pageEntering ? " page-entering" : "")
       }
     >
@@ -564,7 +564,7 @@ export default function FloodApp() {
         isAdmin={isAdmin}
       />
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-5">
-        <aside className="glass order-2 flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[26px] lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
+        <aside className="glass order-2 flex min-h-0 w-full flex-none flex-col overflow-hidden rounded-[26px] lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
           {isAdmin ? (
             <a
               href="/admin"
