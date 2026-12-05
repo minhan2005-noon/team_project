@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { authClient, signIn } from "@/lib/auth-client";
+import { normalizeEmailInput } from "@/lib/auth-email";
 import { useAuthTransition } from "@/components/AuthTransitionContext";
 import AuthWelcomePanel from "@/components/AuthWelcomePanel";
 
@@ -30,7 +31,7 @@ export default function LoginPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const cleanEmail = email.trim();
+    const cleanEmail = normalizeEmailInput(email);
     if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setError("Email chưa đúng định dạng.");
       return;

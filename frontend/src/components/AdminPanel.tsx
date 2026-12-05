@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { authClient, signOut } from "@/lib/auth-client";
+import { normalizeEmailInput } from "@/lib/auth-email";
 import { fetchRainByDistrict, type DistrictRain } from "@/lib/rainForecast";
 import { useReports } from "@/lib/useReports";
 import DropMascot from "./DropMascot";
@@ -135,7 +136,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
       setFormErr("Nhập tên hiển thị đã.");
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!/^\S+@\S+\.\S+$/.test(normalizeEmailInput(email))) {
       setFormErr("Email chưa đúng định dạng.");
       return;
     }
@@ -143,10 +144,11 @@ export default function AdminPanel({ userName }: { userName: string }) {
       setFormErr("Mật khẩu ít nhất 8 ký tự.");
       return;
     }
+    const cleanEmail = normalizeEmailInput(email);
     setFormBusy(true);
     try {
       const res = await authClient.admin.createUser({
-        email: email.trim(),
+        email: cleanEmail,
         name: name.trim(),
         password,
         role,
@@ -154,12 +156,18 @@ export default function AdminPanel({ userName }: { userName: string }) {
       if (res.error) {
         const code = res.error.code || "";
         if (res.error.status === 403) setFormErr("Bạn không có quyền tạo tài khoản.");
-        else if (code.includes("USER_ALREADY_EXISTS")) setFormErr("Email này đã có tài khoản rồi.");
+        else if (code.includes("USER_ALREADY_EXISTS"))
+          // "Đã tồn tại" ở đây là đúng sự thật (tài khoản đã có) — không phải
+          // lỗi đăng nhập. Người đó dùng trang Quên mật khẩu để đặt lại
+          // mật khẩu, không cần tạo lại tài khoản.
+          setFormErr(
+            "Email này đã có tài khoản rồi. Nếu người này quên mật khẩu, họ dùng trang Quên mật khẩu để đặt lại, không cần tạo lại tài khoản.",
+          );
         else setFormErr("Chưa tạo được tài khoản, kiểm tra lại rồi thử lại.");
         return;
       }
       setFormMsg(
-        `Đã tạo tài khoản ${email.trim()} (${role === "ADMIN" ? "quản trị viên" : "thành viên"}).`,
+        `Đã tạo tài khoản ${cleanEmail} (${role === "ADMIN" ? "quản trị viên" : "thành viên"}).`,
       );
       setName("");
       setEmail("");
