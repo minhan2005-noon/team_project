@@ -31,7 +31,7 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/s
 | [AI](AI/README.md) | Tính điểm từ số phiếu và độ mới, đánh dấu báo cáo cần ẩn. |
 | [Database](database/README.md) | PostgreSQL lưu tài khoản, phiên, báo cáo, phiếu và ảnh. |
 | [Docker và môi trường](docker/README.md) | Khởi tạo khóa local, chạy migration, vận hành và kiểm thử tích hợp. |
-
+| [firmware] | dự kiến sẽ nâng cấp thêm |
 Ảnh chụp không tự cung cấp số đo độ sâu. Mức nước hiển thị là số liệu người dùng nhập. Chức năng tìm đường và nền bản đồ cần kết nối đến các nhà cung cấp bản đồ bên ngoài.
 
 ## Chất lượng và bàn giao M3
