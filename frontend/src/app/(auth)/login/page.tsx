@@ -84,10 +84,24 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
-    >
-      <div className="grid sm:grid-cols-[1fr_1.15fr]">
+    <>
+      {/* Về bản đồ công khai — nằm ngoài thẻ đăng nhập, cố định góc trái trên cùng
+          nên thấy ngay không cần cuộn, cả trên điện thoại (panel chào mừng ẩn ở đó). */}
+      <Link
+        href="/"
+        onClick={go("/")}
+        className="fixed left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-line bg-white/85 px-4 py-2.5 text-sm font-semibold text-ink shadow-sm backdrop-blur-md transition hover:bg-white"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M19 12H5" />
+          <path d="m12 19-7-7 7-7" />
+        </svg>
+        Quay lại bản đồ
+      </Link>
+      <div
+        className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
+      >
+        <div className="grid sm:grid-cols-[1fr_1.15fr]">
         <AuthWelcomePanel />
         <div className="p-6 sm:p-8">
           <div className="flex flex-col items-center text-center">
@@ -157,7 +171,8 @@ export default function LoginPage() {
           </p>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
