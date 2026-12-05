@@ -51,6 +51,13 @@ export const createSchema = z.strictObject({ ...fields, address: safeString(0, 3
 export const updateSchema = z.strictObject(fields).partial().refine(hasSinglePhoto)
   .refine(obj => Object.keys(obj).length > 0);
 export const voteSchema = z.strictObject({ verdict: z.enum(["DUNG", "SAI"]) });
+// Xac nhan tai cho 05/12/2026: an danh, khong can dang nhap; server tu
+// tinh khoang cach tu toa do gui len toi toa do bao cao (<= 200 m).
+export const onsiteConfirmSchema = z.strictObject({
+  verdict: z.enum(["CONFIRM", "CLEARED"]),
+  latitude: fields.latitude,
+  longitude: fields.longitude,
+});
 export const alertSubscriptionSchema = z.strictObject({
   latitude: fields.latitude,
   longitude: fields.longitude,

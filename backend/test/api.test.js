@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { createApi } from "../src/app.js";
+import { createOnsiteConfirm, transaction } from "../src/reports.js";
 import { isValidVietnamesePhone, normalizeVietnamesePhone } from "../src/validation.js";
 
 async function listen(server, t) {
@@ -34,6 +35,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     "database/do.sql",
     "frontend/prisma/migrations/reporter_contact.sql",
     "frontend/prisma/migrations/quick_report_address.sql",
+    "frontend/prisma/migrations/onsite_confirmation.sql",
     "database/photos.sql",
     "database/security_audit.sql",
     "database/shop.sql",
@@ -333,4 +335,40 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   const patched = (await request("PATCH", list + "/" + named.id, "reader", { reporterPhone: "+84 912 345 678" }, 200)).report;
   assert.equal(patched.status, "ACTIVE");
   assert.equal((await request("GET", list + "/" + named.id, "admin", undefined, 200)).report.reporterPhone, "0912345678");
+
+  // Xac nhan tai cho (05/12/2026): an danh, can dung gan diem (<= 200 m,
+  // server tinh khoang cach); 1 IP chi xac nhan 1 lan moi loai; 2 IP khac
+  // nhau bao "da rut" trong 24h thi tu dong RESOLVED.
+  const pendingOnsite = (await request("POST", list, "reader", data, 201)).report;
+  assert.equal(pendingOnsite.status, "PENDING");
+  await request("POST", `${list}/${pendingOnsite.id}/onsite-confirm`, null,
+    { verdict: "CONFIRM", latitude: 10.7501, longitude: 106.6501 }, 403);
+  await request("DELETE", list + "/" + pendingOnsite.id, "admin", undefined, 204);
+  const onsiteReport = (await request("POST", list, "reader", data, 201)).report;
+  await request("PATCH", list + "/" + onsiteReport.id + "/resolve", "admin", { status: "ACTIVE" }, 200);
+  // O xa hon 200 m (10.75,106.65 -> 11.0,107.0 la hang chuc km) thi 400.
+  await request("POST", `${list}/${onsiteReport.id}/onsite-confirm`, null,
+    { verdict: "CONFIRM", latitude: 11.0, longitude: 107.0 }, 400);
+  // Dung gan (~15 m) thi 201, dem xac nhan tang len 1.
+  const confirmed = (await request("POST", `${list}/${onsiteReport.id}/onsite-confirm`, null,
+    { verdict: "CONFIRM", latitude: 10.7501, longitude: 106.6501 }, 201)).report;
+  assert.equal(confirmed.onsiteConfirmCount, 1);
+  assert.equal(confirmed.onsiteClearedCount, 0);
+  // Cung IP xac nhan lai cung loai thi 409 (test HTTP chi co 1 IP).
+  await request("POST", `${list}/${onsiteReport.id}/onsite-confirm`, null,
+    { verdict: "CONFIRM", latitude: 10.7501, longitude: 106.6501 }, 409);
+  // 1 IP bao "da rut" qua HTTP; IP thu 2 goi truc tiep ham (de co IP khac)
+  // -> du 2 IP khac nhau thi bao cao tu dong RESOLVED.
+  const cleared = (await request("POST", `${list}/${onsiteReport.id}/onsite-confirm`, null,
+    { verdict: "CLEARED", latitude: 10.7502, longitude: 106.6502 }, 201)).report;
+  assert.equal(cleared.onsiteClearedCount, 1);
+  assert.equal(cleared.status, "ACTIVE");
+  await transaction(pool, db => createOnsiteConfirm(db, ai, onsiteReport.id,
+    { verdict: "CLEARED", latitude: 10.7501, longitude: 106.6501 },
+    { ipAddress: "203.0.113.10", requestId: "test-onsite-2", userAgent: "test" }, ""));
+  const afterCleared = (await request("GET", list + "/" + onsiteReport.id, "reader", undefined, 200)).report;
+  assert.equal(afterCleared.status, "RESOLVED");
+  assert.equal(afterCleared.onsiteClearedCount, 2);
+  assert.equal(afterCleared.onsiteConfirmCount, 1);
+  await request("DELETE", list + "/" + onsiteReport.id, "admin", undefined, 204);
 });
