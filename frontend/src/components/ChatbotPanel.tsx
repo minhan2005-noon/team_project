@@ -11,6 +11,11 @@ interface ChatbotPanelProps {
   loggedIn: boolean;
   onFocusReport: (id: string, lat: number, lng: number) => void;
   onLoadRoute: (from: GeoPoint, to: GeoPoint) => void;
+  /* Dieu khien tu ben ngoai (05/12/2026, giao dien moi): FloodApp mo
+     khung chat tu muc "Hoi Giot Nho" o day sidebar. Khong truyen thi
+     panel tu quan ly trang thai + hien nut noi nhu cu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 interface Msg {
@@ -54,8 +59,14 @@ function downloadChatLog() {
   }
 }
 
-export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocusReport, onLoadRoute }: ChatbotPanelProps) {
-  const [open, setOpen] = useState(false);
+export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocusReport, onLoadRoute, open: openProp, onOpenChange }: ChatbotPanelProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : internalOpen;
+  function setOpen(next: boolean) {
+    if (controlled) onOpenChange?.(next);
+    else setInternalOpen(next);
+  }
   const [messages, setMessages] = useState<Msg[]>([{ role: "bot", text: WELCOME }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,6 +108,9 @@ export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocu
   }
 
   if (!open) {
+    /* Che do dieu khien tu ben ngoai (mo tu sidebar): khong hien nut
+       noi nua — muc "Hoi Giot Nho" o day sidebar lam nhiem vu do. */
+    if (controlled) return null;
     return (
       <button
         type="button"
@@ -112,7 +126,7 @@ export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocu
   }
 
   return (
-    <div className="modal-pop fixed bottom-6 right-6 z-50 flex h-[min(70vh,540px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-3xl border border-line bg-white text-ink shadow-2xl shadow-sky-900/20">
+    <div className="modal-pop glass fixed bottom-6 right-6 z-50 flex h-[min(70vh,540px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-[24px] text-ink">
       <div className="section-head-grad flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
         <div>
           <p className="text-sm font-bold text-sky-700">Trợ lý bản đồ ngập</p>

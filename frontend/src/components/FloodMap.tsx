@@ -3,8 +3,8 @@
 import L from "leaflet";
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
+  AttributionControl,
   Circle,
-  CircleMarker,
   MapContainer,
   Marker,
   Polyline,
@@ -19,11 +19,10 @@ import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
-import { ageOpacity, displayAddress, drainEstimateLine, formatDateVn, severityOf, timeAgo } from "@/lib/flood";
+import { ageOpacity, displayAddress, drainEstimateLine, floodAdvice, formatDateVn, pinSeverityColor, severityOf, timeAgo } from "@/lib/flood";
 import type { FloodHotspot, FloodZone, OnsiteVerdict, StoredReport, Verdict } from "@/lib/reports";
 import VerifyButtons from "./VerifyButtons";
 import OnsiteConfirm, { type OnsiteCoords } from "./OnsiteConfirm";
-import CompassControl from "./CompassControl";
 
 interface FloodMapProps {
   reports: StoredReport[];
@@ -55,6 +54,11 @@ interface FloodMapProps {
   zones?: FloodZone[];
   showZones?: boolean;
   onToggleZones?: () => void;
+  /* Tim kiem tren ban do (05/12/2026, giao dien moi): o tim kiem noi
+     tren ban do, loc danh sach theo ten duong (state nam o FloodApp). */
+  query: string;
+  onQueryChange: (q: string) => void;
+  onToast?: (msg: string) => void;
 }
 
 /* Bay tới điểm được chọn từ danh sách. */
@@ -131,6 +135,74 @@ function MapSizeFixer() {
   return null;
 }
 
+/* The chi tiet dang popup tren ban do (05/12/2026, theo mau): huy hieu
+   trang thai + ten duong to + "cm · loi khuyen ngan" + so nguoi xac
+   nhan + thoi gian bao + uoc luong rut nuoc + anh/mo ta + nut xac
+   minh tai cho. */
+function MapPopupCard({
+  report,
+  saving,
+  onVote,
+  onOnsiteConfirm,
+}: {
+  report: StoredReport;
+  saving: boolean;
+  onVote: (report: StoredReport, vote: Verdict | null) => void;
+  onOnsiteConfirm: (report: StoredReport, verdict: OnsiteVerdict, coords: OnsiteCoords) => Promise<void>;
+}) {
+  const isResolved = report.status === "RESOLVED";
+  return (
+    <div style={{ minWidth: 240, maxWidth: 280 }}>
+      <span
+        style={{
+          display: "inline-flex",
+          borderRadius: 15,
+          padding: "5px 12px",
+          fontSize: 13,
+          fontWeight: 600,
+          background: isResolved ? "#E6F4F1" : "#FFF0E4",
+          color: isResolved ? "#328A7B" : "#EA580C",
+        }}
+      >
+        {isResolved ? "Đã rút" : "Đang ngập"}
+      </span>
+      <p style={{ margin: "10px 0 0", fontSize: 21, fontWeight: 700, lineHeight: 1.25, color: "#0B2447" }}>
+        {displayAddress(report)}
+      </p>
+      <p style={{ margin: "6px 0 0", fontSize: 14, color: "#587286" }}>
+        {report.waterLevelCm} cm · {floodAdvice(report.waterLevelCm, isResolved)}
+      </p>
+      <p style={{ margin: "10px 0 0", fontSize: 13, fontWeight: 600, color: "#328A7B" }}>
+        ✓ {report.confirmCount} người xác nhận
+      </p>
+      <p style={{ margin: "4px 0 0", fontSize: 12, color: "#587286" }}>
+        Báo {timeAgo(report.createdAt)}
+      </p>
+      {drainEstimateLine(report.estimatedClearInHours) ? (
+        <p style={{ margin: "4px 0 0", fontSize: 12, color: "#587286" }}>
+          {drainEstimateLine(report.estimatedClearInHours)}
+        </p>
+      ) : null}
+      {report.photoUrl ? (
+        <img
+          src={report.photoUrl}
+          alt={displayAddress(report)}
+          style={{ width: "100%", borderRadius: 8, marginTop: 8 }}
+        />
+      ) : null}
+      {report.description ? <p style={{ margin: "8px 0 0" }}>{report.description}</p> : null}
+      <div style={{ marginTop: 10 }}>
+        <VerifyButtons
+          report={report}
+          busy={saving}
+          onVote={onVote}
+        />
+        <OnsiteConfirm key={report.id} report={report} onConfirm={onOnsiteConfirm} />
+      </div>
+    </div>
+  );
+}
+
 export default function FloodMap({
   reports,
   selectedId,
@@ -160,37 +232,153 @@ export default function FloodMap({
   zones = [],
   showZones = true,
   onToggleZones,
+  query,
+  onQueryChange,
+  onToast,
 }: FloodMapProps) {
   /* Popup nào đang mở thì ẩn tooltip của điểm đó để 2 khung không chồng lên nhau. */
   const [openPopupId, setOpenPopupId] = useState<string | null>(null);
   const [tileMode, setTileMode] = useState<"dark" | "osm">("osm");
+  const mapRef = useRef<L.Map | null>(null);
+
+  /* Nut "vi tri cua toi" tren ban do: bay toi cho nguoi dung dang dung.
+     Loi (tu choi quyen / khong lay duoc) thi bao bang toast chu khong
+     hien khung loi rieng. */
+  function handleLocate() {
+    if (!("geolocation" in navigator)) {
+      onToast?.("Trình duyệt không hỗ trợ lấy vị trí.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        mapRef.current?.flyTo([pos.coords.latitude, pos.coords.longitude], 16, { duration: 1 });
+      },
+      () => onToast?.("Không lấy được vị trí của bạn, kiểm tra quyền vị trí."),
+      { timeout: 10000, enableHighAccuracy: false },
+    );
+  }
+
   return (
     <div className="relative h-full w-full">
-      {/* Vung hay ngap (05/12/2026): nut bat/tat + giai thich ngan ngay
-          tren nut doi nen ban do — vung chi tu bao cao that, khong phai
-          dang ngap luc nay. */}
-      {onToggleZones ? (
-        <div className="absolute bottom-20 left-3 z-[450] flex max-w-[240px] flex-col gap-1 rounded-2xl border border-line bg-white/95 px-3 py-2 shadow-lg backdrop-blur">
+      {/* Tim kiem noi tren ban do (05/12/2026, theo mau): vien kinh,
+          placeholder "Tim duong, dia diem…" — loc danh sach theo ten
+          duong (state o FloodApp). Tren mobile thi rong full chieu. */}
+      <div className="absolute left-3 right-3 top-3 z-[450] lg:left-3 lg:right-auto lg:w-[440px]">
+        <div className="glass flex h-[58px] items-center gap-2.5 rounded-[19px] px-4">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="6" />
+            <path d="m15 15 6 6" />
+          </svg>
+          <input
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="Tìm đường, địa điểm…"
+            aria-label="Tìm đường, địa điểm"
+            className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-[#587286]"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => onQueryChange("")}
+              aria-label="Xóa tìm kiếm"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EDF5F7] text-sm font-bold text-[#587286] hover:text-ink"
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Cum nut phai ban do (05/12/2026, theo mau): doi nen toi/sang
+          (bieu tuong trang), phong to/thu nho, vi tri cua toi. */}
+      <div className="absolute right-3 top-[76px] z-[450] flex flex-col gap-3 lg:top-3">
+        <button
+          type="button"
+          onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
+          title={tileMode === "dark" ? "Đổi sang nền sáng" : "Đổi sang nền tối"}
+          aria-label={tileMode === "dark" ? "Đổi sang nền sáng" : "Đổi sang nền tối"}
+          className="glass flex h-14 w-14 items-center justify-center rounded-[19px] text-ink transition hover:brightness-95"
+        >
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12Z" />
+          </svg>
+        </button>
+        <div className="glass flex h-[126px] w-14 flex-col items-center rounded-[20px] py-1">
           <button
             type="button"
-            onClick={onToggleZones}
-            className="text-left text-xs font-bold text-orange-700 hover:text-orange-800"
+            onClick={() => mapRef.current?.zoomIn()}
+            aria-label="Phóng to bản đồ"
+            className="flex h-12 w-12 items-center justify-center rounded-full text-ink transition hover:bg-[#EDF5F7]"
           >
-            {showZones ? `✓ Vùng hay ngập${zones.length ? ` (${zones.length})` : ""}` : "Vùng hay ngập"}
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 4v16M4 12h16" />
+            </svg>
           </button>
-          <p className="text-[11px] leading-snug text-muted">
-            Vùng từng ngập nhiều lần, từ báo cáo đã có — không phải ngập lúc này.
+          <span className="h-px w-8 bg-[#E7EFF2]" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            aria-label="Thu nhỏ bản đồ"
+            className="flex h-12 w-12 items-center justify-center rounded-full text-[30px] leading-none text-ink transition hover:bg-[#EDF5F7]"
+          >
+            −
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={handleLocate}
+          title="Về vị trí của tôi"
+          aria-label="Về vị trí của tôi"
+          className="glass flex h-14 w-14 items-center justify-center rounded-[19px] text-ink transition hover:brightness-95"
+        >
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M12 1v4m0 14v4M1 12h4m14 0h4" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Vung hay ngap (05/12/2026): the kinh goc duoi trai ban do — icon
+          song cam + ten + cong tac bat/tat (gradient ngoc luc bat) +
+          2 dong giai thich. Vung chi tu bao cao that, khong phai dang
+          ngap luc nay. */}
+      {onToggleZones ? (
+        <div className="glass absolute bottom-10 left-3 z-[450] w-[380px] max-w-[calc(100%-24px)] rounded-[22px] px-4 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 7q3-4 6 0t6 0 8 0M2 13q3-4 6 0t6 0 8 0M2 19q3-4 6 0t6 0 8 0" />
+            </svg>
+            <span className="text-base font-semibold text-ink">
+              Vùng hay ngập{zones.length ? ` (${zones.length})` : ""}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showZones}
+              aria-label="Bật hoặc tắt lớp vùng hay ngập"
+              onClick={onToggleZones}
+              className="zone-switch ml-auto"
+            >
+              <span className="zone-switch-knob" />
+            </button>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-[#587286]">
+            Vùng từng ngập nhiều lần, từ báo cáo đã có.
           </p>
+          <p className="text-xs leading-relaxed text-[#587286]">Không phải ngập lúc này.</p>
         </div>
       ) : null}
-      <button
-        type="button"
-        onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
-        className="absolute bottom-8 left-3 z-[450] rounded-full border border-line bg-white/95 px-3 py-1.5 text-xs font-bold text-sky-700 shadow-lg backdrop-blur hover:bg-sky-50"
+      <MapContainer
+        ref={mapRef}
+        center={MAP_CENTER}
+        zoom={MAP_ZOOM}
+        bounds={VIETNAM_BOUNDS}
+        scrollWheelZoom
+        zoomControl={false}
+        attributionControl={false}
+        className="neon-map h-full w-full"
       >
-        {tileMode === "dark" ? "Nền tối · Đổi sang nền sáng" : "Nền sáng · Đổi sang nền tối"}
-      </button>
-      <MapContainer center={MAP_CENTER} zoom={MAP_ZOOM} bounds={VIETNAM_BOUNDS} scrollWheelZoom className="neon-map h-full w-full">
         {tileMode === "dark" ? (
           <>
             <TileLayer
@@ -207,7 +395,7 @@ export default function FloodMap({
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
         )}
-      <CompassControl />
+      <AttributionControl position="bottomleft" prefix={false} />
       <MapFocus focus={focus} />
       <MapBoundsReporter onBoundsChange={onBoundsChange} />
       <MapSizeFixer />
@@ -321,9 +509,9 @@ export default function FloodMap({
             );
           })
         : null}
-      {/* Vung hay ngap (05/12/2026): vong tron cam nhat, khac han ghim
-          diem ngap — bam vao thi popup noi ro day la vung TUNG ngap
-          nhieu lan, khong phai dang ngap luc nay. */}
+      {/* Vung hay ngap (05/12/2026): vong tron theo mau — vien net dut
+          #DCA473, to #F3AD68 12%. Bam vao thi popup noi ro day la vung
+          TUNG ngap nhieu lan, khong phai dang ngap luc nay. */}
       {showZones
         ? zones.map((z) => (
             <Circle
@@ -331,11 +519,11 @@ export default function FloodMap({
               center={[z.centerLat, z.centerLng]}
               radius={z.radiusM}
               pathOptions={{
-                color: "#ea580c",
-                fillColor: "#ea580c",
+                color: "#DCA473",
+                fillColor: "#F3AD68",
                 fillOpacity: 0.12,
                 weight: 2,
-                dashArray: "8 6",
+                dashArray: "7 7",
               }}
             >
               <Popup>
@@ -391,109 +579,74 @@ export default function FloodMap({
           interactive={false}
         />
       ) : null}
+      {/* Ghim diem ngap (05/12/2026, theo mau): hinh tron co so cm ben
+          trong (✓ neu da rut), vien trang 4px, vong hao quang mo cung
+          mau; mau theo muc ngap (nhe #0EA5E9, vua #EA580C, nang
+          #C45151, da rut #328A7B). Diem cu mo dan theo thoi gian nhu
+          cu (ageOpacity); diem dang chon co vong dam quanh. */}
       {reports.map((r) => {
         const isResolved = r.status === "RESOLVED";
         const sev = severityOf(r.waterLevelCm);
-        const markerColor = isResolved ? "#10b981" : sev.color;
+        const pinColor = pinSeverityColor(r.waterLevelCm, isResolved);
         const op = isResolved ? 0.55 : ageOpacity(r.createdAt);
         const area = reportAreas[r.latitude + "," + r.longitude];
         const selected = r.id === selectedId;
-        const pingDur = sev.key === "nang" ? 1.6 : sev.key === "vua" ? 2.2 : 2.8;
+        const label = isResolved ? "✓" : String(r.waterLevelCm);
         return (
-          <Fragment key={r.id}>
-            {!isResolved ? (
-              <Marker
-                position={[r.latitude, r.longitude]}
-                icon={L.divIcon({
-                  className: "flood-ping-wrap",
-                  html: `<div class="flood-ping" style="--ping:${sev.color};--ping-dur:${pingDur}s"></div>`,
-                  iconSize: [36, 36],
-                  iconAnchor: [18, 18],
-                })}
-                interactive={false}
-              />
-            ) : null}
-            <CircleMarker
-              center={[r.latitude, r.longitude]}
-              radius={9 + Math.min(r.waterLevelCm, 50) / 5}
-              pathOptions={{
-                color: selected ? "#0b2447" : markerColor,
-                fillColor: markerColor,
-                fillOpacity: op,
-                weight: selected ? 3 : 2,
-                opacity: op,
-              }}
-              eventHandlers={{ click: () => onSelect(r.id) }}
-            >
-              {openPopupId === r.id ? null : (
-                <Tooltip direction="top" offset={[0, -16]} opacity={1}>
-                  <div style={{ minWidth: 240, maxWidth: 280 }}>
-                    <p style={{ fontWeight: 700 }}>{displayAddress(r)}</p>
-                    {area ? (
-                      <div style={{ marginTop: 4, fontSize: 12, color: "#475569" }}>
-                        {area.place ? <p>Địa điểm: {area.place}</p> : null}
-                        {area.road ? <p>Đường: {area.road}</p> : null}
-                        {area.neighbourhood ? <p>Hẻm/Khu phố: {area.neighbourhood}</p> : null}
-                        {area.suburb ? <p>Phường: {area.suburb}</p> : null}
-                        {area.cityDistrict ? <p>Quận: {area.cityDistrict}</p> : null}
-                        {area.city ? <p>Thành phố: {area.city}</p> : null}
-                        {area.state ? <p>Tỉnh: {area.state}</p> : null}
-                      </div>
-                    ) : null}
-                    <p style={{ marginTop: 6 }}>
-                      Mức nước: <strong>{r.waterLevelCm} cm</strong> · {sev.label} · {timeAgo(r.createdAt)}
-                    </p>
-                    <p>
-                      Báo bởi {r.authorName} · ✓ {r.confirmCount} đúng · ✕ {r.disputeCount} sai
-                    </p>
-                    {r.photoUrl ? (
-                      <img
-                        src={r.photoUrl}
-                        alt={displayAddress(r)}
-                        style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 8, marginTop: 6 }}
-                      />
-                    ) : null}
-                    <p style={{ marginTop: 6, fontSize: 12, color: "#0284c7", fontWeight: 700 }}>
-                      Bấm để xem chi tiết
-                    </p>
-                  </div>
-                </Tooltip>
-              )}
-              <Popup
-                eventHandlers={{
-                  add: () => setOpenPopupId(r.id),
-                  remove: () => setOpenPopupId((cur) => (cur === r.id ? null : cur)),
-                }}
-              >
-                <div style={{ minWidth: 220 }}>
+          <Marker
+            key={r.id}
+            position={[r.latitude, r.longitude]}
+            icon={L.divIcon({
+              className: "flood-pin-wrap",
+              html: `<div class="flood-pin${selected ? " flood-pin-sel" : ""}" style="--pin:${pinColor};opacity:${op}"><span class="flood-pin-halo"></span><span class="flood-pin-dot">${label}</span></div>`,
+              iconSize: [52, 52],
+              iconAnchor: [26, 26],
+            })}
+            eventHandlers={{ click: () => onSelect(r.id) }}
+          >
+            {openPopupId === r.id ? null : (
+              <Tooltip direction="top" offset={[0, -30]} opacity={1}>
+                <div style={{ minWidth: 240, maxWidth: 280 }}>
                   <p style={{ fontWeight: 700 }}>{displayAddress(r)}</p>
-                  <p style={{ margin: "4px 0" }}>
-                    Mức nước: <strong>{r.waterLevelCm} cm</strong> · {sev.label} ·{" "}
-                    {timeAgo(r.createdAt)}
-                  </p>
-                  {drainEstimateLine(r.estimatedClearInHours) ? (
-                    <p style={{ margin: "4px 0" }}>{drainEstimateLine(r.estimatedClearInHours)}</p>
+                  {area ? (
+                    <div style={{ marginTop: 4, fontSize: 12, color: "#475569" }}>
+                      {area.place ? <p>Địa điểm: {area.place}</p> : null}
+                      {area.road ? <p>Đường: {area.road}</p> : null}
+                      {area.neighbourhood ? <p>Hẻm/Khu phố: {area.neighbourhood}</p> : null}
+                      {area.suburb ? <p>Phường: {area.suburb}</p> : null}
+                      {area.cityDistrict ? <p>Quận: {area.cityDistrict}</p> : null}
+                      {area.city ? <p>Thành phố: {area.city}</p> : null}
+                      {area.state ? <p>Tỉnh: {area.state}</p> : null}
+                    </div>
                   ) : null}
+                  <p style={{ marginTop: 6 }}>
+                    Mức nước: <strong>{r.waterLevelCm} cm</strong> · {sev.label} · {timeAgo(r.createdAt)}
+                  </p>
+                  <p>
+                    Báo bởi {r.authorName} · ✓ {r.confirmCount} đúng · ✕ {r.disputeCount} sai
+                  </p>
                   {r.photoUrl ? (
                     <img
                       src={r.photoUrl}
                       alt={displayAddress(r)}
-                      style={{ width: "100%", borderRadius: 8 }}
+                      style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: 8, marginTop: 6 }}
                     />
                   ) : null}
-                  {r.description ? <p>{r.description}</p> : null}
-                  <div style={{ marginTop: 8 }}>
-                    <VerifyButtons
-                      report={r}
-                      busy={saving}
-                      onVote={onVote}
-                    />
-                    <OnsiteConfirm key={r.id} report={r} onConfirm={onOnsiteConfirm} />
-                  </div>
+                  <p style={{ marginTop: 6, fontSize: 12, color: "#0284c7", fontWeight: 700 }}>
+                    Bấm để xem chi tiết
+                  </p>
                 </div>
-              </Popup>
-            </CircleMarker>
-          </Fragment>
+              </Tooltip>
+            )}
+            <Popup
+              eventHandlers={{
+                add: () => setOpenPopupId(r.id),
+                remove: () => setOpenPopupId((cur) => (cur === r.id ? null : cur)),
+              }}
+            >
+              <MapPopupCard report={r} saving={saving} onVote={onVote} onOnsiteConfirm={onOnsiteConfirm} />
+            </Popup>
+          </Marker>
         );
       })}
       {picked ? (

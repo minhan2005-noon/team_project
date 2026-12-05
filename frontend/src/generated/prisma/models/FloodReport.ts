@@ -47,6 +47,9 @@ export type FloodReportMinAggregateOutputType = {
   waterLevelCm: number | null
   photoUrl: string | null
   description: string | null
+  reporterName: string | null
+  reporterPhone: string | null
+  rejectReason: string | null
   status: string | null
   resolvedAt: Date | null
   updatedAt: Date | null
@@ -62,6 +65,9 @@ export type FloodReportMaxAggregateOutputType = {
   waterLevelCm: number | null
   photoUrl: string | null
   description: string | null
+  reporterName: string | null
+  reporterPhone: string | null
+  rejectReason: string | null
   status: string | null
   resolvedAt: Date | null
   updatedAt: Date | null
@@ -77,6 +83,9 @@ export type FloodReportCountAggregateOutputType = {
   waterLevelCm: number
   photoUrl: number
   description: number
+  reporterName: number
+  reporterPhone: number
+  rejectReason: number
   status: number
   resolvedAt: number
   updatedAt: number
@@ -106,6 +115,9 @@ export type FloodReportMinAggregateInputType = {
   waterLevelCm?: true
   photoUrl?: true
   description?: true
+  reporterName?: true
+  reporterPhone?: true
+  rejectReason?: true
   status?: true
   resolvedAt?: true
   updatedAt?: true
@@ -121,6 +133,9 @@ export type FloodReportMaxAggregateInputType = {
   waterLevelCm?: true
   photoUrl?: true
   description?: true
+  reporterName?: true
+  reporterPhone?: true
+  rejectReason?: true
   status?: true
   resolvedAt?: true
   updatedAt?: true
@@ -136,6 +151,9 @@ export type FloodReportCountAggregateInputType = {
   waterLevelCm?: true
   photoUrl?: true
   description?: true
+  reporterName?: true
+  reporterPhone?: true
+  rejectReason?: true
   status?: true
   resolvedAt?: true
   updatedAt?: true
@@ -231,13 +249,16 @@ export type FloodReportGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inte
 
 export type FloodReportGroupByOutputType = {
   id: string
-  userId: string
+  userId: string | null
   latitude: number
   longitude: number
   address: string
   waterLevelCm: number
   photoUrl: string
   description: string
+  reporterName: string | null
+  reporterPhone: string | null
+  rejectReason: string | null
   status: string
   resolvedAt: Date | null
   updatedAt: Date
@@ -269,18 +290,21 @@ export type FloodReportWhereInput = {
   OR?: Prisma.FloodReportWhereInput[]
   NOT?: Prisma.FloodReportWhereInput | Prisma.FloodReportWhereInput[]
   id?: Prisma.StringFilter<"FloodReport"> | string
-  userId?: Prisma.StringFilter<"FloodReport"> | string
+  userId?: Prisma.StringNullableFilter<"FloodReport"> | string | null
   latitude?: Prisma.FloatFilter<"FloodReport"> | number
   longitude?: Prisma.FloatFilter<"FloodReport"> | number
   address?: Prisma.StringFilter<"FloodReport"> | string
   waterLevelCm?: Prisma.IntFilter<"FloodReport"> | number
   photoUrl?: Prisma.StringFilter<"FloodReport"> | string
   description?: Prisma.StringFilter<"FloodReport"> | string
+  reporterName?: Prisma.StringNullableFilter<"FloodReport"> | string | null
+  reporterPhone?: Prisma.StringNullableFilter<"FloodReport"> | string | null
+  rejectReason?: Prisma.StringNullableFilter<"FloodReport"> | string | null
   status?: Prisma.StringFilter<"FloodReport"> | string
   resolvedAt?: Prisma.DateTimeNullableFilter<"FloodReport"> | Date | string | null
   updatedAt?: Prisma.DateTimeFilter<"FloodReport"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"FloodReport"> | Date | string
-  user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   votes?: Prisma.ReportVerificationListRelationFilter
   comments?: Prisma.ReportCommentListRelationFilter
   photo?: Prisma.XOR<Prisma.ReportPhotoNullableScalarRelationFilter, Prisma.ReportPhotoWhereInput> | null
@@ -288,13 +312,16 @@ export type FloodReportWhereInput = {
 
 export type FloodReportOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  userId?: Prisma.SortOrderInput | Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
   address?: Prisma.SortOrder
   waterLevelCm?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  reporterName?: Prisma.SortOrderInput | Prisma.SortOrder
+  reporterPhone?: Prisma.SortOrderInput | Prisma.SortOrder
+  rejectReason?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   resolvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -310,18 +337,21 @@ export type FloodReportWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.FloodReportWhereInput | Prisma.FloodReportWhereInput[]
   OR?: Prisma.FloodReportWhereInput[]
   NOT?: Prisma.FloodReportWhereInput | Prisma.FloodReportWhereInput[]
-  userId?: Prisma.StringFilter<"FloodReport"> | string
+  userId?: Prisma.StringNullableFilter<"FloodReport"> | string | null
   latitude?: Prisma.FloatFilter<"FloodReport"> | number
   longitude?: Prisma.FloatFilter<"FloodReport"> | number
   address?: Prisma.StringFilter<"FloodReport"> | string
   waterLevelCm?: Prisma.IntFilter<"FloodReport"> | number
   photoUrl?: Prisma.StringFilter<"FloodReport"> | string
   description?: Prisma.StringFilter<"FloodReport"> | string
+  reporterName?: Prisma.StringNullableFilter<"FloodReport"> | string | null
+  reporterPhone?: Prisma.StringNullableFilter<"FloodReport"> | string | null
+  rejectReason?: Prisma.StringNullableFilter<"FloodReport"> | string | null
   status?: Prisma.StringFilter<"FloodReport"> | string
   resolvedAt?: Prisma.DateTimeNullableFilter<"FloodReport"> | Date | string | null
   updatedAt?: Prisma.DateTimeFilter<"FloodReport"> | Date | string
   createdAt?: Prisma.DateTimeFilter<"FloodReport"> | Date | string
-  user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   votes?: Prisma.ReportVerificationListRelationFilter
   comments?: Prisma.ReportCommentListRelationFilter
   photo?: Prisma.XOR<Prisma.ReportPhotoNullableScalarRelationFilter, Prisma.ReportPhotoWhereInput> | null
@@ -329,13 +359,16 @@ export type FloodReportWhereUniqueInput = Prisma.AtLeast<{
 
 export type FloodReportOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  userId?: Prisma.SortOrder
+  userId?: Prisma.SortOrderInput | Prisma.SortOrder
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
   address?: Prisma.SortOrder
   waterLevelCm?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  reporterName?: Prisma.SortOrderInput | Prisma.SortOrder
+  reporterPhone?: Prisma.SortOrderInput | Prisma.SortOrder
+  rejectReason?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   resolvedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -352,13 +385,16 @@ export type FloodReportScalarWhereWithAggregatesInput = {
   OR?: Prisma.FloodReportScalarWhereWithAggregatesInput[]
   NOT?: Prisma.FloodReportScalarWhereWithAggregatesInput | Prisma.FloodReportScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"FloodReport"> | string
-  userId?: Prisma.StringWithAggregatesFilter<"FloodReport"> | string
+  userId?: Prisma.StringNullableWithAggregatesFilter<"FloodReport"> | string | null
   latitude?: Prisma.FloatWithAggregatesFilter<"FloodReport"> | number
   longitude?: Prisma.FloatWithAggregatesFilter<"FloodReport"> | number
   address?: Prisma.StringWithAggregatesFilter<"FloodReport"> | string
   waterLevelCm?: Prisma.IntWithAggregatesFilter<"FloodReport"> | number
   photoUrl?: Prisma.StringWithAggregatesFilter<"FloodReport"> | string
   description?: Prisma.StringWithAggregatesFilter<"FloodReport"> | string
+  reporterName?: Prisma.StringNullableWithAggregatesFilter<"FloodReport"> | string | null
+  reporterPhone?: Prisma.StringNullableWithAggregatesFilter<"FloodReport"> | string | null
+  rejectReason?: Prisma.StringNullableWithAggregatesFilter<"FloodReport"> | string | null
   status?: Prisma.StringWithAggregatesFilter<"FloodReport"> | string
   resolvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"FloodReport"> | Date | string | null
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"FloodReport"> | Date | string
@@ -373,11 +409,14 @@ export type FloodReportCreateInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
   createdAt?: Date | string
-  user: Prisma.UserCreateNestedOneWithoutReportsInput
+  user?: Prisma.UserCreateNestedOneWithoutReportsInput
   votes?: Prisma.ReportVerificationCreateNestedManyWithoutReportInput
   comments?: Prisma.ReportCommentCreateNestedManyWithoutReportInput
   photo?: Prisma.ReportPhotoCreateNestedOneWithoutReportInput
@@ -385,13 +424,16 @@ export type FloodReportCreateInput = {
 
 export type FloodReportUncheckedCreateInput = {
   id: string
-  userId: string
+  userId?: string | null
   latitude: number
   longitude: number
   address: string
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -409,11 +451,14 @@ export type FloodReportUpdateInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  user?: Prisma.UserUpdateOneRequiredWithoutReportsNestedInput
+  user?: Prisma.UserUpdateOneWithoutReportsNestedInput
   votes?: Prisma.ReportVerificationUpdateManyWithoutReportNestedInput
   comments?: Prisma.ReportCommentUpdateManyWithoutReportNestedInput
   photo?: Prisma.ReportPhotoUpdateOneWithoutReportNestedInput
@@ -421,13 +466,16 @@ export type FloodReportUpdateInput = {
 
 export type FloodReportUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.FloatFieldUpdateOperationsInput | number
   longitude?: Prisma.FloatFieldUpdateOperationsInput | number
   address?: Prisma.StringFieldUpdateOperationsInput | string
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -439,13 +487,16 @@ export type FloodReportUncheckedUpdateInput = {
 
 export type FloodReportCreateManyInput = {
   id: string
-  userId: string
+  userId?: string | null
   latitude: number
   longitude: number
   address: string
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -460,6 +511,9 @@ export type FloodReportUpdateManyMutationInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -468,13 +522,16 @@ export type FloodReportUpdateManyMutationInput = {
 
 export type FloodReportUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.FloatFieldUpdateOperationsInput | number
   longitude?: Prisma.FloatFieldUpdateOperationsInput | number
   address?: Prisma.StringFieldUpdateOperationsInput | string
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -500,6 +557,9 @@ export type FloodReportCountOrderByAggregateInput = {
   waterLevelCm?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  reporterName?: Prisma.SortOrder
+  reporterPhone?: Prisma.SortOrder
+  rejectReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   resolvedAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -521,6 +581,9 @@ export type FloodReportMaxOrderByAggregateInput = {
   waterLevelCm?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  reporterName?: Prisma.SortOrder
+  reporterPhone?: Prisma.SortOrder
+  rejectReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   resolvedAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -536,6 +599,9 @@ export type FloodReportMinOrderByAggregateInput = {
   waterLevelCm?: Prisma.SortOrder
   photoUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  reporterName?: Prisma.SortOrder
+  reporterPhone?: Prisma.SortOrder
+  rejectReason?: Prisma.SortOrder
   status?: Prisma.SortOrder
   resolvedAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -661,6 +727,9 @@ export type FloodReportCreateWithoutUserInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -678,6 +747,9 @@ export type FloodReportUncheckedCreateWithoutUserInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -718,13 +790,16 @@ export type FloodReportScalarWhereInput = {
   OR?: Prisma.FloodReportScalarWhereInput[]
   NOT?: Prisma.FloodReportScalarWhereInput | Prisma.FloodReportScalarWhereInput[]
   id?: Prisma.StringFilter<"FloodReport"> | string
-  userId?: Prisma.StringFilter<"FloodReport"> | string
+  userId?: Prisma.StringNullableFilter<"FloodReport"> | string | null
   latitude?: Prisma.FloatFilter<"FloodReport"> | number
   longitude?: Prisma.FloatFilter<"FloodReport"> | number
   address?: Prisma.StringFilter<"FloodReport"> | string
   waterLevelCm?: Prisma.IntFilter<"FloodReport"> | number
   photoUrl?: Prisma.StringFilter<"FloodReport"> | string
   description?: Prisma.StringFilter<"FloodReport"> | string
+  reporterName?: Prisma.StringNullableFilter<"FloodReport"> | string | null
+  reporterPhone?: Prisma.StringNullableFilter<"FloodReport"> | string | null
+  rejectReason?: Prisma.StringNullableFilter<"FloodReport"> | string | null
   status?: Prisma.StringFilter<"FloodReport"> | string
   resolvedAt?: Prisma.DateTimeNullableFilter<"FloodReport"> | Date | string | null
   updatedAt?: Prisma.DateTimeFilter<"FloodReport"> | Date | string
@@ -739,24 +814,30 @@ export type FloodReportCreateWithoutVotesInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
   createdAt?: Date | string
-  user: Prisma.UserCreateNestedOneWithoutReportsInput
+  user?: Prisma.UserCreateNestedOneWithoutReportsInput
   comments?: Prisma.ReportCommentCreateNestedManyWithoutReportInput
   photo?: Prisma.ReportPhotoCreateNestedOneWithoutReportInput
 }
 
 export type FloodReportUncheckedCreateWithoutVotesInput = {
   id: string
-  userId: string
+  userId?: string | null
   latitude: number
   longitude: number
   address: string
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -789,24 +870,30 @@ export type FloodReportUpdateWithoutVotesInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  user?: Prisma.UserUpdateOneRequiredWithoutReportsNestedInput
+  user?: Prisma.UserUpdateOneWithoutReportsNestedInput
   comments?: Prisma.ReportCommentUpdateManyWithoutReportNestedInput
   photo?: Prisma.ReportPhotoUpdateOneWithoutReportNestedInput
 }
 
 export type FloodReportUncheckedUpdateWithoutVotesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.FloatFieldUpdateOperationsInput | number
   longitude?: Prisma.FloatFieldUpdateOperationsInput | number
   address?: Prisma.StringFieldUpdateOperationsInput | string
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -823,24 +910,30 @@ export type FloodReportCreateWithoutPhotoInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
   createdAt?: Date | string
-  user: Prisma.UserCreateNestedOneWithoutReportsInput
+  user?: Prisma.UserCreateNestedOneWithoutReportsInput
   votes?: Prisma.ReportVerificationCreateNestedManyWithoutReportInput
   comments?: Prisma.ReportCommentCreateNestedManyWithoutReportInput
 }
 
 export type FloodReportUncheckedCreateWithoutPhotoInput = {
   id: string
-  userId: string
+  userId?: string | null
   latitude: number
   longitude: number
   address: string
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -873,24 +966,30 @@ export type FloodReportUpdateWithoutPhotoInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  user?: Prisma.UserUpdateOneRequiredWithoutReportsNestedInput
+  user?: Prisma.UserUpdateOneWithoutReportsNestedInput
   votes?: Prisma.ReportVerificationUpdateManyWithoutReportNestedInput
   comments?: Prisma.ReportCommentUpdateManyWithoutReportNestedInput
 }
 
 export type FloodReportUncheckedUpdateWithoutPhotoInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.FloatFieldUpdateOperationsInput | number
   longitude?: Prisma.FloatFieldUpdateOperationsInput | number
   address?: Prisma.StringFieldUpdateOperationsInput | string
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -907,24 +1006,30 @@ export type FloodReportCreateWithoutCommentsInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
   createdAt?: Date | string
-  user: Prisma.UserCreateNestedOneWithoutReportsInput
+  user?: Prisma.UserCreateNestedOneWithoutReportsInput
   votes?: Prisma.ReportVerificationCreateNestedManyWithoutReportInput
   photo?: Prisma.ReportPhotoCreateNestedOneWithoutReportInput
 }
 
 export type FloodReportUncheckedCreateWithoutCommentsInput = {
   id: string
-  userId: string
+  userId?: string | null
   latitude: number
   longitude: number
   address: string
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -957,24 +1062,30 @@ export type FloodReportUpdateWithoutCommentsInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  user?: Prisma.UserUpdateOneRequiredWithoutReportsNestedInput
+  user?: Prisma.UserUpdateOneWithoutReportsNestedInput
   votes?: Prisma.ReportVerificationUpdateManyWithoutReportNestedInput
   photo?: Prisma.ReportPhotoUpdateOneWithoutReportNestedInput
 }
 
 export type FloodReportUncheckedUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   latitude?: Prisma.FloatFieldUpdateOperationsInput | number
   longitude?: Prisma.FloatFieldUpdateOperationsInput | number
   address?: Prisma.StringFieldUpdateOperationsInput | string
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -991,6 +1102,9 @@ export type FloodReportCreateManyUserInput = {
   waterLevelCm: number
   photoUrl?: string
   description?: string
+  reporterName?: string | null
+  reporterPhone?: string | null
+  rejectReason?: string | null
   status?: string
   resolvedAt?: Date | string | null
   updatedAt?: Date | string
@@ -1005,6 +1119,9 @@ export type FloodReportUpdateWithoutUserInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1022,6 +1139,9 @@ export type FloodReportUncheckedUpdateWithoutUserInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1039,6 +1159,9 @@ export type FloodReportUncheckedUpdateManyWithoutUserInput = {
   waterLevelCm?: Prisma.IntFieldUpdateOperationsInput | number
   photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
   description?: Prisma.StringFieldUpdateOperationsInput | string
+  reporterName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporterPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rejectReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.StringFieldUpdateOperationsInput | string
   resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1094,11 +1217,14 @@ export type FloodReportSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   waterLevelCm?: boolean
   photoUrl?: boolean
   description?: boolean
+  reporterName?: boolean
+  reporterPhone?: boolean
+  rejectReason?: boolean
   status?: boolean
   resolvedAt?: boolean
   updatedAt?: boolean
   createdAt?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  user?: boolean | Prisma.FloodReport$userArgs<ExtArgs>
   votes?: boolean | Prisma.FloodReport$votesArgs<ExtArgs>
   comments?: boolean | Prisma.FloodReport$commentsArgs<ExtArgs>
   photo?: boolean | Prisma.FloodReport$photoArgs<ExtArgs>
@@ -1114,11 +1240,14 @@ export type FloodReportSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   waterLevelCm?: boolean
   photoUrl?: boolean
   description?: boolean
+  reporterName?: boolean
+  reporterPhone?: boolean
+  rejectReason?: boolean
   status?: boolean
   resolvedAt?: boolean
   updatedAt?: boolean
   createdAt?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  user?: boolean | Prisma.FloodReport$userArgs<ExtArgs>
 }, ExtArgs["result"]["floodReport"]>
 
 export type FloodReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1130,11 +1259,14 @@ export type FloodReportSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   waterLevelCm?: boolean
   photoUrl?: boolean
   description?: boolean
+  reporterName?: boolean
+  reporterPhone?: boolean
+  rejectReason?: boolean
   status?: boolean
   resolvedAt?: boolean
   updatedAt?: boolean
   createdAt?: boolean
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  user?: boolean | Prisma.FloodReport$userArgs<ExtArgs>
 }, ExtArgs["result"]["floodReport"]>
 
 export type FloodReportSelectScalar = {
@@ -1146,44 +1278,50 @@ export type FloodReportSelectScalar = {
   waterLevelCm?: boolean
   photoUrl?: boolean
   description?: boolean
+  reporterName?: boolean
+  reporterPhone?: boolean
+  rejectReason?: boolean
   status?: boolean
   resolvedAt?: boolean
   updatedAt?: boolean
   createdAt?: boolean
 }
 
-export type FloodReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "latitude" | "longitude" | "address" | "waterLevelCm" | "photoUrl" | "description" | "status" | "resolvedAt" | "updatedAt" | "createdAt", ExtArgs["result"]["floodReport"]>
+export type FloodReportOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "latitude" | "longitude" | "address" | "waterLevelCm" | "photoUrl" | "description" | "reporterName" | "reporterPhone" | "rejectReason" | "status" | "resolvedAt" | "updatedAt" | "createdAt", ExtArgs["result"]["floodReport"]>
 export type FloodReportInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  user?: boolean | Prisma.FloodReport$userArgs<ExtArgs>
   votes?: boolean | Prisma.FloodReport$votesArgs<ExtArgs>
   comments?: boolean | Prisma.FloodReport$commentsArgs<ExtArgs>
   photo?: boolean | Prisma.FloodReport$photoArgs<ExtArgs>
   _count?: boolean | Prisma.FloodReportCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type FloodReportIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  user?: boolean | Prisma.FloodReport$userArgs<ExtArgs>
 }
 export type FloodReportIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  user?: boolean | Prisma.FloodReport$userArgs<ExtArgs>
 }
 
 export type $FloodReportPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "FloodReport"
   objects: {
-    user: Prisma.$UserPayload<ExtArgs>
+    user: Prisma.$UserPayload<ExtArgs> | null
     votes: Prisma.$ReportVerificationPayload<ExtArgs>[]
     comments: Prisma.$ReportCommentPayload<ExtArgs>[]
     photo: Prisma.$ReportPhotoPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    userId: string
+    userId: string | null
     latitude: number
     longitude: number
     address: string
     waterLevelCm: number
     photoUrl: string
     description: string
+    reporterName: string | null
+    reporterPhone: string | null
+    rejectReason: string | null
     status: string
     resolvedAt: Date | null
     updatedAt: Date
@@ -1582,7 +1720,7 @@ readonly fields: FloodReportFieldRefs;
  */
 export interface Prisma__FloodReportClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  user<T extends Prisma.FloodReport$userArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FloodReport$userArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   votes<T extends Prisma.FloodReport$votesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FloodReport$votesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReportVerificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   comments<T extends Prisma.FloodReport$commentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FloodReport$commentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReportCommentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   photo<T extends Prisma.FloodReport$photoArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.FloodReport$photoArgs<ExtArgs>>): Prisma.Prisma__ReportPhotoClient<runtime.Types.Result.GetResult<Prisma.$ReportPhotoPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -1623,6 +1761,9 @@ export interface FloodReportFieldRefs {
   readonly waterLevelCm: Prisma.FieldRef<"FloodReport", 'Int'>
   readonly photoUrl: Prisma.FieldRef<"FloodReport", 'String'>
   readonly description: Prisma.FieldRef<"FloodReport", 'String'>
+  readonly reporterName: Prisma.FieldRef<"FloodReport", 'String'>
+  readonly reporterPhone: Prisma.FieldRef<"FloodReport", 'String'>
+  readonly rejectReason: Prisma.FieldRef<"FloodReport", 'String'>
   readonly status: Prisma.FieldRef<"FloodReport", 'String'>
   readonly resolvedAt: Prisma.FieldRef<"FloodReport", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"FloodReport", 'DateTime'>
@@ -2025,6 +2166,25 @@ export type FloodReportDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Limit how many FloodReports to delete.
    */
   limit?: number
+}
+
+/**
+ * FloodReport.user
+ */
+export type FloodReport$userArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "./Header";
 import FloodList from "./FloodList";
 import DropMascot from "./DropMascot";
+import ThanksCard from "./ThanksCard";
 import ReportForm from "./ReportForm";
 import QuickReport from "./QuickReport";
 import RoutePanel, { type RouteMode } from "./RoutePanel";
@@ -37,7 +37,7 @@ import {
   type Verdict,
 } from "@/lib/reports";
 import type { Severity } from "@/lib/types";
-import { displayAddress, drainEstimateLine, severityOf } from "@/lib/flood";
+import { displayAddress, drainEstimateLine, filterReportForList, floodAdvice, type ReportStatusFilter } from "@/lib/flood";
 import { useSession } from "@/lib/auth-client";
 
 /* Bản đồ chỉ render ở client (Leaflet cần window). */
@@ -73,14 +73,13 @@ const RISK_FLAG_LABEL: Record<string, string> = {
 };
 
 export default function FloodApp() {
-  const router = useRouter();
   const { data: session } = useSession();
   /* Quyen admin chi de an/hien giao dien: Better Auth dua role vao phien
      (additionalFields role, input: false); server kiem tra lai truoc moi
      thao tac ghi nen khong the tu nang quyen tu client. */
   const isAdmin = (session?.user as { role?: unknown } | undefined)?.role === "ADMIN";
   const [liveOn, setLiveOn] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "RESOLVED" | "DISPUTED">("ALL");
+  const [statusFilter, setStatusFilter] = useState<ReportStatusFilter>("ALL");
   const { reports, lastSync, loadError, saving, refresh, change, outboxCount, flushOutbox, refreshOutbox } = useReports(liveOn, statusFilter === "DISPUTED");
   /* Vung hay ngap (05/12/2026): lop vinh vien tu bao cao that, mac dinh bat. */
   const { zones } = useFloodZones(liveOn);
@@ -130,10 +129,14 @@ export default function FloodApp() {
 
   /* Vừa đăng nhập xong: lớp phủ sáng mờ dần để bản đồ mở ra từ trang đăng nhập. */
   const [showCosmic, setShowCosmic] = useState(false);
-  /* Chuyển trang sang giới thiệu: trang bản đồ thu nhỏ + mờ dần rồi mới
-     chuyển; quay lại từ giới thiệu thì bản đồ phóng to dần hiện ra. */
-  const [pageLeaving, setPageLeaving] = useState(false);
+  /* Quay lại từ trang giới thiệu: bản đồ phóng to dần hiện ra. */
   const [pageEntering, setPageEntering] = useState(false);
+  /* Khung chat "Hoi Giot Nho": mo tu muc o day sidebar (05/12/2026). */
+  const [chatOpen, setChatOpen] = useState(false);
+  /* Ten khu vuc dang xem (05/12/2026, theo mau): lay tu tam ban do hien
+     tai qua reverse-geocode; chua biet thi "TP. Ho Chi Minh". */
+  const [locationLabel, setLocationLabel] = useState("TP. Hồ Chí Minh");
+  const locationCenterRef = useRef<{ lat: number; lng: number } | null>(null);
   /* Ref chống StrictMode gọi effect 2 lần lúc mount: lần 1 đã đọc + xóa cờ
      và đặt timeout, lần 2 chạy lại thì không còn cờ nên state kẹt true mãi. */
   const enteringHandledRef = useRef(false);
@@ -151,18 +154,6 @@ export default function FloodApp() {
     setPageEntering(true);
     window.setTimeout(() => setPageEntering(false), 600);
   }, []);
-  function goToIntro() {
-    if (pageLeaving) return;
-    setPageLeaving(true);
-    try {
-      window.sessionStorage.setItem("pageEnter", "zoom-in");
-    } catch {
-      /* bỏ qua nếu không ghi được sessionStorage */
-    }
-    window.setTimeout(() => {
-      router.push("/gioi-thieu");
-    }, 500);
-  }
   /* Chống StrictMode gọi effect 2 lần: lần 1 đã đọc + xóa cờ và đặt timeout,
      lần 2 chạy lại thì không còn cờ nên state kẹt true mãi. */
   const cosmicHandledRef = useRef(false);
@@ -259,7 +250,6 @@ export default function FloodApp() {
   }
 
   const selected = reports.find((r) => r.id === selectedId) ?? null;
-  const selectedSev = selected ? severityOf(selected.waterLevelCm) : null;
   const activeRouteList = routeModes[activeRouteMode];
   const activeRoute = activeRouteList ? activeRouteList[routeModeIdx[activeRouteMode]] ?? null : null;
   const hasRoute = routeModes.driving !== null || routeModes.foot !== null;
@@ -272,27 +262,36 @@ export default function FloodApp() {
     [mapBounds],
   );
 
+  /* Ten khu vuc dang xem (05/12/2026): lay ten phuong/quan/thanh pho
+     that tu tam ban do (reverse-geocode, cho 1,5 giay sau khi dung keo
+     va chi goi lai khi tam dich hon 500 m) — khong doan mo ten. */
+  useEffect(() => {
+    const prev = locationCenterRef.current;
+    if (prev) {
+      const movedKm =
+        Math.sqrt((mapCenter.lat - prev.lat) ** 2 + (mapCenter.lng - prev.lng) ** 2) * 111;
+      if (movedKm < 0.5) return;
+    }
+    const t = window.setTimeout(() => {
+      void reverseGeocodeDetail(mapCenter.lat, mapCenter.lng).then((detail) => {
+        if (!detail) return;
+        const parts = [detail.suburb, detail.cityDistrict, detail.city].filter(Boolean);
+        if (parts.length > 0) {
+          setLocationLabel(parts.join(", "));
+          locationCenterRef.current = mapCenter;
+        }
+      });
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [mapCenter]);
+
+  /* Loc danh sach theo chip trang thai + muc ngap + o tim kiem — logic
+     nam trong ham thuan filterReportForList (src/lib/flood.ts, co test). */
   const filtered = useMemo(() => {
     return reports
-      .filter((r) => {
-        // Hang doi duyet: bao cao cho duyet / bi tu choi khong hien trong
-        // danh sach cong khai (ke ca voi quan tri vien — hang doi nam o
-        // trang /admin).
-        if (r.status === "PENDING" || r.status === "REJECTED") return false;
-        if (statusFilter === "DISPUTED") return r.hidden;
-        if (r.hidden && !r.isOwner && r.myVerdict === null && !isAdmin) return false;
-        return statusFilter === "ALL" ? true : (r.status ?? "ACTIVE") === statusFilter;
-      })
-      .filter((r) =>
-        severityFilter === "all" ? true : severityOf(r.waterLevelCm).key === severityFilter,
-      )
-      .filter((r) =>
-        query.trim() === ""
-          ? true
-          : r.address.toLowerCase().includes(query.trim().toLowerCase()),
-      )
+      .filter((r) => filterReportForList(r, { statusFilter, severityFilter, query, isAdmin }))
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  }, [reports, statusFilter, severityFilter, query]);
+  }, [reports, statusFilter, severityFilter, query, isAdmin]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -355,18 +354,6 @@ export default function FloodApp() {
       setCommentBusy(false);
     }
   }
-
-  /* Số liệu live cho dải thống kê kiểu dashboard: tổng điểm, điểm nặng, mới nhất. */
-  const statTotal = visibleReports.length;
-  const statSevere = visibleReports.filter((r) => severityOf(r.waterLevelCm).key === "nang").length;
-  const statLatest = useMemo(() => {
-    if (visibleReports.length === 0) return null;
-    let latest = visibleReports[0];
-    for (const r of visibleReports) {
-      if (+new Date(r.createdAt) > +new Date(latest.createdAt)) latest = r;
-    }
-    return latest.createdAt;
-  }, [visibleReports]);
 
   function handleSelect(id: string) {
     const r = reports.find((x) => x.id === id);
@@ -568,87 +555,140 @@ export default function FloodApp() {
   return (
     <div
       className={
-        "map-dark map-dark-bg flex h-dvh flex-col font-sans text-ink" +
-        (pageLeaving ? " page-leaving" : "") +
+        "map-dark map-page-bg flex min-h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
         (pageEntering ? " page-entering" : "")
       }
     >
       <Header
         user={session?.user ? { name: session.user.name, email: session.user.email } : null}
-        onReport={startReport}
-        onIntro={goToIntro}
+        isAdmin={isAdmin}
       />
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="order-2 flex min-h-0 w-full flex-1 flex-col border-t border-line bg-white lg:order-1 lg:w-[380px] lg:flex-none lg:shrink-0 lg:border-r lg:border-t-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-5">
+        <aside className="glass order-2 flex min-h-0 w-full flex-none flex-col overflow-hidden rounded-[26px] lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
           {isAdmin ? (
             <a
               href="/admin"
-              className="flex shrink-0 items-center justify-between border-b border-line bg-brand-light px-4 py-2.5 text-sm font-bold text-brand-dark hover:brightness-110"
+              className="flex shrink-0 items-center justify-between rounded-t-[26px] bg-[#E9F4F7] px-5 py-2.5 text-sm font-bold text-[#328A7B] hover:brightness-95"
             >
               <span>Mở trang quản trị</span>
               <span aria-hidden="true">&gt;</span>
             </a>
           ) : null}
-          <div className="flex shrink-0 border-b border-line">
+          {sidebarTab === "list" ? (
+            <div className="shrink-0 px-5 pb-1 pt-5">
+              <h2 className="text-[22px] font-bold leading-tight text-ink">Quanh bạn lúc này</h2>
+              <p className="mt-1 text-sm text-[#587286]">{locationLabel}</p>
+            </div>
+          ) : null}
+          <div className="flex shrink-0 items-end gap-4 px-5 pt-3">
             <button
               type="button"
               onClick={() => setSidebarTab("list")}
               className={
-                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
-                (sidebarTab === "list"
-                  ? "tab-active -mb-px border-b-2 border-transparent"
-                  : "text-muted hover:text-ink")
+                "flex items-center gap-1.5 pb-2.5 pt-1 text-[13px] font-semibold transition " +
+                (sidebarTab === "list" ? "tab-active" : "text-[#587286] hover:text-ink")
               }
             >
-              Điểm ngập ({filtered.length})
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 22S4 15 4 9a8 8 0 1 1 16 0c0 6-8 13-8 13Z" />
+                <circle cx="12" cy="9" r="2.8" />
+              </svg>
+              Điểm ngập
             </button>
             <button
               type="button"
               onClick={() => setSidebarTab("route")}
               className={
-                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
-                (sidebarTab === "route"
-                  ? "tab-active -mb-px border-b-2 border-transparent"
-                  : "text-muted hover:text-ink")
+                "flex items-center gap-1.5 pb-2.5 pt-1 text-[13px] font-semibold transition " +
+                (sidebarTab === "route" ? "tab-active" : "text-[#587286] hover:text-ink")
               }
             >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="5" cy="5" r="2" />
+                <circle cx="19" cy="19" r="2" />
+                <path d="M8 5h8a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h8" />
+              </svg>
               Tìm đường
-              {hasRoute ? <span className="ml-1 inline-block h-2 w-2 rounded-full bg-brand" /> : null}
+              {hasRoute ? <span className="ml-0.5 inline-block h-2 w-2 rounded-full bg-brand" /> : null}
             </button>
             <button
               type="button"
               onClick={() => setSidebarTab("shop")}
               className={
-                "flex-1 px-1.5 py-3 text-xs font-bold sm:text-sm " +
-                (sidebarTab === "shop"
-                  ? "tab-active -mb-px border-b-2 border-transparent"
-                  : "text-muted hover:text-ink")
+                "flex items-center gap-1.5 pb-2.5 pt-1 text-[13px] font-semibold transition " +
+                (sidebarTab === "shop" ? "tab-active" : "text-[#587286] hover:text-ink")
               }
             >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="7" width="16" height="15" rx="4" />
+                <path d="M8 8V6a4 4 0 0 1 8 0v2" />
+              </svg>
               Mua nhanh
             </button>
           </div>
           {sidebarTab === "list" ? (
-            <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
-              <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-line px-4 py-3">
-                <div className="stat-card">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Điểm ngập</p>
-                  <p className="stat-num mt-0.5 text-xl font-extrabold">{statTotal}</p>
+            <>
+              {/* Chip loc trang thai (theo mau): 1 cum nen #EDF5F7 — Tat ca /
+                  Dang ngap / Da rut. Chip dang chon thi chu dam mau ink. */}
+              <div className="shrink-0 px-5 pt-4">
+                <div className="flex items-center justify-between rounded-[14px] bg-[#EDF5F7] px-2 py-1">
+                  {([
+                    { key: "ALL", label: "Tất cả" },
+                    { key: "ACTIVE", label: "Đang ngập" },
+                    { key: "RESOLVED", label: "Đã rút" },
+                  ] as const).map((st) => (
+                    <button
+                      key={st.key}
+                      type="button"
+                      onClick={() => setStatusFilter(st.key)}
+                      className={
+                        "flex-1 rounded-[10px] px-2 py-2 text-sm transition " +
+                        (statusFilter === st.key
+                          ? "bg-white font-semibold text-ink shadow-sm"
+                          : "font-normal text-[#587286] hover:text-ink")
+                      }
+                    >
+                      {st.label}
+                    </button>
+                  ))}
                 </div>
-                <div className="stat-card">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Nặng</p>
-                  <p className="mt-0.5 text-xl font-extrabold text-red-500">{statSevere}</p>
+                {/* Loc muc ngap + diem bi an: giu tinh nang cu, dang vien
+                    nho gon duoi cum chip trang thai. */}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setSeverityFilter(f.key)}
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                        severityFilter === f.key
+                          ? "border-transparent bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-md shadow-sky-500/30"
+                          : "border-line bg-white text-ink hover:-translate-y-px hover:bg-bg hover:shadow-sm"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter(statusFilter === "DISPUTED" ? "ALL" : "DISPUTED")}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                      statusFilter === "DISPUTED"
+                        ? "border-sky-300 bg-sky-100 text-sky-700"
+                        : "border-line bg-white text-muted hover:text-ink"
+                    }`}
+                  >
+                    Bị ẩn
+                  </button>
                 </div>
-                <div className="stat-card">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Mới nhất</p>
-                  <p className="mt-0.5 truncate text-sm font-bold">
-                    {statLatest ? <TimeAgo date={statLatest} /> : "—"}
-                  </p>
-                </div>
+                <p className="mt-2 text-xs text-[#587286]">
+                  {filtered.length} điểm ngập · điểm càng cũ càng mờ
+                </p>
               </div>
+              <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
               <DigestCard />
               <RainForecast />
-              <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-2">
+              <div className="mx-5 mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#E7EFF2] bg-white px-3 py-2">
                 <span className="relative flex h-2.5 w-2.5">
                   {liveOn && !loadError && lastSync ? (
                     <>
@@ -675,83 +715,36 @@ export default function FloodApp() {
                   {liveOn ? "Tạm dừng" : "Bật lại"}
                 </button>
               </div>
-              {loadError && <div role="alert" className="border-b border-line px-4 py-2 text-xs text-amber-700">
+              {loadError && <div role="alert" className="mx-5 mt-3 rounded-[14px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
                 {loadError} <button className="font-bold underline" onClick={() => void refresh()}>Thử lại</button>
               </div>}
-              <div className="border-b border-line p-4">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm đường, khu vực…"
-              className="input-pretty"
-            />
-            <div className="mt-2 flex flex-wrap gap-2">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  onClick={() => setSeverityFilter(f.key)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                    severityFilter === f.key
-                    ? "border-transparent bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-md shadow-sky-500/30"
-                      : "border-line bg-white text-ink hover:-translate-y-px hover:bg-bg hover:shadow-sm"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {([
-                { key: "ALL", label: "Mọi trạng thái" },
-                { key: "ACTIVE", label: "Đang ngập" },
-                { key: "RESOLVED", label: "Đã rút" },
-                { key: "DISPUTED", label: "Tranh cãi (bị ẩn)" },
-              ] as const).map((st) => (
-                <button
-                  key={st.key}
-                  type="button"
-                  onClick={() => setStatusFilter(st.key)}
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                    statusFilter === st.key
-                      ? "border-sky-300 bg-sky-100 text-sky-700"
-                      : "border-line bg-bg text-muted hover:text-ink"
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted">
-              {filtered.length} điểm ngập · điểm càng cũ càng mờ
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <AlertBadge center={mapCenter} loggedIn={!!session} onToast={setLiveToast} />
-              {outboxCount > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
+                <AlertBadge center={mapCenter} loggedIn={!!session} onToast={setLiveToast} />
+                {outboxCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => void flushOutbox()}
+                    className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700"
+                  >
+                    {outboxCount} báo cáo đang đợi mạng · Gửi lại
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => void flushOutbox()}
-                  className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700"
+                  onClick={handleToggleEateries}
+                  className={
+                    "rounded-full border px-3 py-1 text-xs font-bold " +
+                    (showEateries
+                      ? "border-amber-500 bg-amber-100 text-amber-800"
+                      : "border-line bg-white text-ink hover:bg-bg")
+                  }
                 >
-                  {outboxCount} báo cáo đang đợi mạng · Gửi lại
+                  Quán ăn {showEateries ? "(" + eateries.length + ")" : ""}
                 </button>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleEateries}
-              className={
-                "mt-2 rounded-full border px-3 py-1 text-xs font-bold " +
-                (showEateries
-                  ? "border-amber-500 bg-amber-100 text-amber-800"
-                  : "border-line bg-white text-ink hover:bg-bg")
-              }
-            >
-              Quán ăn {showEateries ? "(" + eateries.length + ")" : ""}
-            </button>
-          </div>
+              </div>
 
-          {selected && selectedSev ? (
-            <div className="card card-accent animate-fade-up mx-3 mt-3 border-b border-line p-4">
+          {selected ? (
+            <div className="glass animate-fade-up mx-5 mt-4 rounded-[20px] p-4">
               {selected.photoUrl ? (
                 <img
                   src={selected.photoUrl}
@@ -759,15 +752,27 @@ export default function FloodApp() {
                   className="mb-3 h-36 w-full rounded-xl object-cover shadow-sm ring-1 ring-line"
                 />
               ) : null}
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-base font-bold leading-snug">{displayAddress(selected)}</h2>
-                <span className={"shrink-0 " + selectedSev.chip}>
-                  {selectedSev.label} · {selected.waterLevelCm} cm
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-muted">
-                <TimeAgo date={selected.createdAt} suffix=" · " />
-                báo bởi {selected.authorName}
+              <span
+                className={
+                  "inline-block rounded-full px-2.5 py-1 text-xs font-semibold " +
+                  (selected.status === "RESOLVED" ? "bg-[#EAF6F1] text-[#328A7B]" : "bg-[#FFF0E4] text-[#EA580C]")
+                }
+              >
+                {selected.status === "RESOLVED" ? "Đã rút" : "Đang ngập"}
+              </span>
+              <h2 className="mt-2 text-[21px] font-bold leading-snug">{displayAddress(selected)}</h2>
+              <p className="mt-1 text-sm text-[#587286]">
+                {selected.waterLevelCm} cm · {floodAdvice(selected.waterLevelCm, selected.status === "RESOLVED")}
+              </p>
+              <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-[#328A7B]">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="8" cy="8" r="8" fill="#328A7B" />
+                  <path d="M4.5 8.2 7 10.7 11.5 5.8" stroke="#fff" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {selected.confirmCount} người xác nhận
+              </p>
+              <p className="mt-1 text-xs text-[#587286]">
+                Báo <TimeAgo date={selected.createdAt} /> · báo bởi {selected.authorName}
               </p>
               {selected.description ? (
                 <p className="mt-2 text-sm">{selected.description}</p>
@@ -892,8 +897,10 @@ export default function FloodApp() {
             </div>
           ) : null}
 
-              {(lastSync || reports.length > 0) && <FloodList reports={filtered} selectedId={selectedId} onSelect={handleSelect} />}
+              {(lastSync || reports.length > 0) && <FloodList reports={filtered} selectedId={selectedId} onSelect={handleSelect} reportAreas={reportAreas} />}
+              <ThanksCard />
             </div>
+            </>
           ) : sidebarTab === "route" ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {(!lastSync || loadError) && <p className="mb-2 text-xs text-amber-700">Dữ liệu ngập chưa đồng bộ. Kiểm tra điều kiện thực tế trước khi đi.</p>}
@@ -924,11 +931,36 @@ export default function FloodApp() {
               onToast={setLiveToast}
             />
           ) : null}
+          {/* Chan sidebar (theo mau): nut bao day du cam gradient + muc
+              mo khung chat "Hoi Giot Nho". */}
+          <div className="shrink-0 px-5 pb-5 pt-3">
+            <button
+              type="button"
+              onClick={startReport}
+              className="btn-cta btn-sheen flex w-full items-center justify-center gap-2 rounded-[18px] px-5 py-3.5 text-base font-semibold text-white shadow-lg"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Báo điểm ngập
+            </button>
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              className="mt-4 flex w-full items-center justify-between rounded-[16px] px-1 py-1 text-left transition hover:bg-[#F2FAF8]"
+            >
+              <span className="text-sm font-semibold text-ink">Hỏi Giọt Nhỏ</span>
+              <DropMascot size={36} />
+            </button>
+          </div>
         </aside>
 
-        <main className="relative isolate order-1 h-[44dvh] min-w-0 shrink-0 overflow-hidden lg:order-2 lg:h-auto lg:flex-1">
+        <main className="relative isolate order-1 h-[44dvh] min-w-0 shrink-0 overflow-hidden rounded-[26px] lg:order-2 lg:h-auto lg:flex-1">
           <FloodMap
             reports={filtered.filter((r) => !r.hidden)}
+            query={query}
+            onQueryChange={setQuery}
+            onToast={setLiveToast}
             selectedId={selectedId}
             onSelect={handleSelect}
             focus={focus}
@@ -955,15 +987,6 @@ export default function FloodApp() {
             showZones={showZones}
             onToggleZones={() => setShowZones((v) => !v)}
           />
-          <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
-            <span className="map-word bottom-2 left-4 text-[64px] lg:text-[110px]">NGẬP</span>
-            <span className="map-ring right-24 top-20 h-20 w-20" />
-            <span className="map-ring bottom-24 right-12 h-12 w-12" style={{ animationDelay: "-3s" }} />
-            <span className="map-particle left-[15%] top-[20%] h-1.5 w-1.5" style={{ animationDuration: "9s" }} />
-            <span className="map-particle left-[30%] top-[65%] h-2 w-2" style={{ animationDuration: "12s", animationDelay: "-4s" }} />
-            <span className="map-particle right-[20%] top-[35%] h-1.5 w-1.5" style={{ animationDuration: "10s", animationDelay: "-2s" }} />
-            <span className="map-particle right-[35%] bottom-[15%] h-2 w-2" style={{ animationDuration: "13s", animationDelay: "-6s" }} />
-          </div>
           {picking ? (
             <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg">
               Bấm vào bản đồ để chọn vị trí ngập
@@ -974,19 +997,16 @@ export default function FloodApp() {
               Bấm vào bản đồ để chọn {routePicking === "from" ? "điểm đi" : "điểm đến"}
             </div>
           ) : null}
-          {/* Báo nhanh: nút cam nổi ngay trên nút báo đầy đủ — một chạm
-              là lấy vị trí + gửi, không cần gõ gì. */}
+          {/* Bao nhanh (theo mau): nut cam gradient noi goc duoi-phai ban
+              do — mot cham la lay vi tri + gui, khong can go gi. */}
           <button
             onClick={() => setQuickOpen(true)}
-            className="btn-cta btn-sheen absolute bottom-[5.5rem] right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
+            className="btn-cta btn-sheen absolute bottom-6 right-6 z-10 flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold text-white shadow-lg"
           >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
             Báo nhanh
-          </button>
-          <button
-            onClick={startReport}
-            className="btn-cta btn-sheen absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
-          >
-            + Báo điểm ngập
           </button>
         </main>
       </div>
@@ -1035,6 +1055,8 @@ export default function FloodApp() {
         reports={reports}
         visibleReports={visibleReports}
         loggedIn={!!session}
+        open={chatOpen}
+        onOpenChange={setChatOpen}
         onFocusReport={(id) => handleChatFocus(id)}
         onLoadRoute={handleChatRoute}
       />

@@ -31,7 +31,7 @@ export default function DigestCard() {
 
   if (error) {
     return (
-      <div className="border-b border-line bg-gradient-to-b from-sky-50 to-white px-4 py-3">
+      <div className="glass mx-5 mt-4 rounded-[20px] px-4 py-3">
         <p className="text-xs font-bold">Bản tin ngập hôm nay</p>
         <p className="mt-1 text-xs text-muted">Chưa tải được bản tin hôm nay.</p>
       </div>
@@ -39,14 +39,14 @@ export default function DigestCard() {
   }
   if (!digest) {
     return (
-      <div className="border-b border-line bg-gradient-to-b from-sky-50 to-white px-4 py-3">
+      <div className="glass mx-5 mt-4 rounded-[20px] px-4 py-3">
         <p className="text-xs font-bold">Bản tin ngập hôm nay</p>
         <p className="mt-1 text-xs text-muted">Đang tải bản tin…</p>
       </div>
     );
   }
   return (
-    <div className="border-b border-line bg-gradient-to-b from-sky-50 to-white px-4 py-3">
+    <div className="glass mx-5 mt-4 rounded-[20px] px-4 py-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-bold">Bản tin ngập hôm nay</p>
         <p className="text-[11px] text-muted">{formatDigestDate(digest.date)}</p>
