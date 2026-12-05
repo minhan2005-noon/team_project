@@ -6,7 +6,8 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../auth";
-import { getReports, request, type Report, type ReportInput, type Verdict } from "../api";
+import { getReports, onsiteCountLines, postOnsiteConfirm, request, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
+import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 
 type Point = { latitude: number; longitude: number };
@@ -157,6 +158,29 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
   const map = useRef<MapView>(null);
   const current = reports.data?.find((r) => r.id === selected);
   const vote = useMutation({ mutationFn: ({ report, verdict }: { report: Report; verdict: Verdict }) => request(`/api/reports/${report.id}/verification`, report.myVerdict ? "PATCH" : "POST", { verdict }), onSuccess: () => client.invalidateQueries({ queryKey }), onError: (e) => Alert.alert("Chưa thể xác minh", message(e)) });
+  /* Xac nhan tai cho (05/12/2026): an danh, can dung gan diem (<= 200 m).
+     Vi tri chi lay khi nguoi dung bam nut (khong tu xin quyen khi mo the);
+     2 nut xac nhan chi hien khi dung gan, server kiem tra lai truoc khi
+     ghi nhan. */
+  const [myLoc, setMyLoc] = useState<Point | null>(null);
+  const [locBusy, setLocBusy] = useState(false);
+  const [locError, setLocError] = useState("");
+  async function fetchMyLoc() {
+    setLocBusy(true); setLocError("");
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) { setLocError("Bật quyền vị trí để xác nhận tại chỗ."); return; }
+      const location = await Location.getCurrentPositionAsync({});
+      setMyLoc({ latitude: location.coords.latitude, longitude: location.coords.longitude });
+    } catch { setLocError("Chưa lấy được vị trí. Thử lại sau."); }
+    finally { setLocBusy(false); }
+  }
+  const onsite = useMutation({
+    mutationFn: ({ report, verdict, coords }: { report: Report; verdict: OnsiteVerdict; coords: Point }) =>
+      postOnsiteConfirm(report.id, verdict, coords.latitude, coords.longitude),
+    onSuccess: () => { void client.invalidateQueries({ queryKey }); Alert.alert("Cảm ơn", "Đã ghi nhận xác nhận của bạn."); },
+    onError: (e) => Alert.alert("Chưa ghi nhận được", message(e)),
+  });
   async function submitQuick(point: Point, photoData: string | undefined, level: number) {
     setQuickBusy(true); setQuickError("");
     try {
@@ -224,7 +248,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
         : <Pressable style={styles.signInPill} onPress={onSignIn}><Text style={styles.signInPillText}>Đăng nhập</Text></Pressable>}
     </View>
     <MapView ref={map} style={styles.map} initialRegion={initialRegion} onPress={(event: MapPressEvent) => { if (picking) { setPoint(event.nativeEvent.coordinate); setSelected(null); setPicking(false); } }}>
-      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={displayAddress(report)} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); }} />)}
+      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={displayAddress(report)} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); setMyLoc(null); setLocError(""); }} />)}
       {point && <Marker coordinate={point} pinColor={PIN_PICKED} title="Vị trí đã chọn" />}
       {quickPoint && <Marker coordinate={quickPoint} pinColor={PIN_PICKED} title="Vị trí báo nhanh" />}
     </MapView>
@@ -235,6 +259,24 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       {current && <View style={styles.card}><Text style={styles.cardTitle}>{displayAddress(current)}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`}</Text><Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>
         {user ? <View style={styles.row}><Button secondary disabled={vote.isPending || current.myVerdict === "DUNG"} title="Xác nhận đúng" onPress={() => vote.mutate({ report: current, verdict: "DUNG" })} /><Button secondary disabled={vote.isPending || current.myVerdict === "SAI"} title="Báo sai" onPress={() => vote.mutate({ report: current, verdict: "SAI" })} /></View>
           : <Button secondary title="Đăng nhập để xác minh" onPress={onSignIn} />}
+        {onsiteCountLines(current).map((line) => <Text key={line} style={styles.detail}>{line}</Text>)}
+        {locBusy ? <Text style={styles.detail}>Đang lấy vị trí của bạn…</Text>
+          : myLoc && distanceM(myLoc.latitude, myLoc.longitude, current.latitude, current.longitude) <= ONSITE_RADIUS_M ? (
+            <View style={styles.row}>
+              <Button secondary disabled={onsite.isPending} title="Đúng, đang ngập ở đây" onPress={() => onsite.mutate({ report: current, verdict: "CONFIRM", coords: myLoc })} />
+              <Button secondary disabled={onsite.isPending} title="Đã rút rồi" onPress={() => onsite.mutate({ report: current, verdict: "CLEARED", coords: myLoc })} />
+            </View>
+          ) : myLoc ? (
+            <View>
+              <Text style={styles.detail}>Đứng gần điểm ngập mới xác nhận được (bạn đang cách khoảng {formatDistanceM(distanceM(myLoc.latitude, myLoc.longitude, current.latitude, current.longitude))}).</Text>
+              <Button secondary title="Lấy lại vị trí" onPress={() => void fetchMyLoc()} />
+            </View>
+          ) : (
+            <View>
+              <Text style={styles.detail}>{locError || "Đứng gần điểm ngập để xác nhận tại chỗ."}</Text>
+              <Button secondary title="Lấy vị trí của tôi để xác nhận" onPress={() => void fetchMyLoc()} />
+            </View>
+          )}
       </View>}
       {point && <Text style={styles.info}>Đã chọn: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</Text>}
       <View style={styles.row}><Button secondary title="Chọn trên bản đồ" onPress={() => { setPicking(true); setPoint(null); setSelected(null); }} /><Button secondary title="Vị trí của tôi" onPress={() => void locate()} /></View>

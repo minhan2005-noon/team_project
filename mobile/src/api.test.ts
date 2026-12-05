@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getReports, request } from "./api";
+import { getReports, onsiteCountLines, postOnsiteConfirm, request } from "./api";
 
 vi.mock("./auth", () => ({ baseURL: "https://example.test", authClient: { getCookie: async () => "better-auth.session_token=abc" } }));
 
@@ -27,5 +27,33 @@ describe("kết nối API", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(request("/api/reports")).rejects.toThrow("Phiên đăng nhập đã hết hạn");
     await expect(request("/api/reports/1", "DELETE")).resolves.toBeUndefined();
+  });
+});
+
+describe("xác nhận tại chỗ", () => {
+  it("gửi xác nhận kèm loại và tọa độ GPS", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ report: { id: "r1", onsiteConfirmCount: 1 } }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(postOnsiteConfirm("r1", "CONFIRM", 10.75, 106.65)).resolves.toEqual({
+      report: { id: "r1", onsiteConfirmCount: 1 },
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://example.test/api/reports/r1/onsite-confirm",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ verdict: "CONFIRM", latitude: 10.75, longitude: 106.65 }),
+      }),
+    );
+  });
+
+  it("chỉ hiện dòng số lượt khi có người xác nhận", () => {
+    expect(onsiteCountLines({ onsiteConfirmCount: 0, onsiteClearedCount: 0 })).toEqual([]);
+    expect(onsiteCountLines({ onsiteConfirmCount: 3, onsiteClearedCount: 0 })).toEqual([
+      "✓ 3 người xác nhận đang ngập tại chỗ",
+    ]);
+    expect(onsiteCountLines({ onsiteConfirmCount: 2, onsiteClearedCount: 1 })).toEqual([
+      "✓ 2 người xác nhận đang ngập tại chỗ",
+      "1 người báo đã rút nước",
+    ]);
   });
 });
