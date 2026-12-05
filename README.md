@@ -1,6 +1,6 @@
 # Bản đồ điểm ngập
 
-Người đi đường mở web là thấy bản đồ ngay, đánh dấu vị trí ngập mà không cần đăng nhập; báo cáo mới vào hàng đợi để quản trị viên duyệt rồi mới hiện công khai. Người đã đăng nhập xác minh báo cáo của nhau. Bản đồ hiển thị mức nước do người báo ước lượng, thời điểm ghi nhận và điểm tin cậy. Dịch vụ chấm điểm dùng lượt xác minh và độ mới của báo cáo. Ảnh tải lên được so sánh theo nội dung tệp để nhận ra bản sao giống hệt.
+Người đi đường mở web là thấy bản đồ ngay, đánh dấu vị trí ngập mà không cần đăng nhập; báo cáo mới vào hàng đợi để quản trị viên duyệt rồi mới hiện công khai. Người đã đăng nhập xác minh báo cáo của nhau. Bản đồ hiển thị mức nước do người báo ước lượng, thời điểm ghi nhận và điểm tin cậy. Dịch vụ chấm điểm dùng lượt xác minh và độ mới của báo cáo. 
 
 ## Chạy trên máy bằng Docker
 
@@ -32,7 +32,6 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U flood -d flood < database/s
 | [Database](database/README.md) | PostgreSQL lưu tài khoản, phiên, báo cáo, phiếu và ảnh. |
 | [Docker và môi trường](docker/README.md) | Khởi tạo khóa local, chạy migration, vận hành và kiểm thử tích hợp. |
 | [firmware] | dự kiến sẽ nâng cấp thêm |
-Ảnh chụp không tự cung cấp số đo độ sâu. Mức nước hiển thị là số liệu người dùng nhập. Chức năng tìm đường và nền bản đồ cần kết nối đến các nhà cung cấp bản đồ bên ngoài.
 
 ## Chất lượng và bàn giao M3
 
