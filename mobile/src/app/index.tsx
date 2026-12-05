@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Marker, type MapPressEvent } from "react-native-maps";
+import MapView, { Circle, Marker, type MapPressEvent } from "react-native-maps";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../auth";
-import { getReports, onsiteCountLines, postOnsiteConfirm, request, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
+import { getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines, type FloodZone, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 
@@ -146,6 +146,12 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
 function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () => void }) {
   const client = useQueryClient(); const queryKey = ["reports", user?.id ?? "guest"];
   const reports = useQuery({ queryKey, queryFn: getReports });
+  /* Vung hay ngap (05/12/2026): lop vinh vien tu bao cao that, mac
+     dinh bat, dong bo lai moi 5 phut (vung chi doi khi co bao cao moi
+     duoc duyet). */
+  const zones = useQuery({ queryKey: ["flood-zones"], queryFn: getFloodZones, refetchInterval: 300000 });
+  const [showZones, setShowZones] = useState(true);
+  const [selectedZone, setSelectedZone] = useState<FloodZone | null>(null);
   const [point, setPoint] = useState<Point | null>(null); const [picking, setPicking] = useState(false);
   const [form, setForm] = useState(false); const [selected, setSelected] = useState<string | null>(null);
   /* Bao nhanh (05/12/2026): lay vi tri + chup anh la gui ngay, muc nuoc
@@ -248,9 +254,32 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
         : <Pressable style={styles.signInPill} onPress={onSignIn}><Text style={styles.signInPillText}>Đăng nhập</Text></Pressable>}
     </View>
     <MapView ref={map} style={styles.map} initialRegion={initialRegion} onPress={(event: MapPressEvent) => { if (picking) { setPoint(event.nativeEvent.coordinate); setSelected(null); setPicking(false); } }}>
-      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={displayAddress(report)} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); setMyLoc(null); setLocError(""); }} />)}
+      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={displayAddress(report)} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); setMyLoc(null); setLocError(""); setSelectedZone(null); }} />)}
       {point && <Marker coordinate={point} pinColor={PIN_PICKED} title="Vị trí đã chọn" />}
       {quickPoint && <Marker coordinate={quickPoint} pinColor={PIN_PICKED} title="Vị trí báo nhanh" />}
+      {showZones && zones.data?.map((zone) => (
+        <Circle
+          key={`zone-${zone.centerLat}-${zone.centerLng}`}
+          center={{ latitude: zone.centerLat, longitude: zone.centerLng }}
+          radius={zone.radiusM}
+          strokeColor="#EA580C"
+          fillColor="rgba(234, 88, 12, 0.10)"
+          strokeWidth={2}
+        />
+      ))}
+      {/* Vong tron khong bam duoc (react-native-maps Circle khong co
+          onPress) nen dat them huy hieu so lan ngap o tam vung — bam
+          vao huy hieu thi hien the chi tiet o duoi. */}
+      {showZones && zones.data?.map((zone) => (
+        <Marker
+          key={`zone-badge-${zone.centerLat}-${zone.centerLng}`}
+          coordinate={{ latitude: zone.centerLat, longitude: zone.centerLng }}
+          anchor={{ x: 0.5, y: 0.5 }}
+          onPress={() => { setSelectedZone(zone); setSelected(null); }}
+        >
+          <View style={styles.zoneBadge}><Text style={styles.zoneBadgeText}>{zone.count}</Text></View>
+        </Marker>
+      ))}
     </MapView>
     <ScrollView style={styles.bottom} contentContainerStyle={styles.bottomContent}>
       {picking && <Text style={styles.info}>Chạm vào bản đồ để chọn vị trí ngập.</Text>}
@@ -278,6 +307,9 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
             </View>
           )}
       </View>}
+      {selectedZone && <View style={styles.card}><Text style={styles.cardTitle}>Khu vực từng ngập {selectedZone.count} lần</Text>{zoneLines(selectedZone).map((line) => <Text key={line} style={styles.detail}>{line}</Text>)}<Button secondary title="Đóng" onPress={() => setSelectedZone(null)} /></View>}
+      <View style={styles.row}><Button secondary title={showZones ? `✓ Vùng hay ngập (${zones.data?.length ?? 0})` : "Vùng hay ngập"} onPress={() => setShowZones((v) => !v)} /></View>
+      <Text style={styles.detail}>Vùng từng ngập nhiều lần, từ báo cáo đã có — không phải ngập lúc này. Bấm vào số trên vòng tròn để xem chi tiết.</Text>
       {point && <Text style={styles.info}>Đã chọn: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</Text>}
       <View style={styles.row}><Button secondary title="Chọn trên bản đồ" onPress={() => { setPicking(true); setPoint(null); setSelected(null); }} /><Button secondary title="Vị trí của tôi" onPress={() => void locate()} /></View>
       <Button title="Báo nhanh" onPress={() => void startQuick()} />
@@ -313,5 +345,6 @@ const styles = StyleSheet.create({
   header: { backgroundColor: NAVY, paddingHorizontal: 18, paddingVertical: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }, headerTitle: { fontSize: 22, color: "white", fontWeight: "800" }, headerSub: { fontSize: 12, color: "#B9D4E4" }, headerAction: { color: CYAN, fontWeight: "700", fontSize: 16 }, signInPill: { backgroundColor: CYAN, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16 }, signInPillText: { color: NAVY, fontWeight: "800", fontSize: 15 },
   map: { flex: 1, minHeight: 230 }, bottom: { maxHeight: "43%" }, bottomContent: { padding: 16, gap: 6 },
   card: { backgroundColor: "white", borderRadius: 16, padding: 16, gap: 6, borderWidth: 1, borderColor: BORDER }, cardTitle: { fontSize: 19, fontWeight: "800", color: INK }, detail: { color: MUTED, lineHeight: 22, fontSize: 16 }, caption: { color: MUTED, fontSize: 13, textAlign: "center" },
+  zoneBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#EA580C", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "white" }, zoneBadgeText: { color: "white", fontWeight: "800", fontSize: 14 },
   emptyCard: { backgroundColor: "white", borderRadius: 16, padding: 20, gap: 6, borderWidth: 1, borderColor: BORDER, alignItems: "center" }, emptyTitle: { fontSize: 19, fontWeight: "800", color: INK }, emptyText: { color: MUTED, fontSize: 16, lineHeight: 22, textAlign: "center" },
 });

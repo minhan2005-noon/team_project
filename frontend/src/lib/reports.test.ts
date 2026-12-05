@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { postOnsiteConfirm, reportRequest } from "./reports";
+import { fetchFloodZones, postOnsiteConfirm, reportRequest } from "./reports";
 afterEach(() => vi.unstubAllGlobals());
 it("explains expired sessions", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", {status:401})));
@@ -40,4 +40,14 @@ it("surfaces the server message when too far from the point", async () => {
   await expect(postOnsiteConfirm("r1", "CLEARED", 10.8, 106.7)).rejects.toThrow(
     "Bạn cần đứng gần điểm ngập mới xác nhận được.",
   );
+});
+it("fetches flood-prone zones from the public endpoint", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ zones: [{ centerLat: 10.75, centerLng: 106.65, radiusM: 120, count: 3, lastAt: "2026-12-03T10:00:00.000Z", streets: ["Đường A"] }] }), { status: 200 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(fetchFloodZones()).resolves.toEqual({
+    zones: [{ centerLat: 10.75, centerLng: 106.65, radiusM: 120, count: 3, lastAt: "2026-12-03T10:00:00.000Z", streets: ["Đường A"] }],
+  });
+  expect(fetchMock).toHaveBeenCalledWith("/api/flood-zones", expect.objectContaining({ method: "GET" }));
 });

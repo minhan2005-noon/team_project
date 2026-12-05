@@ -37,6 +37,7 @@ import {
   transaction,
 } from "./reports.js";
 import { loadPhoto } from "./photos.js";
+import { listFloodZones } from "./zones.js";
 import { cancelReservation, createReservation, listShop } from "./shop.js";
 import { listAuditAndSecurity } from "./audit.js";
 import {
@@ -71,6 +72,8 @@ function isPublicRoute(method, pathname) {
   if (method === "GET" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/comments\/?$/.test(pathname)) return true;
   // Xac nhan tai cho (05/12/2026): an danh, khong can dang nhap.
   if (method === "POST" && /^\/api\/reports\/[a-zA-Z0-9_-]+\/onsite-confirm\/?$/.test(pathname)) return true;
+  // Vung hay ngap (05/12/2026): xem cong khai, khong can dang nhap.
+  if (method === "GET" && /^\/api\/flood-zones\/?$/.test(pathname)) return true;
   if (method === "GET" && /^\/api\/shop\/?$/.test(pathname)) return true;
   return false;
 }
@@ -254,6 +257,13 @@ export function createApi({
         if (method !== "GET") methodNotAllowed(res, "GET");
         if (!isAdmin) throw new HttpError(403, "Chỉ quản trị viên mới xuất được dữ liệu này.");
         return json(res, 200, await exportVotes(pool));
+      }
+
+      // Vung hay ngap (05/12/2026): tinh truc tiep tu bao cao da duyet,
+      // khong can dang nhap; gioi han doc chung 180/phut da ap dung o tren.
+      if (/^\/api\/flood-zones\/?$/.test(url.pathname)) {
+        if (method !== "GET") methodNotAllowed(res, "GET");
+        return json(res, 200, await listFloodZones(pool));
       }
 
       // Comment delete route: /api/reports/:id/comments/:commentId
