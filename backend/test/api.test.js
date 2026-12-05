@@ -7,6 +7,7 @@ import pg from "pg";
 import { createApi } from "../src/app.js";
 import { createOnsiteConfirm, transaction } from "../src/reports.js";
 import { clusterFloodZones, ZONE_MIN_REPORTS, ZONE_RADIUS_M } from "../src/zones.js";
+import { DRAIN_CITY_MIN, DRAIN_NEARBY_MIN, DRAIN_NEARBY_RADIUS_M, estimateDrainHours } from "../src/drain.js";
 import { isValidVietnamesePhone, normalizeVietnamesePhone } from "../src/validation.js";
 
 async function listen(server, t) {
@@ -402,6 +403,51 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal(afterCleanup.zones.length, 1);
   assert.equal(afterCleanup.zones[0].count, 3);
   assert.deepEqual(afterCleanup.zones[0].streets, ["[DỮ LIỆU MẪU] Đường Phạm Đình Hổ, Quận 6", "Hậu Giang"]);
+
+  // Du bao rut nuoc (05/12/2026): uoc luong chi tu lich su rut nuoc
+  // that — chen truc tiep 5 bao cao RESOLVED co createdAt/resolvedAt
+  // co dinh (test moi co the dat gio rut chinh xac; tao qua API thi
+  // createdAt va resolvedAt gan nhu cung luc nen khong do duoc).
+  const drainHours = (h) => `2026-12-01T${String(h).padStart(2, "0")}:00:00.000Z`;
+  for (const [id, lat, lng, hours] of [
+    ["drain-test-1", 10.7502, 106.6512, 2],
+    ["drain-test-2", 10.7503, 106.6511, 4],
+    ["drain-test-3", 10.7501, 106.6514, 6],
+  ]) {
+    await pool.query(
+      `INSERT INTO flood_report (id, latitude, longitude, address, "waterLevelCm", status, "createdAt", "resolvedAt", "updatedAt")
+       VALUES ($1, $2, $3, 'Đường Dự Báo Rút Nước', 20, 'RESOLVED', '2026-12-01T00:00:00.000Z', $4, '2026-12-01T06:00:00.000Z')`,
+      [id, lat, lng, drainHours(hours)],
+    );
+  }
+  const listed = (await request("GET", list + "?limit=250", null, undefined, 200)).reports;
+  // Diem mau Pham Dinh Ho cach cum rut gan nhat vai chuc met: trung vi
+  // cua [2, 4, 6] gio = 4 gio.
+  const phamDinhHo = listed.find((r) => r.id === "demo-q6-pham-dinh-ho");
+  assert.equal(phamDinhHo.estimatedClearInHours, 4);
+  // Hau Giang cach cum rut gan nhat hon 1 km, moi co 3 bao da rut
+  // (< 5) nen chua co uoc luong toan thanh pho -> null.
+  // (Tim theo id diem mau: trong test da co bao cao that cung ten
+  // "Hậu Giang" o (10.75,106.65), gan cum rut hon.)
+  const hauGiang = listed.find((r) => r.id === "demo-q6-hau-giang");
+  assert.equal(hauGiang.estimatedClearInHours, null);
+  // Them 2 bao da rut o xa (tong 5) -> Hau Giang co uoc luong toan
+  // thanh pho: trung vi cua [1, 2, 4, 6, 10] = 4.
+  for (const [id, hours] of [["drain-test-4", 1], ["drain-test-5", 10]]) {
+    await pool.query(
+      `INSERT INTO flood_report (id, latitude, longitude, address, "waterLevelCm", status, "createdAt", "resolvedAt", "updatedAt")
+       VALUES ($1, 10.8, 106.7, 'Đường Xa', 20, 'RESOLVED', '2026-12-01T00:00:00.000Z', $2, '2026-12-01T10:00:00.000Z')`,
+      [id, drainHours(hours)],
+    );
+  }
+  const listed2 = (await request("GET", list + "?limit=250", null, undefined, 200)).reports;
+  assert.equal(listed2.find((r) => r.id === "demo-q6-hau-giang").estimatedClearInHours, 4);
+  // Bao cao PENDING khong co uoc luong (admin xem duoc nhung van null).
+  const pendingDrain = (await request("POST", list, "reader",
+    { address: "Đường Dự Báo Rút Nước", latitude: 10.7502, longitude: 106.6512, waterLevelCm: 20 }, 201)).report;
+  assert.equal((await request("GET", list + "/" + pendingDrain.id, "admin", undefined, 200)).report.estimatedClearInHours, null);
+  await request("DELETE", list + "/" + pendingDrain.id, "admin", undefined, 204);
+  await pool.query("DELETE FROM flood_report WHERE id LIKE 'drain-test-%'");
 });
 
 // Vung hay ngap (05/12/2026): gom nhom thuan — khong can DB.
@@ -447,4 +493,47 @@ test("Vùng hay ngập: gom 3 báo cáo gần nhau, dưới ngưỡng thì khôn
     close(10.7502, 106.65, "Đường B", "2026-12-03T10:00:00.000Z"),
     { id: "x", latitude: null, longitude: 106.65, address: "Lỗi", createdAt: "2026-12-03T12:00:00.000Z" },
   ]).length, 1);
+});
+
+// Du bao rut nuoc (05/12/2026): uoc luong thuan — khong can DB.
+test("Dự báo rút nước: trung vị gần đó, rồi toàn thành phố, thiếu lịch sử thì null", () => {
+  assert.equal(DRAIN_NEARBY_RADIUS_M, 1000);
+  assert.equal(DRAIN_NEARBY_MIN, 3);
+  assert.equal(DRAIN_CITY_MIN, 5);
+  const active = { status: "ACTIVE", latitude: 10.75, longitude: 106.65 };
+  const resolved = (lat, lng, createdAt, resolvedAt) => ({ latitude: lat, longitude: lng, createdAt, resolvedAt });
+  // 3 bao da rut gan do, rut sau 2 / 4 / 6 gio -> trung vi 4 gio.
+  const near3 = [
+    resolved(10.7501, 106.6501, "2026-12-01T00:00:00.000Z", "2026-12-01T02:00:00.000Z"),
+    resolved(10.7502, 106.65, "2026-12-01T00:00:00.000Z", "2026-12-01T04:00:00.000Z"),
+    resolved(10.75, 106.6502, "2026-12-01T00:00:00.000Z", "2026-12-01T06:00:00.000Z"),
+  ];
+  assert.equal(estimateDrainHours(active, near3), 4);
+  // Chi 2 gan do, tong cong 5 (them 3 xa rut sau 1 / 5 / 10 gio) ->
+  // trung vi toan thanh pho cua [1, 2, 4, 5, 10] = 4.
+  assert.equal(estimateDrainHours(active, [
+    ...near3.slice(0, 2),
+    resolved(10.8, 106.7, "2026-12-01T00:00:00.000Z", "2026-12-01T01:00:00.000Z"),
+    resolved(10.81, 106.71, "2026-12-01T00:00:00.000Z", "2026-12-01T05:00:00.000Z"),
+    resolved(10.82, 106.72, "2026-12-01T00:00:00.000Z", "2026-12-01T10:00:00.000Z"),
+  ]), 4);
+  // Chua co bao cao da rut nao -> khong uoc luong duoc.
+  assert.equal(estimateDrainHours(active, []), null);
+  // Chi 2 gan do, tong cong 2 (< 5) -> chua du nguong nao, null.
+  assert.equal(estimateDrainHours(active, near3.slice(0, 2)), null);
+  // Bao cao PENDING / RESOLVED khong co uoc luong du lich su day du.
+  assert.equal(estimateDrainHours({ ...active, status: "PENDING" }, near3), null);
+  assert.equal(estimateDrainHours({ ...active, status: "RESOLVED" }, near3), null);
+  // Lich su rut khong hop le (rut truoc khi tao) thi bo qua, khong dem
+  // vao nguong: 2 hop le + 1 loi -> van chua du 3 gan do, null.
+  assert.equal(estimateDrainHours(active, [
+    ...near3.slice(0, 2),
+    resolved(10.7501, 106.6501, "2026-12-01T04:00:00.000Z", "2026-12-01T02:00:00.000Z"),
+  ]), null);
+  // Trung vi le thi lam tron 0,5 gio: trung vi 2,4 gio -> 2,5 gio.
+  assert.equal(estimateDrainHours(active, [
+    resolved(10.7501, 106.6501, "2026-12-01T00:00:00.000Z", "2026-12-01T01:00:00.000Z"),
+    resolved(10.7502, 106.65, "2026-12-01T00:00:00.000Z", "2026-12-01T02:24:00.000Z"),
+    resolved(10.75, 106.6502, "2026-12-01T00:00:00.000Z", "2026-12-01T03:00:00.000Z"),
+  ]), 2.5);
 });

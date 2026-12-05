@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines } from "./api";
+import { drainEstimateLine, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines } from "./api";
 
 vi.mock("./auth", () => ({ baseURL: "https://example.test", authClient: { getCookie: async () => "better-auth.session_token=abc" } }));
 
@@ -78,5 +78,16 @@ describe("vùng hay ngập", () => {
       "Lần gần nhất: 1/12/2026",
       "Vùng từng ngập nhiều lần, không phải đang ngập lúc này.",
     ]);
+  });
+});
+
+describe("dự báo rút nước", () => {
+  it("chỉ hiện dòng ước lượng khi server có số", () => {
+    expect(drainEstimateLine(4)).toBe("Dự kiến rút trong ~4 giờ (ước lượng)");
+    expect(drainEstimateLine(2.5)).toBe("Dự kiến rút trong ~2,5 giờ (ước lượng)");
+    expect(drainEstimateLine(null)).toBe(null);
+    expect(drainEstimateLine(undefined)).toBe(null);
+    expect(drainEstimateLine(0)).toBe(null);
+    expect(drainEstimateLine(-1)).toBe(null);
   });
 });

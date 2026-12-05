@@ -10,6 +10,10 @@ export type Report = {
   /* Xac nhan tai cho (05/12/2026): chi dem so luong, khong bao gio tra
      ve IP hay toa do nguoi xac nhan. */
   onsiteConfirmCount: number; onsiteClearedCount: number;
+  /* Du bao rut nuoc (05/12/2026): so gio uoc luong den khi diem rut
+     nuoc, tinh tu lich su rut nuoc that. null = chua du lich su de
+     uoc luong — giao dien khong hien gi. */
+  estimatedClearInHours?: number | null;
 };
 // Xac nhan tai cho (05/12/2026): CONFIRM = "dung, dang ngap o day",
 // CLEARED = "da rut roi". An danh, can dung gan diem (<= 200 m).
@@ -86,6 +90,14 @@ export async function postOnsiteConfirm(
   longitude: number,
 ): Promise<{ report: Report }> {
   return request(`/api/reports/${reportId}/onsite-confirm`, "POST", { verdict, latitude, longitude });
+}
+
+/* Du bao rut nuoc (05/12/2026): dong hien thi uoc luong thoi gian rut
+   nuoc. Tra ve null khi khong co uoc luong — giao dien khong hien gi,
+   khong hien chu "chua ro". */
+export function drainEstimateLine(hours: number | null | undefined): string | null {
+  if (typeof hours !== "number" || !Number.isFinite(hours) || hours <= 0) return null;
+  return `Dự kiến rút trong ~${hours.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giờ (ước lượng)`;
 }
 
 /* Dong hien thi so luot xac nhan tai cho (chi dem so luong). Tra ve mang
