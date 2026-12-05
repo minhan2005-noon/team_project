@@ -15,6 +15,7 @@ import OnsiteConfirm, { type OnsiteCoords } from "./OnsiteConfirm";
 import TimeAgo from "./TimeAgo";
 import ChatbotPanel from "./ChatbotPanel";
 import AlertBadge from "./AlertBadge";
+import DigestCard from "./DigestCard";
 import RainForecast from "./RainForecast";
 import { enqueueReport } from "@/lib/offlineOutbox";
 import { MAP_CENTER } from "@/lib/mapConfig";
@@ -645,6 +646,7 @@ export default function FloodApp() {
                   </p>
                 </div>
               </div>
+              <DigestCard />
               <RainForecast />
               <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-2">
                 <span className="relative flex h-2.5 w-2.5">
