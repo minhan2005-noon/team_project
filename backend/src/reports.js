@@ -143,10 +143,14 @@ export async function createReport(db, ai, userId, data, ctx = {}, internalSecre
   // thai cho duyet (PENDING), chua hien cong khai. Chi khi quan tri vien
   // duyet (PENDING -> ACTIVE) thi bao cao moi len ban do. Ngoai le: sdt
   // khong hop le thi vao thang REJECTED (xem tren).
+  // Bao nhanh (05/12/2026): dia chi tuy chon khi tao moi — thieu thi luu
+  // "" (CHECK tren DB cho phep 0..300 ky tu, xem migration
+  // quick_report_address.sql); giao dien hien toa do thay vi de trong.
+  const address = typeof data.address === "string" ? data.address : "";
   await db.query(`INSERT INTO flood_report
     (id,"userId",latitude,longitude,address,"waterLevelCm","photoUrl",description,"reporterName","reporterPhone","rejectReason",status)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-    [id, userId, data.latitude, data.longitude, data.address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? "",
+    [id, userId, data.latitude, data.longitude, address, data.waterLevelCm, data.photoUrl ?? "", data.description ?? "",
      reporterName, reporterPhone, rejectReason, status]);
   if (data.photoData != null) await savePhoto(db, id, decodePhoto(data.photoData), data.waterLevelCm);
   // forCreator: nguoi vua gui (ke ca an danh, khong co userId de doi chieu)

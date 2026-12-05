@@ -14,6 +14,32 @@ type SessionUser = { id: string };
 const initialRegion = { latitude: 10.7769, longitude: 106.7009, latitudeDelta: 0.16, longitudeDelta: 0.16 };
 const message = (error: unknown) => error instanceof Error ? error.message : "Có lỗi xảy ra. Vui lòng thử lại.";
 
+/* Dia chi hien thi: bao nhanh co the khong co dia chi (chi co toa do) —
+   hien toa do thay vi de trong. */
+function displayAddress(report: Report): string {
+  return report.address?.trim() ? report.address : `${report.latitude.toFixed(5)}, ${report.longitude.toFixed(5)}`;
+}
+
+/* Chup anh cho bao nhanh: mo camera, tu nen neu anh to (giong form day
+   du). Tra ve data URL, hoac null neu nguoi dung huy chup. */
+async function takeQuickPhoto(): Promise<string | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) throw new Error("Cần cấp quyền máy ảnh để chụp ảnh.");
+  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], base64: true, quality: 0.7 });
+  if (result.canceled) return null;
+  const image = result.assets[0];
+  const mime = image.mimeType || "image/jpeg";
+  if (!image.base64 || !["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new Error("Ảnh chưa chụp được. Vui lòng thử lại.");
+  const bytes = estimateBytesFromBase64(image.base64.length);
+  if (needsCompression({ width: image.width, height: image.height, bytes })) {
+    const compressed = await compressPhoto(image.uri, image.width, image.height);
+    if (estimateBytesFromBase64(compressed.base64.length) > MAX_PHOTO_BYTES) throw new Error("Ảnh vẫn quá lớn sau khi nén. Vui lòng chụp ảnh khác.");
+    return `data:image/jpeg;base64,${compressed.base64}`;
+  }
+  if (bytes > MAX_PHOTO_BYTES) throw new Error("Ảnh vượt quá 2 MiB. Vui lòng chọn ảnh nhỏ hơn.");
+  return `data:${mime};base64,${image.base64}`;
+}
+
 // Màu theo bản web mới: xanh navy đậm, giọt nước cyan, chữ to, nút to.
 const NAVY = "#0A1930";
 const NAVY_BUTTON = "#0B2447";
@@ -121,9 +147,43 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
   const reports = useQuery({ queryKey, queryFn: getReports });
   const [point, setPoint] = useState<Point | null>(null); const [picking, setPicking] = useState(false);
   const [form, setForm] = useState(false); const [selected, setSelected] = useState<string | null>(null);
+  /* Bao nhanh (05/12/2026): lay vi tri + chup anh la gui ngay, muc nuoc
+     mac dinh 15 cm, an danh, khong can dia chi (server chap nhan bao cao
+     chi co toa do). */
+  const [quickOpen, setQuickOpen] = useState(false); const [quickPoint, setQuickPoint] = useState<Point | null>(null);
+  const [quickPhoto, setQuickPhoto] = useState<string | undefined>(undefined);
+  const [quickLevel, setQuickLevel] = useState(15); const [quickBusy, setQuickBusy] = useState(false);
+  const [quickError, setQuickError] = useState("");
   const map = useRef<MapView>(null);
   const current = reports.data?.find((r) => r.id === selected);
   const vote = useMutation({ mutationFn: ({ report, verdict }: { report: Report; verdict: Verdict }) => request(`/api/reports/${report.id}/verification`, report.myVerdict ? "PATCH" : "POST", { verdict }), onSuccess: () => client.invalidateQueries({ queryKey }), onError: (e) => Alert.alert("Chưa thể xác minh", message(e)) });
+  async function submitQuick(point: Point, photoData: string | undefined, level: number) {
+    setQuickBusy(true); setQuickError("");
+    try {
+      await request("/api/reports", "POST", { ...point, address: "", waterLevelCm: level, ...(photoData ? { photoData } : {}) });
+      setQuickOpen(false); setQuickPoint(null); setQuickPhoto(undefined);
+      void client.invalidateQueries({ queryKey });
+      Alert.alert("Đã gửi", "Báo cáo của bạn đang chờ duyệt. Cảm ơn bạn đã chia sẻ!");
+    } catch (e) {
+      /* Gui loi: mo bang nhanh de nguoi dung thay loi va bam gui lai. */
+      setQuickError(message(e)); setQuickOpen(true);
+    } finally { setQuickBusy(false); }
+  }
+  async function startQuick() {
+    setQuickError("");
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) { Alert.alert("Chưa có quyền vị trí", "Cho phép app dùng vị trí để báo nhanh, hoặc chọn điểm trên bản đồ."); return; }
+      const location = await Location.getCurrentPositionAsync({});
+      const point = { latitude: location.coords.latitude, longitude: location.coords.longitude };
+      setQuickPoint(point); setQuickLevel(15); setQuickPhoto(undefined);
+      /* Mo camera ngay: chup xong la gui luon voi muc 15 cm, khong can
+         bam them. Huy chup thi mo bang nhanh de gui khong anh. */
+      const photo = await takeQuickPhoto();
+      if (photo) { await submitQuick(point, photo, 15); return; }
+      setQuickOpen(true);
+    } catch (e) { Alert.alert("Chưa báo nhanh được", message(e)); }
+  }
   async function locate() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
@@ -137,25 +197,48 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
     await authClient.signOut(); client.clear();
   }
   if (form && point) return <ReportForm point={point} onCancel={() => setForm(false)} onSaved={() => { setForm(false); setPoint(null); void client.invalidateQueries({ queryKey }); Alert.alert("Đã gửi", "Báo cáo của bạn đang chờ duyệt. Cảm ơn bạn đã chia sẻ!"); }} />;
+  /* Bang bao nhanh: chi hien khi chup bi huy hoac gui loi — nguoi dung
+     van gui duoc khong anh, doi muc nuoc, chup lai anh. */
+  if (quickOpen && quickPoint) return <SafeAreaView style={styles.page}><ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+    <Text style={styles.heading}>Báo nhanh</Text>
+    <Text style={styles.subtitle}>Vị trí: {quickPoint.latitude.toFixed(5)}, {quickPoint.longitude.toFixed(5)}</Text>
+    <Text style={styles.note}>Đang đi đường, thấy ngập là báo ngay — không cần gõ gì. Báo cáo ẩn danh, quản trị viên duyệt rồi mới hiện lên bản đồ.</Text>
+    <Text style={styles.label}>Mức nước ước lượng (cm)</Text>
+    <View style={styles.row}>{[10, 25, 45].map((cm) => (
+      <Pressable key={cm} onPress={() => setQuickLevel(cm)} style={[styles.chip, quickLevel === cm && styles.chipSelected]}>
+        <Text style={[styles.chipText, quickLevel === cm && styles.chipTextSelected]}>{cm} cm</Text>
+      </Pressable>
+    ))}</View>
+    <Text style={styles.label}>Ảnh hiện trường (không bắt buộc)</Text>
+    <View style={styles.row}>
+      <Button secondary title={quickPhoto ? "Đã thêm ảnh · Chụp lại" : "Chụp ảnh"} disabled={quickBusy} onPress={() => void takeQuickPhoto().then((photo) => { if (photo) setQuickPhoto(photo); }).catch((e) => setQuickError(message(e)))} />
+      {quickPhoto && <Button secondary title="Bỏ ảnh" disabled={quickBusy} onPress={() => setQuickPhoto(undefined)} />}
+    </View>
+    {!!quickError && <Text style={styles.error}>{quickError}</Text>}
+    <Button title={quickBusy ? "Đang gửi…" : "Gửi ngay"} disabled={quickBusy} onPress={() => void submitQuick(quickPoint, quickPhoto, quickLevel)} />
+    <Button secondary title="Để sau" disabled={quickBusy} onPress={() => { setQuickOpen(false); setQuickPoint(null); }} />
+  </ScrollView></SafeAreaView>;
   return <SafeAreaView style={styles.page}>
     <View style={styles.header}><View style={styles.headerLeft}><Raindrop size={30} /><View><Text style={styles.headerTitle}>Bản đồ ngập</Text><Text style={styles.headerSub}>Ai cũng xem được, không cần đăng nhập</Text></View></View>
       {user ? <Pressable onPress={() => void signOut()}><Text style={styles.headerAction}>Đăng xuất</Text></Pressable>
         : <Pressable style={styles.signInPill} onPress={onSignIn}><Text style={styles.signInPillText}>Đăng nhập</Text></Pressable>}
     </View>
     <MapView ref={map} style={styles.map} initialRegion={initialRegion} onPress={(event: MapPressEvent) => { if (picking) { setPoint(event.nativeEvent.coordinate); setSelected(null); setPicking(false); } }}>
-      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={report.address} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); }} />)}
+      {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={displayAddress(report)} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); }} />)}
       {point && <Marker coordinate={point} pinColor={PIN_PICKED} title="Vị trí đã chọn" />}
+      {quickPoint && <Marker coordinate={quickPoint} pinColor={PIN_PICKED} title="Vị trí báo nhanh" />}
     </MapView>
     <ScrollView style={styles.bottom} contentContainerStyle={styles.bottomContent}>
       {picking && <Text style={styles.info}>Chạm vào bản đồ để chọn vị trí ngập.</Text>}
       {reports.isPending && <ActivityIndicator color={NAVY_BUTTON} />}{reports.error && <Text style={styles.error}>{message(reports.error)}</Text>}
       {!reports.isPending && !reports.error && (reports.data?.length ?? 0) === 0 && !current && !point && <View style={styles.emptyCard}><Raindrop size={56} /><Text style={styles.emptyTitle}>Chưa có điểm ngập nào</Text><Text style={styles.emptyText}>Chạm vào bản đồ để báo điểm ngập mới cho mọi người cùng biết.</Text></View>}
-      {current && <View style={styles.card}><Text style={styles.cardTitle}>{current.address}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`}</Text><Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>
+      {current && <View style={styles.card}><Text style={styles.cardTitle}>{displayAddress(current)}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`}</Text><Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>
         {user ? <View style={styles.row}><Button secondary disabled={vote.isPending || current.myVerdict === "DUNG"} title="Xác nhận đúng" onPress={() => vote.mutate({ report: current, verdict: "DUNG" })} /><Button secondary disabled={vote.isPending || current.myVerdict === "SAI"} title="Báo sai" onPress={() => vote.mutate({ report: current, verdict: "SAI" })} /></View>
           : <Button secondary title="Đăng nhập để xác minh" onPress={onSignIn} />}
       </View>}
       {point && <Text style={styles.info}>Đã chọn: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</Text>}
       <View style={styles.row}><Button secondary title="Chọn trên bản đồ" onPress={() => { setPicking(true); setPoint(null); setSelected(null); }} /><Button secondary title="Vị trí của tôi" onPress={() => void locate()} /></View>
+      <Button title="Báo nhanh" onPress={() => void startQuick()} />
       <Button title="Báo điểm ngập" disabled={!point} onPress={() => setForm(true)} /><Button secondary title="Làm mới dữ liệu" onPress={() => void reports.refetch()} />
       <Text style={styles.caption}>{reports.data?.length ?? 0} báo cáo · Chạm vào một điểm để xem chi tiết</Text>
     </ScrollView>
@@ -183,6 +266,7 @@ const styles = StyleSheet.create({
   note: { color: "#0E7490", fontSize: 15, lineHeight: 22, backgroundColor: SECONDARY_BG, borderRadius: 12, padding: 12 },
   input: { backgroundColor: "white", borderColor: BORDER, borderWidth: 1, borderRadius: 14, padding: 16, fontSize: 17, color: INK }, multiline: { minHeight: 90, textAlignVertical: "top" }, label: { fontWeight: "700", fontSize: 16, color: INK, marginTop: 6 },
   button: { backgroundColor: NAVY_BUTTON, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", marginVertical: 4 }, secondary: { backgroundColor: SECONDARY_BG }, disabled: { opacity: 0.45 }, buttonText: { color: "white", fontWeight: "700", fontSize: 17, textAlign: "center" }, secondaryText: { color: NAVY_BUTTON },
+  chip: { borderWidth: 1, borderColor: BORDER, backgroundColor: "white", borderRadius: 999, paddingVertical: 10, paddingHorizontal: 16 }, chipSelected: { borderColor: NAVY_BUTTON, backgroundColor: NAVY_BUTTON }, chipText: { color: INK, fontWeight: "700", fontSize: 16 }, chipTextSelected: { color: "white" },
   error: { color: ERROR, marginVertical: 4, fontSize: 15 }, info: { color: "#0E7490", fontWeight: "600", fontSize: 15 }, row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   header: { backgroundColor: NAVY, paddingHorizontal: 18, paddingVertical: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, headerLeft: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }, headerTitle: { fontSize: 22, color: "white", fontWeight: "800" }, headerSub: { fontSize: 12, color: "#B9D4E4" }, headerAction: { color: CYAN, fontWeight: "700", fontSize: 16 }, signInPill: { backgroundColor: CYAN, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16 }, signInPillText: { color: NAVY, fontWeight: "800", fontSize: 15 },
   map: { flex: 1, minHeight: 230 }, bottom: { maxHeight: "43%" }, bottomContent: { padding: 16, gap: 6 },

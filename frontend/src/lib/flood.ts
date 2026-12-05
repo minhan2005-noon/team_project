@@ -17,6 +17,14 @@ export function severityOf(levelCm: number): {
   return { key: "nang", label: "Nặng", color: "#ef4444", bg: "rgba(239, 68, 68, 0.12)", chip: "chip-nang" };
 }
 
+/* Dia chi hien thi: bao nhanh co the khong co dia chi (chi co toa do) —
+   hien toa do thay vi de trong. */
+export function displayAddress(report: Pick<FloodReport, "address" | "latitude" | "longitude">): string {
+  const a = report.address?.trim();
+  if (a) return a;
+  return `${report.latitude.toFixed(5)}, ${report.longitude.toFixed(5)}`;
+}
+
 /* Điểm cũ tự mờ dần theo thời gian (độ mờ dùng cho marker trên bản đồ). */
 export function ageOpacity(createdAt: string): number {
   const ageH = (Date.now() - new Date(createdAt).getTime()) / 3600000;
