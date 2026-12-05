@@ -340,12 +340,12 @@ export default function GioiThieuPage() {
           <div className="intro-hero-mascot mx-auto w-max">
             <DropMascot size={96} />
           </div>
-          <p className="intro-eyebrow mt-5">Miễn phí · Không cần đăng nhập</p>
+          <p className="intro-eyebrow mt-5">Miễn phí</p>
           <h1 className="mx-auto mt-3 max-w-2xl text-3xl font-extrabold leading-tight text-ink lg:text-4xl">
             Bản đồ ngập — <span className="title-gradient">cùng nhau tránh đường ngập</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-muted">
-            Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem, không cần đăng nhập.
+            Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <span className="intro-stat-chip"><b>6</b> tính năng chính</span>
@@ -548,3 +548,4 @@ export default function GioiThieuPage() {
     </div>
   );
 }
+
