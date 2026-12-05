@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ageOpacity, displayAddress, distanceM, formatDateVn, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, severityOf } from "./flood";
+import { ageOpacity, displayAddress, distanceM, drainEstimateLine, formatDateVn, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, severityOf } from "./flood";
 afterEach(() => vi.useRealTimers());
 it.each([[14,"nhe"],[15,"vua"],[30,"vua"],[31,"nang"]])("classifies %i cm", (cm,key) => {
   expect(severityOf(Number(cm)).key).toBe(key);
@@ -46,4 +46,12 @@ it("shows on-site confirmation counts only when someone confirmed", () => {
     "✓ 2 người xác nhận đang ngập tại chỗ",
     "1 người báo đã rút nước",
   ]);
+});
+it("shows the drain-time estimate only when the server has one", () => {
+  expect(drainEstimateLine(4)).toBe("Dự kiến rút trong ~4 giờ (ước lượng)");
+  expect(drainEstimateLine(2.5)).toBe("Dự kiến rút trong ~2,5 giờ (ước lượng)");
+  expect(drainEstimateLine(null)).toBe(null);
+  expect(drainEstimateLine(undefined)).toBe(null);
+  expect(drainEstimateLine(0)).toBe(null);
+  expect(drainEstimateLine(-1)).toBe(null);
 });

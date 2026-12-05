@@ -31,4 +31,9 @@ export interface FloodReport {
      thi coi nhu 0); API that luon tra ve. */
   onsiteConfirmCount?: number;
   onsiteClearedCount?: number;
+  /* Du bao rut nuoc (05/12/2026): so gio uoc luong den khi diem rut
+     nuoc, tinh tu lich su rut nuoc that (trung vi thoi gian rut cua
+     bao cao da xong gan do / toan thanh pho). null = chua du lich su
+     de uoc luong — giao dien khong hien gi. */
+  estimatedClearInHours?: number | null;
 }
