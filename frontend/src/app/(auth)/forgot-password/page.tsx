@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type MouseEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { normalizeEmailInput } from "@/lib/auth-email";
 import { useAuthTransition } from "@/components/AuthTransitionContext";
 import AuthWelcomePanel from "@/components/AuthWelcomePanel";
 
@@ -39,7 +40,12 @@ export default function ForgotPasswordPage() {
   async function sendCode(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const cleanEmail = email.trim();
+    const cleanEmail = normalizeEmailInput(email);
+    // Lưu lại email đã chuẩn hoá: các bước sau (nhập mã, đặt lại mật khẩu,
+    // gửi lại mã) dùng đúng email này. Trước đây bước 1 cắt trắng nhưng các
+    // bước sau dùng email gốc còn dính khoảng trắng -> server trả 400
+    // INVALID_EMAIL, trang báo "mã chưa đúng" dù mã đúng.
+    setEmail(cleanEmail);
     if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setError("Email chưa đúng định dạng.");
       return;
@@ -77,7 +83,11 @@ export default function ForgotPasswordPage() {
       return;
     }
     setLoading(true);
-    const res = await authClient.emailOtp.checkVerificationOtp({ email, otp: otp.trim(), type: "forget-password" });
+    const res = await authClient.emailOtp.checkVerificationOtp({
+      email: normalizeEmailInput(email),
+      otp: otp.trim(),
+      type: "forget-password",
+    });
     setLoading(false);
     if (res.error) {
       setError("Mã chưa đúng hoặc đã hết hạn. Kiểm tra lại hoặc bấm gửi lại mã.");
@@ -100,7 +110,7 @@ export default function ForgotPasswordPage() {
     }
     setLoading(true);
     const res = await authClient.emailOtp.resetPassword({
-      email,
+      email: normalizeEmailInput(email),
       otp: otp.trim(),
       password,
     });
@@ -114,7 +124,26 @@ export default function ForgotPasswordPage() {
 
   async function resend() {
     setError("");
-    await authClient.emailOtp.requestPasswordReset({ email });
+    const cleanEmail = normalizeEmailInput(email);
+    setEmail(cleanEmail);
+    let res;
+    try {
+      res = await authClient.emailOtp.requestPasswordReset({ email: cleanEmail });
+    } catch {
+      setError("Không kết nối được, vui lòng thử lại sau.");
+      return;
+    }
+    // Trước đây hàm này bỏ qua kết quả trả về nên luôn báo "đã gửi lại mã"
+    // dù yêu cầu thất bại (vd. email còn dính khoảng trắng -> server 400,
+    // không có mã nào được gửi). Giờ chỉ báo đã gửi khi server xác nhận.
+    if (res?.error) {
+      if (res.error.status === 429) {
+        setError("Bạn yêu cầu gửi mã quá nhanh. Vui lòng đợi ít giây rồi thử lại.");
+        return;
+      }
+      setError("Chưa gửi được mã mới, vui lòng thử lại sau.");
+      return;
+    }
     setNotice("Đã gửi lại mã mới. Mã cũ không còn dùng được.");
   }
 
