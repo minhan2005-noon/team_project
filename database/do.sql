@@ -15,7 +15,10 @@ CREATE TABLE IF NOT EXISTS flood_report (
   "userId" TEXT REFERENCES "user"(id) ON DELETE CASCADE ON UPDATE CASCADE,
   latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
   longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
-  address TEXT NOT NULL CHECK (length(trim(address)) BETWEEN 1 AND 300),
+  -- Bao nhanh 05/12/2026: dia chi duoc phep rong (0..300 ky tu) — bao cao
+  -- chi co toa do thi luu "" va hien toa do, khong bia ten duong. DB cu
+  -- (Neon production) chay migration quick_report_address.sql de doi CHECK.
+  address TEXT NOT NULL CHECK (length(trim(address)) BETWEEN 0 AND 300),
   "waterLevelCm" INTEGER NOT NULL CHECK ("waterLevelCm" BETWEEN 0 AND 500),
   "photoUrl" TEXT NOT NULL DEFAULT '' CHECK (length("photoUrl") <= 2048),
   description TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 2000),

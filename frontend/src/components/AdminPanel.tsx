@@ -11,6 +11,7 @@ import DropMascot from "./DropMascot";
 import InsightsPanel from "./InsightsPanel";
 import RainForecast from "./RainForecast";
 import TimeAgo from "./TimeAgo";
+import { displayAddress } from "@/lib/flood";
 
 /* Bản đồ kẹt xe Vietmap chỉ tải ở trang quản trị, không đưa vào bundle
    của bản đồ công khai. */
@@ -227,7 +228,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                     className="lift flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{r.address}</span>
+                      <span className="block truncate font-semibold">{displayAddress(r)}</span>
                       <span className="mt-0.5 block text-xs text-muted">
                         {r.waterLevelCm} cm - {r.authorName}
                         <TimeAgo date={r.createdAt} prefix=" - " />
@@ -278,7 +279,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                     className="lift flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{r.address}</span>
+                      <span className="block truncate font-semibold">{displayAddress(r)}</span>
                       <span className="mt-0.5 block text-xs text-muted">
                         {r.waterLevelCm} cm - {r.authorName}
                         <TimeAgo date={r.createdAt} prefix=" - " />

@@ -7,6 +7,7 @@ import Header from "./Header";
 import FloodList from "./FloodList";
 import DropMascot from "./DropMascot";
 import ReportForm from "./ReportForm";
+import QuickReport from "./QuickReport";
 import RoutePanel, { type RouteMode } from "./RoutePanel";
 import ShopPanel from "./ShopPanel";
 import VerifyButtons from "./VerifyButtons";
@@ -31,7 +32,7 @@ import {
   type Verdict,
 } from "@/lib/reports";
 import type { Severity } from "@/lib/types";
-import { severityOf } from "@/lib/flood";
+import { displayAddress, severityOf } from "@/lib/flood";
 import { useSession } from "@/lib/auth-client";
 
 /* Bản đồ chỉ render ở client (Leaflet cần window). */
@@ -79,6 +80,7 @@ export default function FloodApp() {
   const [editing, setEditing] = useState<StoredReport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
   const [focus, setFocus] = useState<[number, number] | null>(null);
@@ -404,7 +406,7 @@ export default function FloodApp() {
   }
 
   async function deleteReport(report: StoredReport) {
-    if (!window.confirm("Xóa báo cáo tại " + report.address + " và các xác minh liên quan?")) return;
+    if (!window.confirm("Xóa báo cáo tại " + displayAddress(report) + " và các xác minh liên quan?")) return;
     try {
       await change("/" + report.id, "DELETE");
       setSelectedId(null);
@@ -730,12 +732,12 @@ export default function FloodApp() {
               {selected.photoUrl ? (
                 <img
                   src={selected.photoUrl}
-                  alt={selected.address}
+                  alt={displayAddress(selected)}
                   className="mb-3 h-36 w-full rounded-xl object-cover shadow-sm ring-1 ring-line"
                 />
               ) : null}
               <div className="flex items-start justify-between gap-2">
-                <h2 className="text-base font-bold leading-snug">{selected.address}</h2>
+                <h2 className="text-base font-bold leading-snug">{displayAddress(selected)}</h2>
                 <span className={"shrink-0 " + selectedSev.chip}>
                   {selectedSev.label} · {selected.waterLevelCm} cm
                 </span>
@@ -941,6 +943,14 @@ export default function FloodApp() {
               Bấm vào bản đồ để chọn {routePicking === "from" ? "điểm đi" : "điểm đến"}
             </div>
           ) : null}
+          {/* Báo nhanh: nút cam nổi ngay trên nút báo đầy đủ — một chạm
+              là lấy vị trí + gửi, không cần gõ gì. */}
+          <button
+            onClick={() => setQuickOpen(true)}
+            className="btn-cta btn-sheen absolute bottom-[5.5rem] right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
+          >
+            Báo nhanh
+          </button>
           <button
             onClick={startReport}
             className="btn-cta btn-sheen absolute bottom-6 right-6 z-10 rounded-full px-5 py-3 text-sm font-bold shadow-lg"
@@ -950,6 +960,18 @@ export default function FloodApp() {
         </main>
       </div>
 
+      {quickOpen ? (
+        <QuickReport
+          visible
+          busy={saving}
+          onClose={() => setQuickOpen(false)}
+          onSubmit={handleSubmit}
+          onPickOnMap={() => {
+            setQuickOpen(false);
+            startReport();
+          }}
+        />
+      ) : null}
       {formOpen ? (
         <ReportForm
           existing={editing}
