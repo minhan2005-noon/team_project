@@ -6,13 +6,21 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ctx: ChatContext = { reports: [], visibleReports: [] };
 
-/* Gia lap: geocode tra cho Binh Tay, OSRM tra 1 duong thang tu vi tri
-   nguoi dung toi cho Binh Tay. */
+/* Gia lap: /api/geocode tra cho Binh Tay (dinh dang PlaceSuggestion moi),
+   OSRM tra 1 duong thang tu vi tri nguoi dung toi cho Binh Tay. */
 function mockFetchForRoute() {
   const fetch = vi.fn(async (url: string) => {
-    if (url.includes("/api/map/search")) {
+    if (url.includes("/api/geocode")) {
       return new Response(
-        JSON.stringify([{ lat: "10.7475", lon: "106.6413", display_name: "Cho Binh Tay, Quan 6, TP.HCM" }]),
+        JSON.stringify([
+          {
+            lat: 10.7475,
+            lng: 106.6413,
+            name: "Chợ Bình Tây",
+            detail: "Chợ Bình Tây, Quận 6, TP.HCM",
+            displayName: "Chợ Bình Tây, Quận 6, TP.HCM",
+          },
+        ]),
       );
     }
     if (url.includes("/api/map/route")) {
@@ -58,7 +66,7 @@ describe("chi duong tranh ngap toi 1 diem (khong co diem di)", () => {
     mockFetchForRoute();
     mockGeolocation();
     const reply = await answerChat("Chỉ đường tránh ngập tới chợ Bình Tây", ctx, {});
-    expect(reply.action?.routeTo?.label).toContain("Binh Tay");
+    expect(reply.action?.routeTo?.label).toContain("Bình Tây");
     expect(reply.action?.routeFrom?.label).toBe("Vị trí của bạn");
     expect(reply.text).toContain("tránh được các điểm ngập");
   });
