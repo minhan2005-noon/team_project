@@ -6,7 +6,7 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../auth";
-import { getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines, type FloodZone, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
+import { drainEstimateLine, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines, type FloodZone, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 
@@ -285,7 +285,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       {picking && <Text style={styles.info}>Chạm vào bản đồ để chọn vị trí ngập.</Text>}
       {reports.isPending && <ActivityIndicator color={NAVY_BUTTON} />}{reports.error && <Text style={styles.error}>{message(reports.error)}</Text>}
       {!reports.isPending && !reports.error && (reports.data?.length ?? 0) === 0 && !current && !point && <View style={styles.emptyCard}><Raindrop size={56} /><Text style={styles.emptyTitle}>Chưa có điểm ngập nào</Text><Text style={styles.emptyText}>Chạm vào bản đồ để báo điểm ngập mới cho mọi người cùng biết.</Text></View>}
-      {current && <View style={styles.card}><Text style={styles.cardTitle}>{displayAddress(current)}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`}</Text><Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>
+      {current && <View style={styles.card}><Text style={styles.cardTitle}>{displayAddress(current)}</Text><Text style={styles.detail}>{current.status === "RESOLVED" ? "Đã rút nước" : `Mức nước ước lượng: ${current.waterLevelCm} cm`}</Text>{drainEstimateLine(current.estimatedClearInHours) ? <Text style={styles.detail}>{drainEstimateLine(current.estimatedClearInHours)}</Text> : null}<Text style={styles.detail}>{current.description || "Chưa có mô tả."}</Text><Text style={styles.detail}>Đúng {current.confirmCount} · Sai {current.disputeCount}</Text>
         {user ? <View style={styles.row}><Button secondary disabled={vote.isPending || current.myVerdict === "DUNG"} title="Xác nhận đúng" onPress={() => vote.mutate({ report: current, verdict: "DUNG" })} /><Button secondary disabled={vote.isPending || current.myVerdict === "SAI"} title="Báo sai" onPress={() => vote.mutate({ report: current, verdict: "SAI" })} /></View>
           : <Button secondary title="Đăng nhập để xác minh" onPress={onSignIn} />}
         {onsiteCountLines(current).map((line) => <Text key={line} style={styles.detail}>{line}</Text>)}

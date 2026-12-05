@@ -36,7 +36,7 @@ import {
   type Verdict,
 } from "@/lib/reports";
 import type { Severity } from "@/lib/types";
-import { displayAddress, severityOf } from "@/lib/flood";
+import { displayAddress, drainEstimateLine, severityOf } from "@/lib/flood";
 import { useSession } from "@/lib/auth-client";
 
 /* Bản đồ chỉ render ở client (Leaflet cần window). */
@@ -769,6 +769,9 @@ export default function FloodApp() {
               </p>
               {selected.description ? (
                 <p className="mt-2 text-sm">{selected.description}</p>
+              ) : null}
+              {drainEstimateLine(selected.estimatedClearInHours) ? (
+                <p className="mt-1 text-xs text-muted">{drainEstimateLine(selected.estimatedClearInHours)}</p>
               ) : null}
               <div className="mt-3">
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">

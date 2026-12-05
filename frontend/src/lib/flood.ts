@@ -81,6 +81,15 @@ export function formatDistanceM(meters: number): string {
   return `${Math.round(meters)} m`;
 }
 
+/* Du bao rut nuoc (05/12/2026): dong hien thi uoc luong thoi gian rut
+   nuoc. Tra ve null khi khong co uoc luong — giao dien khong hien gi,
+   khong hien chu "chua ro". So gio lam tron 0,5 o server; hien theo
+   dinh dang Viet Nam (dau phay thap phan). */
+export function drainEstimateLine(hours: number | null | undefined): string | null {
+  if (typeof hours !== "number" || !Number.isFinite(hours) || hours <= 0) return null;
+  return `Dự kiến rút trong ~${hours.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} giờ (ước lượng)`;
+}
+
 /* Dong hien thi so luot xac nhan tai cho (chi dem so luong). Tra ve mang
    rong khi chua co ai xac nhan — giao dien khong hien gi. */
 export function onsiteCountLines(

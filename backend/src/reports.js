@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { HttpError, isValidVietnamesePhone, normalizeVietnamesePhone } from "./validation.js";
 import { fetchAiInsights, haversineM, withScores } from "./services.js";
+import { attachDrainEstimates } from "./drain.js";
 import { decodePhoto, savePhoto } from "./photos.js";
 import { notifySubscribers } from "./alerts.js";
 import { hashClientIp, recordAudit } from "./security.js";
@@ -108,7 +109,8 @@ export async function listReports(
     ? Buffer.from(JSON.stringify([last.createdAt, last.id])).toString("base64url")
     : null;
   const scored = await withScores(ai, page, internalSecret, { allowFallback: true });
-  const visible = includeDisputed ? scored : scored.filter(report => canSee(report, isAdmin));
+  const estimated = await attachDrainEstimates(db, scored);
+  const visible = includeDisputed ? estimated : estimated.filter(report => canSee(report, isAdmin));
   return {
     reports: visible.map(report => stripReporterPhone(report, isAdmin)),
     nextCursor,
@@ -118,7 +120,8 @@ export async function listReports(
 export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false, isAdmin = false, forCreator = false } = {}) {
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   if (!rows.length) throw missing();
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [scored] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await attachDrainEstimates(db, [scored]);
   if (!includeDisputed && !canSee(report, isAdmin)) throw missing();
   // Hang doi duyet: bao cao cho duyet / bi tu choi chi quan tri vien va
   // chinh tac gia (hoac nguoi vua tao bao cao do, ke ca an danh) moi xem
@@ -304,7 +307,8 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
     if (!result.rowCount) throw new HttpError(404, "Không tìm thấy xác minh của bạn.");
   }
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [scored] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await attachDrainEstimates(db, [scored]);
   // Nguoi xac minh khong bao gio can thay sdt nguoi bao.
   stripReporterPhone(report, false);
   const action = method === "POST" ? "VOTE_CAST" : method === "PATCH" ? "VOTE_CHANGE" : "VOTE_RETRACT";
@@ -366,7 +370,8 @@ export async function createOnsiteConfirm(db, ai, reportId, data, ctx = {}, inte
     }
   }
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [null, reportId]);
-  const [report] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [scored] = await withScores(ai, rows, internalSecret, { allowFallback: true });
+  const [report] = await attachDrainEstimates(db, [scored]);
   stripReporterPhone(report, false);
   await recordAudit(db, {
     actorUserId: null,

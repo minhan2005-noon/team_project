@@ -19,7 +19,7 @@ import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
-import { ageOpacity, displayAddress, formatDateVn, severityOf, timeAgo } from "@/lib/flood";
+import { ageOpacity, displayAddress, drainEstimateLine, formatDateVn, severityOf, timeAgo } from "@/lib/flood";
 import type { FloodHotspot, FloodZone, OnsiteVerdict, StoredReport, Verdict } from "@/lib/reports";
 import VerifyButtons from "./VerifyButtons";
 import OnsiteConfirm, { type OnsiteCoords } from "./OnsiteConfirm";
@@ -471,6 +471,9 @@ export default function FloodMap({
                     Mức nước: <strong>{r.waterLevelCm} cm</strong> · {sev.label} ·{" "}
                     {timeAgo(r.createdAt)}
                   </p>
+                  {drainEstimateLine(r.estimatedClearInHours) ? (
+                    <p style={{ margin: "4px 0" }}>{drainEstimateLine(r.estimatedClearInHours)}</p>
+                  ) : null}
                   {r.photoUrl ? (
                     <img
                       src={r.photoUrl}
