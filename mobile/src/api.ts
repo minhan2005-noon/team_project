@@ -15,6 +15,30 @@ export type Report = {
 // CLEARED = "da rut roi". An danh, can dung gan diem (<= 200 m).
 export type OnsiteVerdict = "CONFIRM" | "CLEARED";
 
+/* Vung hay ngap (05/12/2026): vung gom tu it nhat 3 bao cao da duyet
+   trong vong 300 m — chi tu bao cao that, khong bia. */
+export type FloodZone = {
+  centerLat: number; centerLng: number; radiusM: number;
+  count: number; lastAt: string; streets: string[];
+};
+
+/* Ngay kieu Viet Nam (VD: 3/12/2026) cho "lan ngap gan nhat" cua vung. */
+export function formatZoneDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: "numeric" });
+}
+
+/* Dong hien thi cua 1 vung hay ngap (khong gom tieu de — tieu de nam
+   rieng tren the): ngay ngap gan nhat + ten duong (neu co) + dong giai
+   thich day la vung TUNG ngap, khong phai dang ngap luc nay. */
+export function zoneLines(zone: FloodZone): string[] {
+  const lines = [`Lần gần nhất: ${formatZoneDate(zone.lastAt)}`];
+  if (zone.streets.length > 0) lines.push(`Đường: ${zone.streets.join(", ")}`);
+  lines.push("Vùng từng ngập nhiều lần, không phải đang ngập lúc này.");
+  return lines;
+}
+
 export type ReportInput = {
   latitude: number; longitude: number; address: string; waterLevelCm: number;
   description?: string; photoData?: string;
@@ -45,6 +69,12 @@ export async function getReports(): Promise<Report[]> {
     cursor = page.nextCursor;
   } while (cursor);
   return reports;
+}
+
+/* Vung hay ngap (05/12/2026): xem cong khai, khong can dang nhap. */
+export async function getFloodZones(): Promise<FloodZone[]> {
+  const { zones } = await request<{ zones: FloodZone[] }>("/api/flood-zones");
+  return zones;
 }
 
 /* Xac nhan tai cho (05/12/2026): an danh, khong can dang nhap; server

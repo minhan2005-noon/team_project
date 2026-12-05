@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getReports, onsiteCountLines, postOnsiteConfirm, request } from "./api";
+import { getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines } from "./api";
 
 vi.mock("./auth", () => ({ baseURL: "https://example.test", authClient: { getCookie: async () => "better-auth.session_token=abc" } }));
 
@@ -54,6 +54,29 @@ describe("xác nhận tại chỗ", () => {
     expect(onsiteCountLines({ onsiteConfirmCount: 2, onsiteClearedCount: 1 })).toEqual([
       "✓ 2 người xác nhận đang ngập tại chỗ",
       "1 người báo đã rút nước",
+    ]);
+  });
+});
+
+describe("vùng hay ngập", () => {
+  it("lấy danh sách vùng từ tuyến công khai", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ zones: [{ centerLat: 10.75, centerLng: 106.65, radiusM: 120, count: 3, lastAt: "2026-12-03T10:00:00.000Z", streets: ["Đường A"] }] }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await getFloodZones()).toEqual([
+      { centerLat: 10.75, centerLng: 106.65, radiusM: 120, count: 3, lastAt: "2026-12-03T10:00:00.000Z", streets: ["Đường A"] },
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith("https://example.test/api/flood-zones", expect.objectContaining({ method: "GET" }));
+  });
+
+  it("hiện ngày gần nhất, tên đường và dòng giải thích vùng từng ngập", () => {
+    expect(zoneLines({ centerLat: 10.75, centerLng: 106.65, radiusM: 120, count: 3, lastAt: "2026-12-03T10:00:00.000Z", streets: ["Đường A", "Đường B"] })).toEqual([
+      "Lần gần nhất: 3/12/2026",
+      "Đường: Đường A, Đường B",
+      "Vùng từng ngập nhiều lần, không phải đang ngập lúc này.",
+    ]);
+    expect(zoneLines({ centerLat: 10.75, centerLng: 106.65, radiusM: 50, count: 4, lastAt: "2026-12-01T10:00:00.000Z", streets: [] })).toEqual([
+      "Lần gần nhất: 1/12/2026",
+      "Vùng từng ngập nhiều lần, không phải đang ngập lúc này.",
     ]);
   });
 });

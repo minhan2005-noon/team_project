@@ -22,6 +22,7 @@ import { PICKUP_POINTS, type PickupPoint } from "@/lib/shop";
 import { getRoutes, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
 import { fetchEateries, type Eatery } from "@/lib/eateries";
 import { useReports } from "@/lib/useReports";
+import { useFloodZones } from "@/lib/useFloodZones";
 import {
   fetchComments,
   postComment,
@@ -80,6 +81,9 @@ export default function FloodApp() {
   const [liveOn, setLiveOn] = useState(true);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "RESOLVED" | "DISPUTED">("ALL");
   const { reports, lastSync, loadError, saving, refresh, change, outboxCount, flushOutbox, refreshOutbox } = useReports(liveOn, statusFilter === "DISPUTED");
+  /* Vung hay ngap (05/12/2026): lop vinh vien tu bao cao that, mac dinh bat. */
+  const { zones } = useFloodZones(liveOn);
+  const [showZones, setShowZones] = useState(true);
   const visibleReports = useMemo(() => reports.filter((r) => !r.hidden && (r.status ?? "ACTIVE") === "ACTIVE"), [reports]);
   const [editing, setEditing] = useState<StoredReport | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -942,6 +946,9 @@ export default function FloodApp() {
             onRouteToPickup={handleRouteToPickup}
             reportAreas={reportAreas}
             picked={picked}
+            zones={zones}
+            showZones={showZones}
+            onToggleZones={() => setShowZones((v) => !v)}
           />
           <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
             <span className="map-word bottom-2 left-4 text-[64px] lg:text-[110px]">NGẬP</span>

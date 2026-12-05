@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ageOpacity, displayAddress, distanceM, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, severityOf } from "./flood";
+import { ageOpacity, displayAddress, distanceM, formatDateVn, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, severityOf } from "./flood";
 afterEach(() => vi.useRealTimers());
 it.each([[14,"nhe"],[15,"vua"],[30,"vua"],[31,"nang"]])("classifies %i cm", (cm,key) => {
   expect(severityOf(Number(cm)).key).toBe(key);
@@ -31,6 +31,10 @@ it("measures on-site distance (haversine)", () => {
 it("formats distances for display", () => {
   expect(formatDistanceM(45)).toBe("45 m");
   expect(formatDistanceM(1234)).toBe("1,2 km");
+});
+it("formats a Vietnamese date for the flood-zone popup", () => {
+  expect(formatDateVn("2026-12-03T10:00:00.000Z")).toBe("3/12/2026");
+  expect(formatDateVn("khong-phai-ngay")).toBe("");
 });
 it("shows on-site confirmation counts only when someone confirmed", () => {
   expect(onsiteCountLines({})).toEqual([]);
