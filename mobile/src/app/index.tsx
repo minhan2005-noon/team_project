@@ -131,7 +131,7 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
   }
   return <SafeAreaView style={styles.page}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.fill}><ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
     <Text style={styles.heading}>Báo điểm ngập</Text><Text style={styles.subtitle}>Vị trí: {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</Text>
-    <Text style={styles.note}>Báo cáo sẽ được quản trị viên duyệt trước khi hiện lên bản đồ cho mọi người xem. Bạn không cần đăng nhập để báo.</Text>
+    <Text style={styles.note}>Báo cáo sẽ được quản trị viên duyệt trước khi hiện lên bản đồ cho mọi người xem.</Text>
     <Text style={styles.label}>Tên đường hoặc địa điểm *</Text><TextInput accessibilityLabel="Địa điểm" style={styles.input} value={address} onChangeText={setAddress} placeholder="Ví dụ: gần chợ Bình Tây" maxLength={300} />
     <Text style={styles.label}>Mức nước ước lượng (cm) *</Text><TextInput accessibilityLabel="Mức nước" style={styles.input} value={depth} onChangeText={setDepth} keyboardType="number-pad" placeholder="Từ 0 đến 500" />
     <Text style={styles.label}>Mô tả</Text><TextInput accessibilityLabel="Mô tả" style={[styles.input, styles.multiline]} value={description} onChangeText={setDescription} multiline maxLength={2000} placeholder="Thông tin thêm về điểm ngập" />
@@ -249,7 +249,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
     <Button secondary title="Để sau" disabled={quickBusy} onPress={() => { setQuickOpen(false); setQuickPoint(null); }} />
   </ScrollView></SafeAreaView>;
   return <SafeAreaView style={styles.page}>
-    <View style={styles.header}><View style={styles.headerLeft}><Raindrop size={30} /><View><Text style={styles.headerTitle}>Bản đồ ngập</Text><Text style={styles.headerSub}>Ai cũng xem được, không cần đăng nhập</Text></View></View>
+    <View style={styles.header}><View style={styles.headerLeft}><Raindrop size={30} /><View><Text style={styles.headerTitle}>Bản đồ ngập</Text><Text style={styles.headerSub}>Ai cũng xem được</Text></View></View>
       {user ? <Pressable onPress={() => void signOut()}><Text style={styles.headerAction}>Đăng xuất</Text></Pressable>
         : <Pressable style={styles.signInPill} onPress={onSignIn}><Text style={styles.signInPillText}>Đăng nhập</Text></Pressable>}
     </View>
@@ -348,3 +348,4 @@ const styles = StyleSheet.create({
   zoneBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#EA580C", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "white" }, zoneBadgeText: { color: "white", fontWeight: "800", fontSize: 14 },
   emptyCard: { backgroundColor: "white", borderRadius: 16, padding: 20, gap: 6, borderWidth: 1, borderColor: BORDER, alignItems: "center" }, emptyTitle: { fontSize: 19, fontWeight: "800", color: INK }, emptyText: { color: MUTED, fontSize: 16, lineHeight: 22, textAlign: "center" },
 });
+
