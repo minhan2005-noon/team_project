@@ -16,6 +16,7 @@ import {
 } from "react-leaflet";
 import type { FloodReport } from "@/lib/types";
 import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
+import { searchPlaces, type PlaceSuggestion } from "@/lib/placeSearch";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
@@ -59,6 +60,15 @@ interface FloodMapProps {
   query: string;
   onQueryChange: (q: string) => void;
   onToast?: (msg: string) => void;
+  /* Chon 1 dia diem tu goi y tim kiem: FloodApp bay ban do toi do. */
+  onPickPlace?: (p: PlaceSuggestion) => void;
+  /* Tam ban do dang xem — gui kem khi go tim kiem de pha the hoa giua
+     cac duong trung ten (gan tam hon thi thang). */
+  searchCenter?: { lat: number; lng: number } | null;
+  /* Dan duong truc tiep (05/12/2026): vi tri GPS that cua nguoi dung +
+     mui ten chi huong; ban do tu di theo khi dang dan. */
+  navPosition?: { lat: number; lng: number; heading: number | null; accuracy: number } | null;
+  navigating?: boolean;
 }
 
 /* Bay tới điểm được chọn từ danh sách. */
@@ -68,6 +78,53 @@ function MapFocus({ focus }: { focus: [number, number] | null }) {
     if (focus) map.flyTo(focus, 16, { duration: 1 });
   }, [focus, map]);
   return null;
+}
+
+/* Khi co tuyen duong moi hien len (bam "Tim duong"), zoom sat vao chinh
+   con duong do thay vi nhin toan thanh pho — nhu Google Maps chi duong.
+   Khi dang dan duong thi khong zoom lai de khoi giat man hinh (luc do
+   ban do di theo mui ten GPS). */
+function RouteZoom({ geometry, navigating }: { geometry: [number, number][] | null; navigating: boolean }) {
+  const map = useMap();
+  const prevKey = useRef("");
+  useEffect(() => {
+    if (!geometry || geometry.length < 2 || navigating) return;
+    const key =
+      geometry.length + ":" + geometry[0][0] + "," + geometry[0][1] + ":" +
+      geometry[geometry.length - 1][0] + "," + geometry[geometry.length - 1][1];
+    if (key === prevKey.current) return;
+    prevKey.current = key;
+    map.fitBounds(L.latLngBounds(geometry.map(([lat, lng]) => [lat, lng] as [number, number])), {
+      padding: [24, 24],
+      maxZoom: 17,
+    });
+  }, [geometry, navigating, map]);
+  return null;
+}
+
+/* Dan duong: ban do luon giu mui ten GPS trong tam nhin. */
+function NavFollow({
+  position,
+  navigating,
+}: {
+  position: { lat: number; lng: number } | null;
+  navigating: boolean;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (!navigating || !position) return;
+    map.panTo([position.lat, position.lng], { animate: true });
+  }, [position, navigating, map]);
+  return null;
+}
+
+/* Mui ten dan duong (kieu Google Maps): tam giac xanh xoay theo huong
+   di chuyen; chua co huong thi hien cham tron xanh. */
+function navArrowHtml(heading: number | null): string {
+  if (heading === null || !Number.isFinite(heading)) {
+    return `<div style="display:flex;align-items:center;justify-content:center;width:44px;height:44px"><div style="width:18px;height:18px;border-radius:50%;background:#0ea5e9;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.4)"></div></div>`;
+  }
+  return `<div style="display:flex;align-items:center;justify-content:center;width:44px;height:44px"><svg width="34" height="34" viewBox="0 0 34 34" style="transform:rotate(${heading}deg);filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4))"><path d="M17 3 L27 27 L17 21 L7 27 Z" fill="#0ea5e9" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>`;
 }
 
 /* Khi đang chọn vị trí báo ngập, bấm vào bản đồ sẽ chốt tọa độ đó.
@@ -235,11 +292,78 @@ export default function FloodMap({
   query,
   onQueryChange,
   onToast,
+  onPickPlace,
+  searchCenter = null,
+  navPosition = null,
+  navigating = false,
 }: FloodMapProps) {
   /* Popup nào đang mở thì ẩn tooltip của điểm đó để 2 khung không chồng lên nhau. */
   const [openPopupId, setOpenPopupId] = useState<string | null>(null);
   const [tileMode, setTileMode] = useState<"dark" | "osm">("osm");
   const mapRef = useRef<L.Map | null>(null);
+
+  /* Go y dia diem that khi go (05/12/2026): o tim kiem truoc day chi loc
+     danh sach diem ngap nen go ten duong khac thi khong ra gi. Gio go
+     >= 3 ky tu thi goi /api/geocode (debounce 300 ms) va hien goi y duoi
+     o nhap — dia diem bat ky, kem dia chi day du. Danh sach diem ngap
+     khop ten van hien ben duoi muc dia diem. */
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const pickedNameRef = useRef("");
+  const searchVersion = useRef(0);
+  /* Tam ban do moi nhat (ref de effect tim kiem khong phai chay lai
+     moi lan keo ban do) — cap nhat trong effect, khong doc/ghi ref
+     luc render. */
+  const searchCenterRef = useRef(searchCenter);
+  useEffect(() => {
+    searchCenterRef.current = searchCenter;
+  });
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3 || q === pickedNameRef.current) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const version = ++searchVersion.current;
+    const t = window.setTimeout(() => {
+      void searchPlaces(q, searchCenterRef.current)
+        .then((list) => {
+          if (version !== searchVersion.current) return;
+          setSuggestions(list);
+          setSearching(false);
+          setSuggestOpen(true);
+        })
+        .catch(() => {
+          if (version !== searchVersion.current) return;
+          setSuggestions([]);
+          setSearching(false);
+          setSuggestOpen(true);
+        });
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [query]);
+
+  function closeSuggestions() {
+    searchVersion.current++;
+    setSuggestOpen(false);
+  }
+
+  function handlePickPlace(p: PlaceSuggestion) {
+    pickedNameRef.current = p.name;
+    closeSuggestions();
+    onPickPlace?.(p);
+  }
+
+  function handleClearQuery() {
+    pickedNameRef.current = "";
+    closeSuggestions();
+    onQueryChange("");
+  }
+
+  const reportMatches = query.trim() ? reports.slice(0, 5) : [];
 
   /* Nut "vi tri cua toi" tren ban do: bay toi cho nguoi dung dang dung.
      Loi (tu choi quyen / khong lay duoc) thi bao bang toast chu khong
@@ -262,7 +386,12 @@ export default function FloodMap({
     <div className="relative h-full w-full">
       {/* Tim kiem noi tren ban do (05/12/2026, theo mau): vien kinh,
           placeholder "Tim duong, dia diem…" — loc danh sach theo ten
-          duong (state o FloodApp). Tren mobile thi rong full chieu. */}
+          duong (state o FloodApp) + goi y dia diem that tu /api/geocode
+          (go >= 3 ky tu, debounce 300 ms). Tren mobile thi rong full
+          chieu. */}
+      {suggestOpen ? (
+        <div className="fixed inset-0 z-[440]" aria-hidden="true" onClick={closeSuggestions} />
+      ) : null}
       <div className="absolute left-3 right-3 top-3 z-[450] lg:left-3 lg:right-auto lg:w-[440px]">
         <div className="glass flex h-[58px] items-center gap-2.5 rounded-[19px] px-4">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -271,15 +400,18 @@ export default function FloodMap({
           </svg>
           <input
             value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
+            onChange={(e) => { pickedNameRef.current = ""; onQueryChange(e.target.value); }}
+            onFocus={() => { if (query.trim() || suggestions.length > 0) setSuggestOpen(true); }}
+            onKeyDown={(e) => { if (e.key === "Escape") closeSuggestions(); }}
             placeholder="Tìm đường, địa điểm…"
             aria-label="Tìm đường, địa điểm"
+            autoComplete="off"
             className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-[#587286]"
           />
           {query ? (
             <button
               type="button"
-              onClick={() => onQueryChange("")}
+              onClick={handleClearQuery}
               aria-label="Xóa tìm kiếm"
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EDF5F7] text-sm font-bold text-[#587286] hover:text-ink"
             >
@@ -287,6 +419,64 @@ export default function FloodMap({
             </button>
           ) : null}
         </div>
+        {suggestOpen && query.trim() ? (
+          <div className="mt-2 max-h-[320px] overflow-y-auto rounded-[16px] border border-line bg-white shadow-xl">
+            {searching ? (
+              <p className="px-4 py-3 text-sm text-muted">Đang tìm địa điểm…</p>
+            ) : (
+              <>
+                {suggestions.length > 0 ? (
+                  <>
+                    <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-muted">Địa điểm</p>
+                    <ul>
+                      {suggestions.map((s, i) => (
+                        <li key={i}>
+                          <button
+                            type="button"
+                            onClick={() => handlePickPlace(s)}
+                            className="block w-full px-4 py-2.5 text-left hover:bg-[#F2FAF8]"
+                          >
+                            <span className="block truncate text-sm font-semibold text-ink">{s.name}</span>
+                            <span className="block truncate text-xs text-muted">{s.detail}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : null}
+                {reportMatches.length > 0 ? (
+                  <>
+                    <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wide text-muted">Điểm ngập</p>
+                    <ul>
+                      {reportMatches.map((r) => {
+                        const sev = severityOf(r.waterLevelCm);
+                        return (
+                          <li key={r.id}>
+                            <button
+                              type="button"
+                              onClick={() => { closeSuggestions(); onSelect(r.id); }}
+                              className="block w-full px-4 py-2.5 text-left hover:bg-[#F2FAF8]"
+                            >
+                              <span className="block truncate text-sm font-semibold text-ink">{displayAddress(r)}</span>
+                              <span className="block truncate text-xs text-muted">
+                                Mức nước {r.waterLevelCm} cm · {sev.label}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
+                ) : null}
+                {suggestions.length === 0 && reportMatches.length === 0 ? (
+                  <p className="px-4 py-3 text-sm text-muted">
+                    Không tìm thấy địa điểm hay điểm ngập nào khớp “{query.trim()}”.
+                  </p>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {/* Cum nut phai ban do (05/12/2026, theo mau): doi nen toi/sang
@@ -397,6 +587,8 @@ export default function FloodMap({
         )}
       <AttributionControl position="bottomleft" prefix={false} />
       <MapFocus focus={focus} />
+      <RouteZoom geometry={routeGeometry} navigating={navigating} />
+      <NavFollow position={navPosition} navigating={navigating} />
       <MapBoundsReporter onBoundsChange={onBoundsChange} />
       <MapSizeFixer />
       <MapClickHandler picking={picking} onPick={onPick} routePicking={routePicking} onRoutePick={onRoutePick} />
@@ -578,6 +770,31 @@ export default function FloodMap({
           })}
           interactive={false}
         />
+      ) : null}
+      {/* Mui ten dan duong (05/12/2026): vi tri GPS that cua nguoi dung,
+          xoay theo huong di chuyen; vong mo quanh mui ten la do chinh xac
+          GPS. Khong phai mo phong — chi hien khi dang dan duong. */}
+      {navigating && navPosition ? (
+        <>
+          {navPosition.accuracy > 0 ? (
+            <Circle
+              center={[navPosition.lat, navPosition.lng]}
+              radius={navPosition.accuracy}
+              pathOptions={{ color: "#0ea5e9", fillColor: "#0ea5e9", fillOpacity: 0.12, weight: 1 }}
+            />
+          ) : null}
+          <Marker
+            position={[navPosition.lat, navPosition.lng]}
+            icon={L.divIcon({
+              className: "nav-arrow",
+              html: navArrowHtml(navPosition.heading),
+              iconSize: [44, 44],
+              iconAnchor: [22, 22],
+            })}
+            interactive={false}
+            zIndexOffset={1000}
+          />
+        </>
       ) : null}
       {/* Ghim diem ngap (05/12/2026, theo mau): hinh tron co so cm ben
           trong (✓ neu da rut), vien trang 4px, vong hao quang mo cung
