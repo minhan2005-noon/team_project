@@ -1,4 +1,11 @@
-import { auth } from "@/lib/auth";
+/* Proxy ban do cong khai (khong can dang nhap) — ban do mo cho moi
+   nguoi xem, khong co dang nhap, nen cac dich vu ban do phai mo theo:
+   tim duong (OSRM), quan an gan day (Overpass), dich dia chi nguoc
+   (Nominatim). Truoc day tuyen nay doi session nen khach (khong dang
+   nhap) bam "Tim duong" luon nhan 401 "Vui long dang nhap" — dung
+   khong chay duoc tren ban do cong khai. Chong lam dung: gioi han
+   30 luot/phut cho 1 IP + throttle chung 1 yeu cau/1,1 giay cho moi
+   may chu nguon + cache 15 phut + kiem tra toa do/khung hinh hop le. */
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -6,6 +13,21 @@ export const dynamic = "force-dynamic";
 const cache = new Map<string, { body: string; expires: number }>();
 const inFlight = new Map<string, Promise<string>>();
 const nextSlot = new Map<string, number>();
+
+/* Chong go don: toi da 30 luot/phut cho 1 IP. */
+const ipHits = new Map<string, number[]>();
+function rateLimited(ip: string): boolean {
+  const now = Date.now();
+  const hits = (ipHits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  if (hits.length >= 30) {
+    ipHits.set(ip, hits);
+    return true;
+  }
+  hits.push(now);
+  ipHits.set(ip, hits);
+  if (ipHits.size > 512) ipHits.delete(ipHits.keys().next().value!);
+  return false;
+}
 
 function coordinate(params: URLSearchParams, key: string, limit: number) {
   const raw = params.get(key);
@@ -85,8 +107,10 @@ function json(body: string, status = 200) {
 
 export async function GET(request: NextRequest, context: { params: Promise<{ service: string }> }) {
   try {
-    const session = await auth.api.getSession({ headers: request.headers });
-    if (!session?.user) return json('{"error":"Vui lòng đăng nhập."}', 401);
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    if (rateLimited(ip)) {
+      return json('{"error":"Tìm quá nhanh, thử lại sau giây lát."}', 429);
+    }
     const { service } = await context.params;
     const spec = target(service, request.nextUrl.searchParams);
     if (!spec) return json('{"error":"Địa chỉ hoặc tọa độ không hợp lệ."}', 400);
