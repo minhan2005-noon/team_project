@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crossedFloods, getRoutes, rankRoutes, reverseGeocode } from "./routing";
+import { crossedFloods, distanceToRouteM, getRoutes, haversineM, rankRoutes, reverseGeocode } from "./routing";
 import type { FloodReport } from "./types";
 const point = (id: string, latitude: number, level = 20): FloodReport => ({
   id, latitude, longitude: 106.64, waterLevelCm: level, address: id,
@@ -28,6 +28,18 @@ describe("route risks", () => {
 it("falls back to coordinates while geocoding is offline", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   expect(await reverseGeocode(10.75,106.64)).toBe("10.75000, 106.64000");
+});
+describe("navigation distances", () => {
+  it("haversine: ~111 m per 0.001 degree of latitude", () => {
+    expect(haversineM(10.75, 106.64, 10.751, 106.64)).toBeCloseTo(111.2, 0);
+    expect(haversineM(10.75, 106.64, 10.75, 106.64)).toBe(0);
+  });
+  it("distanceToRouteM: 0 on the line, ~111 m one block away", () => {
+    expect(distanceToRouteM(10.75, 106.64, geometry)).toBeCloseTo(0, 3);
+    // 0.001 do kinh do o vi do 10.75 ~ 109 m
+    expect(distanceToRouteM(10.75, 106.641, geometry)).toBeGreaterThan(90);
+    expect(distanceToRouteM(10.75, 106.641, geometry)).toBeLessThan(130);
+  });
 });
 it("keeps the walking profile distinct and converts GeoJSON coordinates", async () => {
   const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({routes:[{geometry:{coordinates:[[106.64,10.75],[106.65,10.76]]},distance:100,duration:120}]})));

@@ -20,7 +20,8 @@ import RainForecast from "./RainForecast";
 import { enqueueReport } from "@/lib/offlineOutbox";
 import { MAP_CENTER } from "@/lib/mapConfig";
 import { PICKUP_POINTS, type PickupPoint } from "@/lib/shop";
-import { getRoutes, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
+import { distanceToRouteM, getRoutes, haversineM, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
+import type { PlaceSuggestion } from "@/lib/placeSearch";
 import { fetchEateries, type Eatery } from "@/lib/eateries";
 import { useReports } from "@/lib/useReports";
 import { useFloodZones } from "@/lib/useFloodZones";
@@ -112,6 +113,35 @@ export default function FloodApp() {
   const [activeRouteMode, setActiveRouteMode] = useState<RouteMode>("driving");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
+  /* Dan duong truc tiep kieu Google Maps (05/12/2026): sau khi bam
+     "Tim duong", ban do zoom sat vao tuyen va mui ten GPS that chay
+     theo nguoi dung; lech tuyen > 50 m (2 lan lien tiep) thi tu tinh
+     lai tuyen tu vi tri hien tai; toi dich thi dung. GPS that — khong
+     mo phong, khong doan vi tri. */
+  const [navActive, setNavActive] = useState(false);
+  const [navPos, setNavPos] = useState<{ lat: number; lng: number; heading: number | null; accuracy: number } | null>(null);
+  const navWatchId = useRef<number | null>(null);
+  /* Hen gio dung dan khi GPS mat tin hieu (xem startNavigation). */
+  const navErrorTimer = useRef<number | null>(null);
+  const navOffRoute = useRef(0);
+  const navRouteTo = useRef<GeoPoint | null>(null);
+  const navRouteMode = useRef<RouteMode>("driving");
+  const navReports = useRef<StoredReport[]>([]);
+  const navActiveRoute = useRef<RouteResult | null>(null);
+  useEffect(() => {
+    navRouteTo.current = routeTo;
+  }, [routeTo]);
+  useEffect(() => {
+    navRouteMode.current = activeRouteMode;
+  }, [activeRouteMode]);
+  useEffect(() => {
+    navReports.current = visibleReports;
+  }, [visibleReports]);
+  useEffect(() => {
+    return () => {
+      if (navWatchId.current !== null) navigator.geolocation.clearWatch(navWatchId.current);
+    };
+  }, []);
   const [sidebarTab, setSidebarTab] = useState<"list" | "route" | "shop">("list");
   const [showEateries, setShowEateries] = useState(false);
   const [eateries, setEateries] = useState<Eatery[]>([]);
@@ -252,6 +282,9 @@ export default function FloodApp() {
   const selected = reports.find((r) => r.id === selectedId) ?? null;
   const activeRouteList = routeModes[activeRouteMode];
   const activeRoute = activeRouteList ? activeRouteList[routeModeIdx[activeRouteMode]] ?? null : null;
+  useEffect(() => {
+    navActiveRoute.current = activeRoute;
+  }, [activeRoute]);
   const hasRoute = routeModes.driving !== null || routeModes.foot !== null;
   /* Tam ban do dang hien: nut "Theo doi khu vuc nay" dang ky dung tam nay. */
   const mapCenter = useMemo(
@@ -539,6 +572,9 @@ export default function FloodApp() {
     setRouteOptions(next);
     setRouteModeIdx({ driving: 0, foot: 0 });
     setRouteLoading(false);
+    /* Co tuyen duong: zoom sat vao tuyen (FloodMap RouteZoom) + bat dan
+       duong GPS that ngay — dung nhu khi bam "Tim duong" tren Google Maps. */
+    if (next.driving || next.foot) startNavigation();
   }
 
   async function handleFindRoute() {
@@ -547,9 +583,112 @@ export default function FloodApp() {
   }
 
   function handleClearRoute() {
+    stopNavigation();
     setRouteOptions({ driving: null, foot: null });
     setRouteModeIdx({ driving: 0, foot: 0 });
     setRouteError("");
+  }
+
+  /* --- Dan duong truc tiep (GPS that) --- */
+  function stopNavigation() {
+    if (navWatchId.current !== null) {
+      navigator.geolocation.clearWatch(navWatchId.current);
+      navWatchId.current = null;
+    }
+    if (navErrorTimer.current !== null) {
+      window.clearTimeout(navErrorTimer.current);
+      navErrorTimer.current = null;
+    }
+    navOffRoute.current = 0;
+    setNavActive(false);
+    setNavPos(null);
+  }
+
+  async function recalcRoute(from: GeoPoint) {
+    const to = navRouteTo.current;
+    if (!to) return;
+    const mode = navRouteMode.current;
+    setLiveToast("Đi lệch đường — đang tính lại tuyến mới.");
+    try {
+      const routes = await getRoutes(from, to, mode);
+      setRouteOptions((prev) => ({ ...prev, [mode]: routes }));
+      setRouteModeIdx((prev) => ({ ...prev, [mode]: 0 }));
+    } catch {
+      setLiveToast("Chưa tính lại được tuyến đường.");
+    }
+  }
+
+  function handleNavPosition(pos: GeolocationPosition) {
+    /* Co fix moi -> huy hen dung dan (neu loi vua xay ra truoc do chi
+       la mat tin hieu nhat thoi). */
+    if (navErrorTimer.current !== null) {
+      window.clearTimeout(navErrorTimer.current);
+      navErrorTimer.current = null;
+    }
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const rawHeading = pos.coords.heading;
+    const heading = typeof rawHeading === "number" && Number.isFinite(rawHeading) ? rawHeading : null;
+    const accuracy = pos.coords.accuracy ?? 0;
+    setNavPos({ lat, lng, heading, accuracy });
+    const route = navActiveRoute.current;
+    const dest = navRouteTo.current;
+    if (!route || !dest) return;
+    if (haversineM(lat, lng, dest.lat, dest.lng) < 40) {
+      setLiveToast("Đã đến nơi.");
+      stopNavigation();
+      return;
+    }
+    if (distanceToRouteM(lat, lng, route.geometry) > 50) {
+      navOffRoute.current += 1;
+      if (navOffRoute.current >= 2) {
+        navOffRoute.current = 0;
+        void recalcRoute({ lat, lng, label: "Vị trí của bạn" });
+      }
+    } else {
+      navOffRoute.current = 0;
+    }
+  }
+
+  function startNavigation() {
+    if (navActive) return;
+    if (!("geolocation" in navigator)) {
+      setLiveToast("Trình duyệt không hỗ trợ GPS — vẫn hiển thị tuyến đường tĩnh.");
+      return;
+    }
+    navOffRoute.current = 0;
+    setNavPos(null);
+    setNavActive(true);
+    const id = navigator.geolocation.watchPosition(
+      (pos) => handleNavPosition(pos),
+      () => {
+        /* GPS mat tin hieu: khong dung dan ngay. Tren duong that tin
+           hieu hay chop tat nhat thoi (ham, mat song); trinh duyet
+           mock GPS cung hay bao loi 1 lan roi moi dua vi tri moi.
+           Doi 5 giay: co fix moi thi tiep tuc dan, het 5 giay van
+           khong co thi moi dung + bao, giu tuyen tinh. */
+        if (navErrorTimer.current !== null) return;
+        navErrorTimer.current = window.setTimeout(() => {
+          navErrorTimer.current = null;
+          if (navWatchId.current !== null) {
+            navigator.geolocation.clearWatch(navWatchId.current);
+            navWatchId.current = null;
+          }
+          setNavActive(false);
+          setNavPos(null);
+          setLiveToast("Không lấy được vị trí GPS (kiểm tra quyền vị trí) — vẫn hiển thị tuyến đường tĩnh.");
+        }, 5000);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+    navWatchId.current = id;
+  }
+
+  /* Chon 1 dia diem tu goi y tim kiem: bay ban do toi dung toa do that
+     cua dia diem (khong phai tam quan), o tim kiem giu ten dia diem. */
+  function handlePickPlace(p: PlaceSuggestion) {
+    setQuery(p.name);
+    setFocus([p.lat, p.lng]);
   }
 
   return (
@@ -921,6 +1060,10 @@ export default function FloodApp() {
                 error={routeError}
                 onFindRoute={handleFindRoute}
                 onClear={handleClearRoute}
+                navigating={navActive}
+                onStartNav={startNavigation}
+                onStopNav={stopNavigation}
+                searchCenter={mapCenter}
               />
             </div>
           ) : sidebarTab === "shop" ? (
@@ -961,6 +1104,10 @@ export default function FloodApp() {
             query={query}
             onQueryChange={setQuery}
             onToast={setLiveToast}
+            onPickPlace={handlePickPlace}
+            searchCenter={mapCenter}
+            navPosition={navPos}
+            navigating={navActive}
             selectedId={selectedId}
             onSelect={handleSelect}
             focus={focus}
@@ -988,12 +1135,18 @@ export default function FloodApp() {
             onToggleZones={() => setShowZones((v) => !v)}
           />
           {picking ? (
-            <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-medium text-white shadow-lg">
+            <div
+              title="Bấm vào bản đồ để chọn vị trí ngập"
+              className="absolute left-3 right-[84px] top-[76px] z-10 truncate rounded-full bg-ink px-4 py-2 text-center text-sm font-medium text-white shadow-lg lg:left-[464px] lg:right-[84px] lg:top-3"
+            >
               Bấm vào bản đồ để chọn vị trí ngập
             </div>
           ) : null}
           {routePicking ? (
-            <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-4 py-2 text-sm font-medium text-white shadow-lg">
+            <div
+              title={"Bấm vào bản đồ để chọn " + (routePicking === "from" ? "điểm đi" : "điểm đến")}
+              className="absolute left-3 right-[84px] top-[76px] z-10 truncate rounded-full bg-brand px-4 py-2 text-center text-sm font-medium text-white shadow-lg lg:left-[464px] lg:right-[84px] lg:top-3"
+            >
               Bấm vào bản đồ để chọn {routePicking === "from" ? "điểm đi" : "điểm đến"}
             </div>
           ) : null}

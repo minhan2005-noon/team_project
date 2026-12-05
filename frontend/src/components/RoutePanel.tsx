@@ -28,6 +28,14 @@ interface RoutePanelProps {
   error: string;
   onFindRoute: () => void;
   onClear: () => void;
+  /* Dan duong truc tiep: dang dan thi hien nut dung, co tuyen ma chua
+     dan thi hien nut bat dau. */
+  navigating: boolean;
+  onStartNav: () => void;
+  onStopNav: () => void;
+  /* Tam ban do dang xem — gui kem khi go tim kiem de pha the hoa giua
+     cac duong trung ten (gan tam hon thi thang). */
+  searchCenter?: { lat: number; lng: number } | null;
 }
 
 /* Khung tim duong trong tab "Tim duong" cua sidebar, kieu Google Maps nhung
@@ -53,6 +61,10 @@ export default function RoutePanel(props: RoutePanelProps) {
     error,
     onFindRoute,
     onClear,
+    navigating,
+    onStartNav,
+    onStopNav,
+    searchCenter = null,
   } = props;
   const [fromQuery, setFromQuery] = useState("");
   const [toQuery, setToQuery] = useState("");
@@ -61,6 +73,9 @@ export default function RoutePanel(props: RoutePanelProps) {
   const [openSug, setOpenSug] = useState<"from" | "to" | null>(null);
   const requestVersion = useRef(0);
   const [searchStatus, setSearchStatus] = useState("");
+  /* Goi y hien ngay khi go (debounce 300 ms), nhu Google Maps — truoc
+     day chi tim khi bam nut "Tim" hoac Enter nen go xong khong thay gi. */
+  const searchTimer = useRef<number | null>(null);
 
   useEffect(() => {
     if (from) setFromQuery(from.label);
@@ -68,10 +83,14 @@ export default function RoutePanel(props: RoutePanelProps) {
   useEffect(() => {
     if (to) setToQuery(to.label);
   }, [to]);
-  useEffect(() => () => { requestVersion.current++; }, []);
+  useEffect(() => () => {
+    requestVersion.current++;
+    if (searchTimer.current) window.clearTimeout(searchTimer.current);
+  }, []);
 
   function resetSearch() {
     requestVersion.current++;
+    if (searchTimer.current) window.clearTimeout(searchTimer.current);
     setOpenSug(null);
     setSearchStatus("");
     setFromSug([]);
@@ -87,16 +106,23 @@ export default function RoutePanel(props: RoutePanelProps) {
       setToQuery(value);
       if (to) onToChange(null);
     }
+    if (value.trim().length >= 3) {
+      /* Truyen thang gia tri vua go vao timer: ham search doc state
+         qua closure nen neu khong truyen thi no doc gia tri cu (go
+         1 lan bang fill/paste thi khong tim gi ca, go tung phim thi
+         luon cham 1 ky tu). */
+      searchTimer.current = window.setTimeout(() => void search(which, value), 300);
+    }
   }
 
-  async function search(which: "from" | "to") {
-    const query = (which === "from" ? fromQuery : toQuery).trim();
+  async function search(which: "from" | "to", value?: string) {
+    const query = (value ?? (which === "from" ? fromQuery : toQuery)).trim();
     if (query.length < 3) return;
     resetSearch();
     const version = requestVersion.current;
     setSearchStatus("Đang tìm địa chỉ…");
     try {
-      const matches = await geocode(query);
+      const matches = await geocode(query, searchCenter);
       if (version !== requestVersion.current) return;
       if (which === "from") setFromSug(matches);
       else setToSug(matches);
@@ -184,9 +210,10 @@ export default function RoutePanel(props: RoutePanelProps) {
                 <button
                   type="button"
                   onClick={() => pickSuggestion("from", s)}
-                  className="block w-full px-3 py-2 text-left text-xs hover:bg-bg"
+                  className="block w-full px-3 py-2 text-left hover:bg-bg"
                 >
-                  {s.label}
+                  <span className="block truncate text-xs font-bold text-ink">{s.name ?? s.label}</span>
+                  {s.detail ? <span className="block truncate text-[11px] text-muted">{s.detail}</span> : null}
                 </button>
               </li>
             ))}
@@ -245,9 +272,10 @@ export default function RoutePanel(props: RoutePanelProps) {
                 <button
                   type="button"
                   onClick={() => pickSuggestion("to", s)}
-                  className="block w-full px-3 py-2 text-left text-xs hover:bg-bg"
+                  className="block w-full px-3 py-2 text-left hover:bg-bg"
                 >
-                  {s.label}
+                  <span className="block truncate text-xs font-bold text-ink">{s.name ?? s.label}</span>
+                  {s.detail ? <span className="block truncate text-[11px] text-muted">{s.detail}</span> : null}
                 </button>
               </li>
             ))}
@@ -270,6 +298,29 @@ export default function RoutePanel(props: RoutePanelProps) {
       >
         {loading ? "Đang tìm đường..." : "Tìm đường tránh ngập"}
       </button>
+      {hasAnyRoute && !navigating ? (
+        <button
+          type="button"
+          onClick={onStartNav}
+          className="mt-2 w-full rounded-xl border-2 border-brand bg-white py-2.5 text-sm font-bold text-brand hover:bg-sky-50"
+        >
+          Bắt đầu dẫn đường
+        </button>
+      ) : null}
+      {navigating ? (
+        <>
+          <p className="mt-2 rounded-lg bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800">
+            Đang dẫn đường theo vị trí GPS thật của bạn — đi lệch đường sẽ tự tính lại tuyến mới.
+          </p>
+          <button
+            type="button"
+            onClick={onStopNav}
+            className="mt-2 w-full rounded-xl border-2 border-red-300 bg-white py-2.5 text-sm font-bold text-red-600 hover:bg-red-50"
+          >
+            Kết thúc dẫn đường
+          </button>
+        </>
+      ) : null}
       {error ? <p className="mt-2 text-xs font-medium text-danger">{error}</p> : null}
 
       <p className="mt-2 text-xs text-muted">
