@@ -283,7 +283,8 @@ export function createApi({
 
       if (child === "photo") {
         if (method !== "GET") methodNotAllowed(res, "GET");
-        const includeDisputed = url.searchParams.get("includeDisputed") === "true";
+        // A2: chi admin moi mo bao an bang ?includeDisputed=true.
+        const includeDisputed = url.searchParams.get("includeDisputed") === "true" && isAdmin;
         const photo = await transaction(pool, async db => {
           await db.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY");
           await findReport(db, aiUrl, userId, id, internalSecret, { includeDisputed, isAdmin });
@@ -359,10 +360,14 @@ export function createApi({
 
       if (method === "GET") {
         if (id) {
-          const includeDisputed = url.searchParams.get("includeDisputed") === "true";
+          // A2: chi admin moi mo bao an bang ?includeDisputed=true.
+          const includeDisputed = url.searchParams.get("includeDisputed") === "true" && isAdmin;
           return json(res, 200, { report: await findReport(pool, aiUrl, userId, id, internalSecret, { includeDisputed, isAdmin }) });
         }
-        return json(res, 200, await listReports(pool, aiUrl, userId, pagination(url.searchParams), internalSecret, isAdmin));
+        // A2: bo qua ?includeDisputed=true cua nguoi thuong o danh sach.
+        const page = pagination(url.searchParams);
+        if (!isAdmin) page.includeDisputed = false;
+        return json(res, 200, await listReports(pool, aiUrl, userId, page, internalSecret, isAdmin));
       }
       if (!id && method === "POST") {
         const rRate = limiter.consume("reportCreate", rateKey);

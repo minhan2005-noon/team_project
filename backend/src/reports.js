@@ -72,6 +72,11 @@ export async function listReports(
   internalSecret = "",
   isAdmin = false,
 ) {
+  // A2 (06/12/2026): includeDisputed chi co tac dung voi quan tri vien.
+  // Nguoi thuong (ke ca khach an danh) gui ?includeDisputed=true cung bi
+  // bo qua lang, khong tra 400, de API cong khai on dinh. Ca bo loc SQL
+  // ben duoi va bo loc canSee sau do deu chay voi gia tri da cat nay.
+  if (!isAdmin) includeDisputed = false;
   const params = [userId, time, id, limit + 1];
   const conditions = [`($2::timestamptz IS NULL OR (r."createdAt", r.id) < ($2, $3::text))`];
 
@@ -117,12 +122,16 @@ export async function listReports(
   };
 }
 
-export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false, isAdmin = false, forCreator = false } = {}) {
+export async function findReport(db, ai, userId, id, internalSecret = "", { includeDisputed = false, isAdmin = false, forCreator = false, allowHidden = false } = {}) {
   const { rows } = await db.query(selectReport + " WHERE r.id = $2", [userId, id]);
   if (!rows.length) throw missing();
   const [scored] = await withScores(ai, rows, internalSecret, { allowFallback: true });
   const [report] = await attachDrainEstimates(db, [scored]);
-  if (!includeDisputed && !canSee(report, isAdmin)) throw missing();
+  // A2 (06/12/2026): giong listReports — includeDisputed tu query chi mo
+  // bao an cho quan tri vien. Luong noi bo (vote/comment) truyen
+  // allowHidden de doc bao an khi can, khong phu thuoc vao query.
+  const showDisputed = (includeDisputed && isAdmin) || allowHidden;
+  if (!showDisputed && !canSee(report, isAdmin)) throw missing();
   // Hang doi duyet: bao cao cho duyet / bi tu choi chi quan tri vien va
   // chinh tac gia (hoac nguoi vua tao bao cao do, ke ca an danh) moi xem
   // duoc tung bao cao; nguoi khac thay 404 nhu khi bao cao khong ton tai.
@@ -253,9 +262,16 @@ export async function resolveReport(db, ai, userId, id, nextStatus, ctx = {}, in
   // Hang doi duyet: bao cao dang cho duyet chi quan tri vien moi duyet
   // (PENDING -> ACTIVE) hoac tu choi (PENDING -> REJECTED); chua duyet thi
   // khong danh dau rut nuoc duoc. Tu choi bao cao da hien cung chi admin.
-  if (row.status === "PENDING") {
-    if (!isAdmin) throw new HttpError(403, "Báo cáo đang chờ quản trị viên duyệt, chưa đổi trạng thái được.");
-    if (nextStatus === "RESOLVED") throw new HttpError(400, "Báo cáo đang chờ duyệt: duyệt trước đã rồi mới đánh dấu rút nước.");
+  // A1 (06/12/2026): bao cao bi tu choi (REJECTED) doi xu y nhu PENDING —
+  // tac gia tu mo lai thanh ACTIVE/RESOLVED la lo hong, chi admin moi doi
+  // trang thai duoc (duyet lai REJECTED -> ACTIVE o AdminPanel).
+  if (row.status === "PENDING" || row.status === "REJECTED") {
+    if (!isAdmin) throw new HttpError(403, row.status === "REJECTED"
+      ? "Báo cáo đã bị từ chối, chỉ quản trị viên mới đổi trạng thái được."
+      : "Báo cáo đang chờ quản trị viên duyệt, chưa đổi trạng thái được.");
+    if (nextStatus === "RESOLVED") throw new HttpError(400, row.status === "REJECTED"
+      ? "Báo cáo đã bị từ chối: duyệt lại trước đã rồi mới đánh dấu rút nước."
+      : "Báo cáo đang chờ duyệt: duyệt trước đã rồi mới đánh dấu rút nước.");
   } else if (nextStatus === "REJECTED") {
     if (!isAdmin) throw new HttpError(403, "Chỉ quản trị viên mới từ chối báo cáo.");
   } else if (!isAuthor && !isAdmin && row.confirms < 3) {
@@ -297,7 +313,7 @@ export async function changeVote(db, ai, userId, id, method, verdict, ctx = {}, 
   if (locked.rows[0].userId === userId) throw new HttpError(403, "Bạn không thể tự xác minh báo cáo của mình.");
   if (method === "POST") {
     // Allow new voters to cast a vote on disputed/hidden reports so false-dispute deadlocks can recover.
-    const before = await findReport(db, ai, userId, id, internalSecret, { includeDisputed: true });
+    const before = await findReport(db, ai, userId, id, internalSecret, { allowHidden: true });
     if (before.myVerdict) throw new HttpError(409, "Bạn đã xác minh báo cáo này.");
     await db.query('INSERT INTO report_verification ("reportId","userId",verdict) VALUES ($1,$2,$3)', [id, userId, verdict]);
   } else {
@@ -385,7 +401,7 @@ export async function createOnsiteConfirm(db, ai, reportId, data, ctx = {}, inte
 }
 
 export async function listComments(db, ai, userId, reportId, internalSecret = "") {
-  await findReport(db, ai, userId, reportId, internalSecret, { includeDisputed: true });
+  await findReport(db, ai, userId, reportId, internalSecret, { allowHidden: true });
   const { rows } = await db.query(
     `SELECT c.id, c."reportId", c.content, c."createdAt",
             u.name AS "authorName", c."userId" = $1 AS "isOwner"
@@ -400,7 +416,7 @@ export async function listComments(db, ai, userId, reportId, internalSecret = ""
 }
 
 export async function createComment(db, ai, userId, reportId, content, ctx = {}, internalSecret = "") {
-  await findReport(db, ai, userId, reportId, internalSecret, { includeDisputed: true });
+  await findReport(db, ai, userId, reportId, internalSecret, { allowHidden: true });
   const commentId = randomUUID();
   await db.query(
     'INSERT INTO report_comment (id, "reportId", "userId", content) VALUES ($1, $2, $3, $4)',
