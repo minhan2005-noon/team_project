@@ -356,15 +356,18 @@ export async function createOnsiteConfirm(db, ai, reportId, data, ctx = {}, inte
   if (distanceM > ONSITE_RADIUS_M) {
     throw new HttpError(400, "Bạn cần đứng gần điểm ngập mới xác nhận được.");
   }
-  // An danh theo IP: chi luu hash, 1 IP chi xac nhan 1 lan cho moi loai
-  // tren moi bao cao. Khong luu toa do nguoi xac nhan vao bang rieng
-  // (toa do chi dung 1 lan de tinh khoang cach roi bo).
+  // An danh theo IP: chi luu hash SHA-256 cua IP + verdict, 1 IP chi
+  // xac nhan 1 lan cho moi loai tren moi bao cao. Toa do trong request
+  // chi dung 1 lan o tren de tinh khoang cach (<= 200 m) roi bo, KHONG
+  // luu vao DB (A4 06/12/2026: bo 2 cot latitude/longitude khoi bang
+  // onsite_confirmation, xem migration
+  // frontend/prisma/migrations/onsite_confirmation_drop_coordinates.sql).
   const ipHash = hashClientIp(ctx.ipAddress ?? "unknown");
   const inserted = await db.query(
-    `INSERT INTO onsite_confirmation (id, "reportId", "ipHash", verdict, latitude, longitude)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO onsite_confirmation (id, "reportId", "ipHash", verdict)
+     VALUES ($1, $2, $3, $4)
      ON CONFLICT ("reportId", "ipHash", verdict) DO NOTHING`,
-    [randomUUID(), reportId, ipHash, data.verdict, data.latitude, data.longitude],
+    [randomUUID(), reportId, ipHash, data.verdict],
   );
   if (!inserted.rowCount) throw new HttpError(409, "Bạn đã xác nhận điểm này rồi.");
   // Tin hieu rut nuoc: tu 2 dia chi IP khac nhau tro len bao "da rut" trong
