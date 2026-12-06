@@ -191,9 +191,15 @@ await report(vote, "POST", second, { verdict: "SAI" });
 const disputed = await report(vote, "POST", third, { verdict: "SAI" });
 assert.equal(disputed.hidden, true);
 await api(path, { user: reader, status: 404 });
+// A2 (06/12/2026): ?includeDisputed=true chi mo bao an cho quan tri vien;
+// nguoi thuong gui tham so nay cung khong thay bao an.
 const disputedList = await (await api(collection + "?includeDisputed=true", { user: reader })).json();
-assert.ok(disputedList.reports.some(item => item.id === original.id && item.hidden === true));
-assert.equal((await report(path + "?includeDisputed=true", "GET", reader)).hidden, true);
+assert.ok(!disputedList.reports.some(item => item.id === original.id));
+await api(path + "?includeDisputed=true", { user: reader, status: 404 });
+// Quan tri vien van thay bao an voi tham so nay.
+const adminDisputedList = await (await api(collection + "?includeDisputed=true", { user: admin })).json();
+assert.ok(adminDisputedList.reports.some(item => item.id === original.id && item.hidden === true));
+assert.equal((await report(path + "?includeDisputed=true", "GET", admin)).hidden, true);
 // Break hidden-report deadlock: a new voter can vote DUNG on a disputed report to help restore visibility
 const rescued = await report(vote, "POST", reader, { verdict: "DUNG" });
 assert.equal(rescued.hidden, false);
