@@ -45,13 +45,14 @@ CREATE TABLE IF NOT EXISTS report_verification (
 -- nguoi xac nhan), 1 IP chi xac nhan 1 lan cho moi loai (CONFIRM /
 -- CLEARED) tren moi bao cao. Khop voi migration
 -- frontend/prisma/migrations/onsite_confirmation.sql tren Neon.
+-- A4 06/12/2026: 2 cot latitude/longitude da bo khoi bang (xem migration
+-- onsite_confirmation_drop_coordinates.sql); toa do trong request chi
+-- dung 1 lan de tinh khoang cach roi bo, khong luu vao DB.
 CREATE TABLE IF NOT EXISTS onsite_confirmation (
   id TEXT PRIMARY KEY,
   "reportId" TEXT NOT NULL REFERENCES flood_report(id) ON DELETE CASCADE ON UPDATE CASCADE,
   "ipHash" TEXT NOT NULL,
   verdict TEXT NOT NULL CHECK (verdict IN ('CONFIRM', 'CLEARED')),
-  latitude DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
-  longitude DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
   "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT now(),
   UNIQUE ("reportId", "ipHash", verdict)
 );
