@@ -128,6 +128,18 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   assert.equal((await request("GET", list + "/" + toReject.id, "author", undefined, 200)).report.status, "REJECTED");
   assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 2);
   assert.equal((await request("GET", list, "admin", undefined, 200)).reports.length, 3);
+  // A1 (06/12/2026): tac gia khong tu mo lai bao cao bi tu choi —
+  // REJECTED doi xu nhu PENDING, chi admin moi doi trang thai duoc.
+  await request("PATCH", list + "/" + toReject.id + "/resolve", "author", { status: "ACTIVE" }, 403);
+  await request("PATCH", list + "/" + toReject.id + "/resolve", "author", { status: "RESOLVED" }, 403);
+  assert.equal((await request("GET", list + "/" + toReject.id, "author", undefined, 200)).report.status, "REJECTED");
+  // Admin duyet lai (REJECTED -> ACTIVE, nut "Duyet lai" o AdminPanel) van
+  // 200, bao cao hien cong khai; tra lai REJECTED de cac dem sau khong lech.
+  const reapprovedRejected = (await request("PATCH", list + "/" + toReject.id + "/resolve", "admin", { status: "ACTIVE" }, 200)).report;
+  assert.equal(reapprovedRejected.status, "ACTIVE");
+  assert.equal((await request("GET", list + "/" + toReject.id, "reader", undefined, 200)).report.status, "ACTIVE");
+  const reRejected = (await request("PATCH", list + "/" + toReject.id + "/resolve", "admin", { status: "REJECTED" }, 200)).report;
+  assert.equal(reRejected.status, "REJECTED");
   await request("DELETE", list + "/" + toReject.id, "admin", undefined, 204);
   const page1 = await request("GET", list + "?limit=1", "reader", undefined, 200);
   assert.equal(page1.reports.length, 1);
@@ -153,6 +165,16 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
   await request("GET", path + "/photo", "reader", undefined, 404);
   assert.equal((await request("GET", list, "reader", undefined, 200)).reports.length, 1);
   assert.equal((await request("GET", path, "voter1", undefined, 200)).report.myVerdict, "SAI");
+
+  // A2 (06/12/2026): ?includeDisputed=true khong mo bao an cho nguoi
+  // thuong — chi admin moi thay bao an qua tham so nay (AdminPanel).
+  assert.equal((await request("GET", list + "?includeDisputed=true", null, undefined, 200)).reports.length, 1);
+  assert.equal((await request("GET", list + "?includeDisputed=true", "reader", undefined, 200)).reports.some(r => r.id === first.id), false);
+  await request("GET", path + "?includeDisputed=true", null, undefined, 404);
+  await request("GET", path + "?includeDisputed=true", "reader", undefined, 404);
+  const adminDisputedList = (await request("GET", list + "?includeDisputed=true", "admin", undefined, 200)).reports;
+  assert.equal(adminDisputedList.some(r => r.id === first.id), true);
+  assert.equal((await request("GET", path + "?includeDisputed=true", "admin", undefined, 200)).report.hidden, true);
 
   // Quản trị viên: xem báo cáo bị ẩn, sửa và đổi trạng thái báo của người khác
   assert.equal((await request("GET", path, "admin", undefined, 200)).report.id, first.id);

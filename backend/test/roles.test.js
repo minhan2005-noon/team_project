@@ -168,6 +168,37 @@ test("deleteComment: MEMBER lạ bị 403, ADMIN xóa được", async () => {
   await deleteComment(db, "commenter", "report-1", "comment-1", {});
 });
 
+// ---------- A1: bao REJECTED doi xu nhu PENDING ----------
+test("A1: tac gia khong mo lai bao REJECTED, admin duyet lai duoc", async () => {
+  const db = makeDb({ reportRows: [cannedReport({ status: "REJECTED" })], confirms: 0 });
+  await assert.rejects(
+    resolveReport(db, AI_URL, "author", "report-1", "ACTIVE", {}, ""),
+    /quản trị viên/,
+  );
+  await assert.rejects(
+    resolveReport(db, AI_URL, "author", "report-1", "RESOLVED", {}, ""),
+    /quản trị viên/,
+  );
+  const reopened = await resolveReport(db, AI_URL, "admin", "report-1", "ACTIVE", {}, "", true);
+  assert.equal(reopened.report.status, "ACTIVE");
+});
+
+// ---------- A2: includeDisputed chi co tac dung voi admin ----------
+test("A2: includeDisputed=true khong mo bao an cho nguoi thuong", async () => {
+  const db = makeDb({ reportRows: [hiddenRow()] });
+  await assert.rejects(
+    findReport(db, AI_URL, "reader", "report-1", "", { includeDisputed: true }),
+    /Không tìm thấy/,
+  );
+  const memberList = await listReports(db, AI_URL, "reader", { ...PAGE, includeDisputed: true }, "");
+  assert.equal(memberList.reports.length, 0);
+  const adminList = await listReports(db, AI_URL, "admin", { ...PAGE, includeDisputed: true }, "", true);
+  assert.equal(adminList.reports.length, 1);
+  assert.equal(adminList.reports[0].hidden, true);
+  const adminSeen = await findReport(db, AI_URL, "admin", "report-1", "", { includeDisputed: true, isAdmin: true });
+  assert.equal(adminSeen.hidden, true);
+});
+
 // ---------- findReport / listReports: báo ẩn ----------
 test("findReport và listReports: MEMBER không thấy báo ẩn, ADMIN thấy để kiểm duyệt", async () => {
   const db = makeDb({ reportRows: [hiddenRow()] });
