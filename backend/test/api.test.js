@@ -38,6 +38,7 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     "frontend/prisma/migrations/reporter_contact.sql",
     "frontend/prisma/migrations/quick_report_address.sql",
     "frontend/prisma/migrations/onsite_confirmation.sql",
+    "frontend/prisma/migrations/onsite_confirmation_drop_coordinates.sql",
     "database/photos.sql",
     "database/security_audit.sql",
     "database/shop.sql",
@@ -378,6 +379,16 @@ test("Báo cáo, xác minh, ảnh và rollback trên PostgreSQL", {
     { verdict: "CONFIRM", latitude: 10.7501, longitude: 106.6501 }, 201)).report;
   assert.equal(confirmed.onsiteConfirmCount, 1);
   assert.equal(confirmed.onsiteClearedCount, 0);
+  // A4 (06/12/2026): hang xac nhan khong luu toa do — 2 cot
+  // latitude/longitude da bo khoi bang onsite_confirmation.
+  const onsiteCols = await pool.query(
+    "SELECT column_name FROM information_schema.columns WHERE table_name = 'onsite_confirmation' AND column_name IN ('latitude', 'longitude')");
+  assert.equal(onsiteCols.rowCount, 0);
+  const storedConfirm = await pool.query(
+    'SELECT "ipHash", verdict FROM onsite_confirmation WHERE "reportId" = $1', [onsiteReport.id]);
+  assert.equal(storedConfirm.rowCount, 1);
+  assert.equal(storedConfirm.rows[0].verdict, "CONFIRM");
+  assert.ok(storedConfirm.rows[0].ipHash);
   // Cung IP xac nhan lai cung loai thi 409 (test HTTP chi co 1 IP).
   await request("POST", `${list}/${onsiteReport.id}/onsite-confirm`, null,
     { verdict: "CONFIRM", latitude: 10.7501, longitude: 106.6501 }, 409);

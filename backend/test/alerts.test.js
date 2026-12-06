@@ -140,6 +140,26 @@ test("Dang ky theo doi, canh bao ngap moi va export votes/labels", {
   assert.equal(label.reportedWaterLevelCm, 25);
   assert.deepEqual(Object.keys(label).sort(), ["createdAt", "photoId", "reportId", "reportedWaterLevelCm"]);
 
+  // A3 (06/12/2026): bao AN DANH duoc duyet cung sinh alert cho subscriber
+  // trong ban kinh (truoc day `WHERE userId <> NULL` luon NULL -> 0 dong);
+  // tac gia tu dang ky theo doi van khong tu bao ve chinh bao cua minh.
+  const anon = (await request("POST", "/api/reports", null, {
+    address: "An danh", latitude: 10.751, longitude: 106.651, waterLevelCm: 25,
+  }, 201)).report;
+  await request("PATCH", "/api/reports/" + anon.id + "/resolve", "admin", { status: "ACTIVE" }, 200);
+  const alertsAfterAnon = (await request("GET", "/api/alerts", "subscriber", undefined, 200)).alerts;
+  assert.equal(alertsAfterAnon.length, 2);
+  assert.equal(alertsAfterAnon[0].reportId, anon.id);
+  assert.equal((await request("GET", "/api/alerts", "author", undefined, 200)).alerts.length, 0);
+  await request("POST", "/api/alert-subscriptions", "author",
+    { latitude: 10.75, longitude: 106.65, radiusM: 1000 }, 201);
+  const self = (await request("POST", "/api/reports", "author", {
+    address: "Tu bao minh", latitude: 10.751, longitude: 106.651, waterLevelCm: 15,
+  }, 201)).report;
+  await request("PATCH", "/api/reports/" + self.id + "/resolve", "admin", { status: "ACTIVE" }, 200);
+  assert.equal((await request("GET", "/api/alerts", "author", undefined, 200)).alerts.length, 0);
+  assert.equal((await request("GET", "/api/alerts", "subscriber", undefined, 200)).alerts.length, 3);
+
   // Sua bao cao kem anh moi cap nhat nhan theo muc nuoc moi.
   await request("PATCH", "/api/reports/" + near.id, "author", { waterLevelCm: 30, photoData: "data:image/png;base64," + photo }, 200);
   const exported2 = await request("GET", "/api/admin/export-votes", "admin", undefined, 200);

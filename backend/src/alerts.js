@@ -103,13 +103,19 @@ export async function markAlertRead(db, userId, id) {
 
 // Tim cac dang ky ma hinh tron (latitude/longitude/radiusM) chua diem bao cao moi,
 // tao mot thong bao cho moi nguoi (khong bao tac gia ve chinh bao cao cua ho).
+// A3 (06/12/2026): tac gia an danh co authorId NULL; `s."userId" <> NULL`
+// luon tra NULL nen khong subscriber nao duoc bao. Dung
+// `($1::text IS NULL OR s."userId" <> $1)` de bao an danh toi duoc moi
+// subscriber trong ban kinh, tac gia dang nhap van khong tu bao minh.
+// (Can `::text`: neu khong Postgres bao 42P08 "could not determine data
+// type of parameter $1" vi `IS NULL` khong suy duoc kieu.)
 // Chi ghi DB o day; gui email do app.js lam sau khi transaction commit.
 export async function notifySubscribers(db, report) {
   const { rows: matches } = await db.query(
     `SELECT s."userId", u.email
        FROM alert_subscriptions s
        JOIN "user" u ON u.id = s."userId"
-      WHERE s."userId" <> $1
+      WHERE ($1::text IS NULL OR s."userId" <> $1)
         AND 6371000 * 2 * asin(LEAST(1, sqrt(
               power(sin(radians($2 - s.latitude) / 2), 2)
               + cos(radians(s.latitude)) * cos(radians($2))
