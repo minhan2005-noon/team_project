@@ -97,6 +97,46 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(insights["hotspots"][0]["reportCount"], 2)
         self.assertEqual(insights["hotspots"][0]["severity"], "nang")
 
+    def test_insights_tolerates_missing_water_level(self):
+        # A5 (06/12/2026): a report without waterLevelCm used to crash
+        # /insights with TypeError at scoring.py `water_level > 30` (and
+        # the hotspot max()/sum() below it). Missing level means unknown
+        # and counts as 0 cm for severity and hotspot stats.
+        no_water = {
+            "id": "r1",
+            "latitude": 10.7475,
+            "longitude": 106.6413,
+            "confirmCount": 2,
+            "disputeCount": 0,
+            "createdAt": "2026-11-26T11:30:00Z",
+            "address": "Hau Giang",
+        }
+        alone = analyze_insights({"reports": [no_water]}, now=NOW)
+        self.assertEqual(alone["totalActive"], 1)
+        self.assertEqual(alone["severeCount"], 0)
+        self.assertEqual(alone["hotspots"], [])
+        self.assertEqual(alone["riskLevel"], "MODERATE")
+
+        with_water = {
+            "id": "r2",
+            "latitude": 10.7480,
+            "longitude": 106.6420,
+            "waterLevelCm": 45,
+            "confirmCount": 3,
+            "disputeCount": 0,
+            "createdAt": "2026-11-26T11:45:00Z",
+            "address": "Minh Phung",
+        }
+        clustered = analyze_insights({"reports": [no_water, with_water]}, now=NOW)
+        self.assertEqual(clustered["totalActive"], 2)
+        self.assertEqual(clustered["severeCount"], 1)
+        self.assertEqual(clustered["riskLevel"], "HIGH")
+        self.assertEqual(len(clustered["hotspots"]), 1)
+        self.assertEqual(clustered["hotspots"][0]["reportCount"], 2)
+        self.assertEqual(clustered["hotspots"][0]["maxWaterLevelCm"], 45)
+        self.assertEqual(clustered["hotspots"][0]["avgWaterLevelCm"], 22.5)
+        self.assertEqual(clustered["hotspots"][0]["severity"], "nang")
+
     def test_batch_preserves_order(self):
         reports = [{**REPORT, "id": "b"}, {**REPORT, "id": "a"}]
         results = score_reports({"reports": reports}, now=NOW)["results"]
