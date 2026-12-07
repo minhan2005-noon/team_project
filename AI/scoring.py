@@ -638,14 +638,19 @@ def analyze_insights(payload, *, now=None):
         if hidden:
             continue
 
-        if report["water_level"] > 30:
+        # waterLevelCm is optional: a missing level means "unknown", treated
+        # as 0 cm here (same convention as _ml_confidence's `or 0`).
+        # Without this, `None > 30` raises TypeError and kills the /insights
+        # request thread (server.py only catches ValueError/RuntimeError).
+        water_level = report["water_level"] or 0
+        if water_level > 30:
             severe_count += 1
         active_points.append(
             {
                 "id": report["id"],
                 "lat": report["latitude"],
                 "lng": report["longitude"],
-                "water": report["water_level"],
+                "water": water_level,
                 "address": report["address"],
             }
         )
