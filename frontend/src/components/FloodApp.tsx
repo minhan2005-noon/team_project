@@ -20,7 +20,7 @@ import RainForecast from "./RainForecast";
 import { enqueueReport } from "@/lib/offlineOutbox";
 import { MAP_CENTER } from "@/lib/mapConfig";
 import { PICKUP_POINTS, type PickupPoint } from "@/lib/shop";
-import { distanceToRouteM, getRoutes, haversineM, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
+import { distanceToRouteM, getRoutes, isArrived, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
 import { gpsErrorKind, shouldRetryGpsWatch, type GpsState } from "@/lib/gps";
 import type { PlaceSuggestion } from "@/lib/placeSearch";
 import { fetchEateries, type Eatery } from "@/lib/eateries";
@@ -110,6 +110,22 @@ export default function FloodApp() {
   const [listQuery, setListQuery] = useState("");
   const [routeFrom, setRouteFrom] = useState<GeoPoint | null>(null);
   const [routeTo, setRouteTo] = useState<GeoPoint | null>(null);
+  /* Doi diem di/diem den thi tuyen cu het hieu luc (08/12/2026): xoa
+     tuyen da tinh + dung dan duong (neu dang dan) de man hinh khong
+     hien sai quang duong/thoi gian cua tuyen cu cho diem moi — nguoi
+     dung bam "Tim duong tranh ngap" de tinh tuyen moi. Cung toa do
+     (chi doi nhan, vd lay lai vi tri hien tai) thi giu tuyen. */
+  function handleRouteEndpointChange(which: "from" | "to", p: GeoPoint | null) {
+    const cur = which === "from" ? routeFrom : routeTo;
+    if (which === "from") setRouteFrom(p);
+    else setRouteTo(p);
+    const same = !!p && !!cur && p.lat === cur.lat && p.lng === cur.lng;
+    if (same) return;
+    stopNavigation();
+    setRouteOptions({ driving: null, foot: null });
+    setRouteModeIdx({ driving: 0, foot: 0 });
+    setRouteError("");
+  }
   const [routePicking, setRoutePicking] = useState<"from" | "to" | null>(null);
   const [routeOptions, setRouteOptions] = useState<Record<RouteMode, Omit<RouteResult, "crossed" | "isBest">[] | null>>({
     driving: null,
@@ -322,7 +338,7 @@ export default function FloodApp() {
      sang tab Tìm đường; nếu đã có điểm đi thì tìm đường luôn. */
   function handleRouteToEatery(eatery: Eatery) {
     const point: GeoPoint = { lat: eatery.lat, lng: eatery.lng, label: eatery.name };
-    setRouteTo(point);
+    handleRouteEndpointChange("to", point);
     setSidebarTab("route");
     if (routeFrom) void findRoute(routeFrom, point);
   }
@@ -331,7 +347,7 @@ export default function FloodApp() {
      chuyển sang tab Tìm đường; nếu đã có điểm đi thì tìm đường luôn. */
   function handleRouteToPickup(point_: PickupPoint) {
     const point: GeoPoint = { lat: point_.lat, lng: point_.lng, label: point_.name };
-    setRouteTo(point);
+    handleRouteEndpointChange("to", point);
     setSidebarTab("route");
     if (routeFrom) void findRoute(routeFrom, point);
   }
@@ -341,8 +357,8 @@ export default function FloodApp() {
   }
 
   function handleChatRoute(from: GeoPoint, to: GeoPoint) {
-    setRouteFrom(from);
-    setRouteTo(to);
+    handleRouteEndpointChange("from", from);
+    handleRouteEndpointChange("to", to);
     setSidebarTab("route");
     void findRoute(from, to);
   }
@@ -600,8 +616,8 @@ export default function FloodApp() {
     setRoutePicking(null);
     const label = await reverseGeocode(lat, lng);
     const point: GeoPoint = { lat, lng, label };
-    if (which === "from") setRouteFrom(point);
-    else setRouteTo(point);
+    if (which === "from") handleRouteEndpointChange("from", point);
+    else handleRouteEndpointChange("to", point);
   }
 
   /* Xin quyen vi tri 1 lan (08/12/2026): goi ham nay tu nut co giai
@@ -652,7 +668,7 @@ export default function FloodApp() {
     }
     const lat = res.pos.coords.latitude;
     const lng = res.pos.coords.longitude;
-    void reverseGeocode(lat, lng).then((label) => setRouteFrom({ lat, lng, label }));
+    void reverseGeocode(lat, lng).then((label) => handleRouteEndpointChange("from", { lat, lng, label }));
   }
 
   /* Tìm đường cả 2 chế độ cùng lúc (đi xe + đi bộ) để so sánh quãng đường.
@@ -740,7 +756,7 @@ export default function FloodApp() {
     const route = navActiveRoute.current;
     const dest = navRouteTo.current;
     if (!route || !dest) return;
-    if (haversineM(lat, lng, dest.lat, dest.lng) < 40) {
+    if (isArrived(lat, lng, dest, route.geometry)) {
       setLiveToast("Đã đến nơi.");
       stopNavigation();
       return;
@@ -1381,8 +1397,8 @@ export default function FloodApp() {
                 <RoutePanel
                   from={routeFrom}
                   to={routeTo}
-                  onFromChange={setRouteFrom}
-                  onToChange={setRouteTo}
+                  onFromChange={(p) => handleRouteEndpointChange("from", p)}
+                  onToChange={(p) => handleRouteEndpointChange("to", p)}
                   picking={routePicking}
                   onPickRequest={(which) => setRoutePicking(which)}
                   onMyLocation={handleMyLocation}
