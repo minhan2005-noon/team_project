@@ -828,7 +828,7 @@ export default function FloodApp() {
   return (
     <div
       className={
-        "map-dark map-page-bg flex min-h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
+        "map-dark map-page-bg flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
         (pageEntering ? " page-entering" : "")
       }
     >
@@ -920,6 +920,42 @@ export default function FloodApp() {
               Mua nhanh
             </button>
           </div>
+          {/* Trang thai truc tiep (08/12/2026): nam NGOAI vung noi dung tab
+              de luon hien ca khi tam chan thu gon tren dien thoai — truoc
+              day no nam trong tab "Diem ngap" nen mobile bi an (max-lg:hidden)
+              khien test e2e mobile khong thay chu "Truc tiep". Chi co 1 ban
+              duy nhat cua dong nay tren trang (khong nhan doi) de Playwright
+              getByText exact khong bi strict-mode violation. */}
+          <div className="mx-5 mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#E7EFF2] bg-white px-3 py-2">
+            <span className="relative flex h-2.5 w-2.5">
+              {liveOn && !loadError && lastSync ? (
+                <>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                </>
+              ) : (
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-300" />
+              )}
+            </span>
+            <span className={"text-xs font-bold " + (liveOn && !loadError && lastSync ? "text-emerald-700" : "text-muted")}>
+              {!liveOn ? "Đã tạm dừng" : loadError ? "Mất kết nối" : lastSync ? "Trực tiếp" : "Đang tải"}
+            </span>
+            <span className="text-xs text-muted">
+              {lastSync
+                ? "Cập nhật lúc " + new Date(lastSync).toLocaleTimeString("vi-VN")
+                : ""}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLiveOn((v) => !v)}
+              className="ml-auto rounded-full border border-line px-2 py-0.5 text-xs font-bold text-ink hover:bg-bg"
+            >
+              {liveOn ? "Tạm dừng" : "Bật lại"}
+            </button>
+          </div>
+          {loadError && <div role="alert" className="mx-5 mt-3 rounded-[14px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            {loadError} <button className="font-bold underline" onClick={() => void refresh()}>Thử lại</button>
+          </div>}
           {/* Noi dung tab (08/12/2026): tren dien thoai thi an khi tam chan
               thu gon, chi hien khi mo tam chan; tren desktop luon hien. */}
           <div className={sheetExpanded ? "flex min-h-0 flex-1 flex-col" : "max-lg:hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"}>
@@ -985,36 +1021,6 @@ export default function FloodApp() {
               <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
               <DigestCard />
               <RainForecast />
-              <div className="mx-5 mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#E7EFF2] bg-white px-3 py-2">
-                <span className="relative flex h-2.5 w-2.5">
-                  {liveOn && !loadError && lastSync ? (
-                    <>
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                    </>
-                  ) : (
-                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-slate-300" />
-                  )}
-                </span>
-                <span className={"text-xs font-bold " + (liveOn && !loadError && lastSync ? "text-emerald-700" : "text-muted")}>
-                  {!liveOn ? "Đã tạm dừng" : loadError ? "Mất kết nối" : lastSync ? "Trực tiếp" : "Đang tải"}
-                </span>
-                <span className="text-xs text-muted">
-                  {lastSync
-                    ? "Cập nhật lúc " + new Date(lastSync).toLocaleTimeString("vi-VN")
-                    : ""}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLiveOn((v) => !v)}
-                  className="ml-auto rounded-full border border-line px-2 py-0.5 text-xs font-bold text-ink hover:bg-bg"
-                >
-                  {liveOn ? "Tạm dừng" : "Bật lại"}
-                </button>
-              </div>
-              {loadError && <div role="alert" className="mx-5 mt-3 rounded-[14px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                {loadError} <button className="font-bold underline" onClick={() => void refresh()}>Thử lại</button>
-              </div>}
               <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
                 <AlertBadge center={mapCenter} loggedIn={!!session} onToast={setLiveToast} />
                 {outboxCount > 0 ? (
