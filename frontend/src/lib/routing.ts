@@ -200,8 +200,27 @@ export function crossedFloods(geometry: [number, number][], reports: FloodReport
   );
 }
 
-/* Xep hang: it ngap di qua nhat thi tot nhat (nang tinh nang hon); neu bang
-   nhau thi duong ngan hon thang. Duong dau tien la duong duoc chon. */
+/* Muc nuoc sau nhat tren 1 tuyen (cm), 0 khi tuyen khong qua diem ngap
+   nao — dung de xep hang va hien "sau nhat X cm" tren nut chon tuyen. */
+export function routeMaxDepthCm(crossed: FloodReport[]): number {
+  return crossed.reduce((m, r) => Math.max(m, r.waterLevelCm), 0);
+}
+
+/* Tuyến qua điểm ngập sâu từ mức này trở lên thì không bao giờ là
+   "tốt nhất" khi còn tuyến khác chỉ qua nước nông (08/12/2026):
+   từ 50 cm trở lên xe máy chết máy, ô tô cũng khó qua — mức sâu nhất
+   phải thắng tổng điểm, nếu không tuyến qua 1 điểm 80 cm (3 điểm) lại
+   thắng tuyến qua 4 điểm 5 cm (4 điểm). Ngưỡng 50 cm nằm trên mức
+   "nặng" (> 30 cm) nhưng dưới 80 cm trong ca user báo. */
+export const DEEP_FLOOD_CM = 50;
+
+/* Xep hang: tuyen khong qua nuoc sau (duoi 50 cm) luon tren tuyen qua
+   nuoc sau; trong cung nhom thi it diem ngap hon thang (nang tinh nang
+   hon); neu bang nhau thi thoi gian ngan hon thang, khong phai quang
+   duong ngan hon — 2 km mat 30 phut thua 3 km mat 10 phut. Duong dau
+   tien la duong duoc chon.
+   Han che that: chi xep lai cac tuyen OSRM tra ve — duong vong ma
+   dich vu khong tra ve thi app khong biet de xep. */
 export function rankRoutes(
   routes: Omit<RouteResult, "crossed" | "isBest">[],
   reports: FloodReport[],
@@ -212,15 +231,39 @@ export function rankRoutes(
       const k = severityOf(rep.waterLevelCm).key;
       return s + (k === "nang" ? 3 : k === "vua" ? 2 : 1);
     }, 0);
-    return { ...r, crossed, severityScore };
+    return { route: { ...r, crossed }, severityScore, maxDepthCm: routeMaxDepthCm(crossed) };
   });
   scored.sort(
     (a, b) =>
+      (a.maxDepthCm >= DEEP_FLOOD_CM ? 1 : 0) - (b.maxDepthCm >= DEEP_FLOOD_CM ? 1 : 0) ||
       a.severityScore - b.severityScore ||
-      a.crossed.length - b.crossed.length ||
-      a.distanceM - b.distanceM,
+      a.route.crossed.length - b.route.crossed.length ||
+      a.route.durationS - b.route.durationS,
   );
-  return scored.map(({ severityScore: _s, ...r }, i) => ({ ...r, isBest: i === 0 }));
+  return scored.map(({ route }, i) => ({ ...route, isBest: i === 0 }));
+}
+
+/* Nguong bao "da den noi" khi dan duong (08/12/2026):
+   - ARRIVAL_PIN_M = 40 m: cach ghim dich — nhu cu.
+   - ARRIVAL_ROUTE_END_M = 50 m: cach diem cuoi that cua tuyen. Tuyen
+     o to co the ket thuc cach ghim ca tram met (dich Ho Hoan Kiem thi
+     tuyen dung o pho Le Thai To, cach ghim giua ho 118 m) — chi kiem
+     ghim thi dung o dung cuoi tuyen cung khong bao gio den noi.
+   Den gan 1 trong 2 diem la bao den noi. */
+export const ARRIVAL_PIN_M = 40;
+export const ARRIVAL_ROUTE_END_M = 50;
+
+/* Da den noi chua: gan ghim dich hoac gan diem cuoi that cua tuyen. */
+export function isArrived(
+  lat: number,
+  lng: number,
+  dest: { lat: number; lng: number },
+  geometry: [number, number][],
+): boolean {
+  if (haversineM(lat, lng, dest.lat, dest.lng) < ARRIVAL_PIN_M) return true;
+  const end = geometry[geometry.length - 1];
+  if (!end) return false;
+  return haversineM(lat, lng, end[0], end[1]) <= ARRIVAL_ROUTE_END_M;
 }
 
 export function formatDistance(m: number): string {

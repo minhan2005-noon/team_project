@@ -1,13 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   ARRIVAL_M,
+  ARRIVAL_ROUTE_END_M,
   buildSteps,
   buildTurnInstruction,
   crossedFloods,
+  DEEP_FLOOD_CM,
   distanceToRouteM,
   floodBufferM,
   formatDistance,
   formatDuration,
+  isArrived,
   OFF_ROUTE_M,
   rankRoutes,
   severityKey,
@@ -54,9 +57,66 @@ describe("tìm đường tránh ngập", () => {
     expect(ranked[1].crossed).toHaveLength(1);
   });
 
+  it("tuyến qua 1 điểm ngập sâu (80 cm) không thắng tuyến chỉ qua nước nông", () => {
+    // Tuyen A qua 1 diem 80 cm (3 diem nang), tuyen B qua 4 diem 5 cm (4 diem):
+    // tong diem cua A thap hon nhung muc sau nhat 80 cm phai loai A khoi vi tri dau.
+    const deep = { geometry: [[10.75, 106.65], [10.76, 106.65]] as [number, number][], distanceM: 1000, durationS: 120, steps: [] };
+    const shallow = { geometry: [[10.75, 106.66], [10.76, 106.66]] as [number, number][], distanceM: 1500, durationS: 180, steps: [] };
+    const reports = [
+      { latitude: 10.755, longitude: 106.65, waterLevelCm: 80 },
+      { latitude: 10.752, longitude: 106.66, waterLevelCm: 5 },
+      { latitude: 10.754, longitude: 106.66, waterLevelCm: 5 },
+      { latitude: 10.756, longitude: 106.66, waterLevelCm: 5 },
+      { latitude: 10.758, longitude: 106.66, waterLevelCm: 5 },
+    ];
+    const ranked = rankRoutes([deep, shallow], reports);
+    expect(ranked[0].isBest).toBe(true);
+    expect(ranked[0].distanceM).toBe(1500);
+    expect(ranked[0].crossed).toHaveLength(4);
+    expect(ranked[1].crossed).toHaveLength(1);
+  });
+
+  it("ngưỡng nước sâu là 50 cm: 50 cm tính là sâu, 49 cm không", () => {
+    expect(DEEP_FLOOD_CM).toBe(50);
+    const one = { geometry: [[10.75, 106.65], [10.76, 106.65]] as [number, number][], distanceM: 1000, durationS: 120, steps: [] };
+    const four = { geometry: [[10.75, 106.66], [10.76, 106.66]] as [number, number][], distanceM: 1500, durationS: 180, steps: [] };
+    const fourShallow = [
+      { latitude: 10.752, longitude: 106.66, waterLevelCm: 5 },
+      { latitude: 10.754, longitude: 106.66, waterLevelCm: 5 },
+      { latitude: 10.756, longitude: 106.66, waterLevelCm: 5 },
+      { latitude: 10.758, longitude: 106.66, waterLevelCm: 5 },
+    ];
+    // 1 diem 50 cm (3 diem) thua 4 diem 5 cm (4 diem) vi sau.
+    expect(rankRoutes([one, four], [{ latitude: 10.755, longitude: 106.65, waterLevelCm: 50 }, ...fourShallow])[0].distanceM).toBe(1500);
+    // 1 diem 49 cm (3 diem) van thang 4 diem 5 cm (4 diem) vi chua sau.
+    expect(rankRoutes([one, four], [{ latitude: 10.755, longitude: 106.65, waterLevelCm: 49 }, ...fourShallow])[0].distanceM).toBe(1000);
+  });
+
+  it("cùng mức rủi ro thì chọn tuyến nhanh hơn, không phải tuyến ngắn hơn", () => {
+    // 2 km mat 30 phut thua 3 km mat 10 phut khi cung muc rui ro.
+    const geometry: [number, number][] = [[10.75, 106.65], [10.76, 106.65]];
+    const ranked = rankRoutes([
+      { geometry, distanceM: 2000, durationS: 1800, steps: [] },
+      { geometry, distanceM: 3000, durationS: 600, steps: [] },
+    ], []);
+    expect(ranked[0].durationS).toBe(600);
+    expect(ranked[0].distanceM).toBe(3000);
+  });
+
   it("ngưỡng lệch tuyến và đến nơi đều là 50 m", () => {
     expect(OFF_ROUTE_M).toBe(50);
     expect(ARRIVAL_M).toBe(50);
+    expect(ARRIVAL_ROUTE_END_M).toBe(50);
+  });
+
+  it("đã đến nơi khi ở đúng cuối tuyến dù ghim đích còn cách 118 m", () => {
+    // Tuyen ket thuc cach ghim 118 m (giong dich giua ho).
+    const dest = { lat: 10.75, lng: 106.65 };
+    const geometry: [number, number][] = [[10.74, 106.65], [10.75106, 106.65]];
+    expect(isArrived(10.75106, 106.65, dest, geometry)).toBe(true);
+    expect(isArrived(10.75027, 106.65, dest, geometry)).toBe(true);
+    expect(isArrived(10.75, 106.651, dest, geometry)).toBe(false);
+    expect(isArrived(10.75, 106.651, dest, [])).toBe(false);
   });
 
   it("hiển thị khoảng cách và thời gian gọn", () => {
