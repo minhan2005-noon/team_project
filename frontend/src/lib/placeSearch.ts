@@ -2,9 +2,12 @@
    proxy server /api/geocode (khong key, khong goi truc tiep tu trinh
    duyet). Quy tac xep hang o day la quy tac CHUNG, khong gan theo vi du
    cu the: uu tien ten trung khop chinh xac, roi cap duong/dia danh, roi
-   TP.HCM, roi do quan trong cua Nominatim. Moi goi y deu mang dia chi
-   day du (duong + phuong + thanh pho) va toa do chinh xac cua chinh dia
-   diem do — khong lay tam quan lam dai dien. */
+   TP.HCM, roi do quan trong cua Nominatim. Vung (tinh/thanh pho) ghi
+   trong cau tim duoc tach ra cham rieng — ket qua that su o vung do
+   len dau, ket qua o vung khac bi tru — va ten duong kieu ngay
+   ("3/2") duoc mo rong thanh "3 Thang 2" truoc khi tim. Moi goi y deu
+   mang dia chi day du (duong + phuong + thanh pho) va toa do chinh xac
+   cua chinh dia diem do — khong lay tam quan lam dai dien. */
 
 export interface PlaceSuggestion {
   lat: number;
@@ -77,6 +80,95 @@ function wholeWords(text: string): string[] {
   return text.split(" ").filter(Boolean);
 }
 
+/** Ten tinh/thanh pho o Viet Nam (da chuan hoa, khong dau) + mot so
+    thanh pho lon — dung de nhan ra "vung" nguoi dung ghi trong cau
+    tim (vd "Ha Noi" trong "Duong Nguyen Trai, Ha Noi"). */
+const KNOWN_REGIONS: string[] = [
+  "an giang", "ba ria vung tau", "bac giang", "bac kan", "bac lieu", "bac ninh",
+  "ben tre", "binh dinh", "binh duong", "binh phuoc", "binh thuan", "ca mau",
+  "cao bang", "dak lak", "dak nong", "dien bien", "dong nai", "dong thap",
+  "gia lai", "ha giang", "ha nam", "ha tinh", "hai duong", "hau giang",
+  "hoa binh", "hung yen", "khanh hoa", "kien giang", "kon tum", "lai chau",
+  "lam dong", "lang son", "lao cai", "long an", "nam dinh", "nghe an",
+  "ninh binh", "ninh thuan", "phu tho", "phu yen", "quang binh", "quang nam",
+  "quang ngai", "quang ninh", "quang tri", "soc trang", "son la", "tay ninh",
+  "thai binh", "thai nguyen", "thanh hoa", "thua thien hue", "tien giang",
+  "tra vinh", "tuyen quang", "vinh long", "vinh phuc", "yen bai",
+  "ha noi", "hai phong", "da nang", "can tho", "ho chi minh",
+  "nha trang", "da lat", "vung tau", "quy nhon", "buon ma thuot", "vinh",
+  "ha long", "bien hoa", "thu dau mot", "my tho", "rach gia", "long xuyen",
+  "pleiku", "phan thiet", "cam ranh", "tam ky", "hoi an", "dong hoi",
+];
+
+/** Ten goi khac cua vung, chuan hoa ve ten chinh. */
+const REGION_ALIASES: Record<string, string> = {
+  "sai gon": "ho chi minh",
+  "tp hcm": "ho chi minh",
+  "tp ho chi minh": "ho chi minh",
+  tphcm: "ho chi minh",
+  hue: "thua thien hue",
+};
+
+function canonicalRegion(name: string): string {
+  return REGION_ALIASES[name] ?? name;
+}
+
+/** Khop cum tu nguyen ven theo tu (co dau cach 2 dau), tranh "hue"
+    khop lan vao "phu hue" hay "ha" khop vao "thanh". */
+function phraseIn(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  return (" " + haystack + " ").includes(" " + needle + " ");
+}
+
+/** Tach cau tim (da chuan hoa) thanh phan ten + phan vung (neu co):
+    vung thuong nam cuoi cau ("Duong Nguyen Trai, Ha Noi" -> ten
+    "duong nguyen trai", vung "ha noi"). Chi tach khi phan con lai
+    van co ten cu the — "Duong Ha Noi" la ten duong, khong phai duong
+    + vung, nen khong tach; cau chi co ten vung ("Ha Noi") thi phan
+    ten rong va phan vung la chinh no. */
+export function splitQueryRegion(queryNorm: string): { namePart: string; regionHint: string | null } {
+  const phrases = [...KNOWN_REGIONS, ...Object.keys(REGION_ALIASES)].sort((a, b) => b.length - a.length);
+  for (const phrase of phrases) {
+    if (queryNorm === phrase) return { namePart: "", regionHint: canonicalRegion(phrase) };
+    if (queryNorm.endsWith(" " + phrase)) {
+      const rest = queryNorm.slice(0, queryNorm.length - phrase.length).trim();
+      const generic = new Set(["duong", "pho", "hem", "dai", "lo", "quoc"]);
+      if (rest !== "" && rest.split(" ").every((w) => generic.has(w))) continue;
+      return { namePart: rest, regionHint: canonicalRegion(phrase) };
+    }
+  }
+  return { namePart: queryNorm, regionHint: null };
+}
+
+/** Doan hanh chinh cuoi cua dia chi (3 doan cuoi cua display_name,
+    vd "Quan Thanh Xuan, Ha Noi, Viet Nam") — dung de biet ket qua
+    that su o vung nao, thay vi doan ten dia diem ("Banh mi Ha Noi"). */
+function regionTail(detail: string): string {
+  return detail
+    .split(",")
+    .slice(-3)
+    .map((s) => normalizeVi(s))
+    .join(" ");
+}
+
+/** Mo rong ten duong kieu ngay ("3/2" -> "3 Thang 2", "30/4" ->
+    "30 Thang 4") truoc khi gui cho Nominatim: nguoi dung go "duong
+    3/2" nhung du lieu ban do ghi "duong 3 Thang 2" nen go nguyen van
+    khong ra ket qua. Chi mo rong khi co tien to duong/pho/dai lo/hem
+    dung truoc, hoac ca doan chi co "d1/d2" — so nha dang "51/2" khong
+    duoc doi thanh "51 Thang 2". */
+const DATE_STREET_PREFIX = /(đường|duong|phố|pho|đại lộ|dai lo|hẻm|hem)\s+(\d{1,2})\/(\d{1,2})(?=[\s,]|$)/gi;
+export function expandDateStreets(query: string): string {
+  let out = query.replace(DATE_STREET_PREFIX, "$1 $2 Tháng $3");
+  out = out
+    .split(",")
+    .map((seg) =>
+      /^\s*\d{1,2}\/\d{1,2}\s*$/.test(seg) ? seg.replace(/(\d{1,2})\/(\d{1,2})/, "$1 Tháng $2") : seg,
+    )
+    .join(",");
+  return out;
+}
+
 /** Ten goi y tu ket qua Nominatim: uu tien ten dia diem (benh vien,
    cho, san bay, ...) kem duong neu co; neu chi la duong thi lay ten
    duong; neu chi co so nha + duong thi lay ca 2 de chinh xac den so
@@ -144,28 +236,33 @@ export function scorePlace(
   ref?: { lat: number; lng: number } | null,
 ): number {
   if (!queryNorm) return 0;
+  /* Tach vung khoi cau tim truoc khi cham ten: "Duong Nguyen Trai,
+     Ha Noi" thi cham ten theo "duong nguyen trai" va cham vung theo
+     "ha noi" rieng — ten dung khong bi phat vi thieu tu chi vung. */
+  const { namePart, regionHint } = splitQueryRegion(queryNorm);
+  const nameQuery = namePart || regionHint || queryNorm;
   const nameNorm = normalizeVi(cand.name);
   const nameCoreNorm = nameCore(nameNorm);
   const detailNorm = normalizeVi(cand.detail);
-  const qWords = wholeWords(queryNorm);
+  const qWords = wholeWords(nameQuery);
   let score = 0;
 
-  const exact = nameNorm === queryNorm || nameCoreNorm === queryNorm;
+  const exact = nameNorm === nameQuery || nameCoreNorm === nameQuery;
   if (exact) score += 100;
   else if (
-    nameNorm.startsWith(queryNorm + " ") ||
-    nameNorm.includes(" " + queryNorm + " ") ||
-    nameNorm.endsWith(" " + queryNorm) ||
-    nameCoreNorm.startsWith(queryNorm + " ") ||
-    nameCoreNorm.includes(" " + queryNorm + " ") ||
-    nameCoreNorm.endsWith(" " + queryNorm)
+    nameNorm.startsWith(nameQuery + " ") ||
+    nameNorm.includes(" " + nameQuery + " ") ||
+    nameNorm.endsWith(" " + nameQuery) ||
+    nameCoreNorm.startsWith(nameQuery + " ") ||
+    nameCoreNorm.includes(" " + nameQuery + " ") ||
+    nameCoreNorm.endsWith(" " + nameQuery)
   ) {
     score += 70;
   } else if (qWords.length > 0 && qWords.every((w) => wholeWords(nameCoreNorm).includes(w))) {
     score += 60;
   } else if (qWords.length > 0 && qWords.every((w) => nameCoreNorm.includes(w))) {
     score += 40;
-  } else if (detailNorm.includes(queryNorm)) {
+  } else if (detailNorm.includes(nameQuery)) {
     score += 15;
   }
 
@@ -199,7 +296,25 @@ export function scorePlace(
   else if (cand.cls === "boundary") score += exact ? 0 : -25;
   else if (cand.cls === "natural" || cand.cls === "waterway") score += exact ? 0 : -30;
 
-  if (detailNorm.includes("ho chi minh")) score += 20;
+  /* Vung trong cau tim (vd "Ha Noi" trong "Duong Nguyen Trai, Ha
+     Noi"): chi cham khi cau tim co ca ten lan vung — cau chi co ten
+     vung ("Hau Giang") thi cach cham ten cu da xu ly dung (duong
+     trung ten thang tinh). Ket qua that su o vung do duoc cong lon;
+     ket qua o vung khac da biet (co tinh/thanh pho khac trong duoi
+     dia chi) bi tru. Chi xet duoi hanh chinh cua dia chi nen ten dia
+     diem chua ten vung ("Banh mi Ha Noi" o TP.HCM) khong duoc tinh la
+     o Ha Noi. */
+  const regionApplies = regionHint !== null && namePart !== "";
+  if (regionApplies) {
+    const tail =
+      regionTail(cand.detail) + " " + normalizeVi([cand.city, cand.cityDistrict].filter(Boolean).join(" "));
+    if (phraseIn(tail, regionHint)) score += 80;
+    else if (KNOWN_REGIONS.some((r) => r !== regionHint && phraseIn(tail, r))) score -= 50;
+  }
+
+  /* Thien vi TP.HCM chi ap dung khi cau tim khong chi vung khac —
+     go "Ha Noi" thi ket qua TP.HCM khong duoc cong them nua. */
+  if (detailNorm.includes("ho chi minh") && (!regionApplies || regionHint === "ho chi minh")) score += 20;
   if (cand.importance) score += cand.importance * 10;
   if (ref) {
     const d = distKm(ref.lat, ref.lng, cand.lat, cand.lng);
@@ -222,7 +337,9 @@ export function rankPlaces(
   candidates: PlaceSuggestion[],
   ref?: { lat: number; lng: number } | null,
 ): PlaceSuggestion[] {
-  const qNorm = normalizeVi(query);
+  /* Mo rong ten duong kieu ngay truoc khi cham ("duong 3/2" -> "duong
+     3 Thang 2") de khop voi ten duong trong du lieu ban do. */
+  const qNorm = normalizeVi(expandDateStreets(query));
   const best = new Map<string, { cand: PlaceSuggestion; score: number }>();
   for (const cand of candidates) {
     if (!Number.isFinite(cand.lat) || !Number.isFinite(cand.lng)) continue;

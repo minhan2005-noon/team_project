@@ -16,7 +16,7 @@ import {
 } from "react-leaflet";
 import type { FloodReport } from "@/lib/types";
 import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
-import { searchPlaces, type PlaceSuggestion } from "@/lib/placeSearch";
+import { searchPlaces, normalizeVi, type PlaceSuggestion } from "@/lib/placeSearch";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
 import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
@@ -56,12 +56,20 @@ interface FloodMapProps {
   showZones?: boolean;
   onToggleZones?: () => void;
   /* Tim kiem tren ban do (05/12/2026, giao dien moi): o tim kiem noi
-     tren ban do, loc danh sach theo ten duong (state nam o FloodApp). */
+     tren ban do, chi goi y dia diem that + bay ban do — KHONG loc
+     danh sach diem ngap (08/12/2026: go chu vao day tung lam mat
+     ghimm vi chung state voi bo loc danh sach). Loc danh sach co o
+     rieng trong sidebar (state o FloodApp). */
   query: string;
   onQueryChange: (q: string) => void;
   onToast?: (msg: string) => void;
   /* Chon 1 dia diem tu goi y tim kiem: FloodApp bay ban do toi do. */
   onPickPlace?: (p: PlaceSuggestion) => void;
+  /* Dia diem vua chon (08/12/2026): cam ghim rieng tren ban do de
+     biet web vua chon cho nao — khac ghimm diem ngap (tron co so cm),
+     giu toi khi chon dia diem khac hoac xoa o tim kiem. */
+  pickedPlace?: PlaceSuggestion | null;
+  onClearPickedPlace?: () => void;
   /* Tam ban do dang xem — gui kem khi go tim kiem de pha the hoa giua
      cac duong trung ten (gan tam hon thi thang). */
   searchCenter?: { lat: number; lng: number } | null;
@@ -320,6 +328,8 @@ export default function FloodMap({
   onQueryChange,
   onToast,
   onPickPlace,
+  pickedPlace = null,
+  onClearPickedPlace,
   searchCenter = null,
   navPosition = null,
   navigating = false,
@@ -388,10 +398,18 @@ export default function FloodMap({
   function handleClearQuery() {
     pickedNameRef.current = "";
     closeSuggestions();
+    onClearPickedPlace?.();
     onQueryChange("");
   }
 
-  const reportMatches = query.trim() ? reports.slice(0, 5) : [];
+  /* Diem ngap khop ten trong o tim kiem — loc TAI DAY theo ten (khong
+     dau), vi danh sach truyen vao khong con loc san theo o tim kiem
+     nua (08/12/2026). */
+  const reportMatches = (() => {
+    const qNorm = normalizeVi(query.trim());
+    if (!qNorm) return [];
+    return reports.filter((r) => normalizeVi(displayAddress(r)).includes(qNorm)).slice(0, 5);
+  })();
 
   /* Nut "vi tri cua toi" tren ban do: bay toi cho nguoi dung dang dung.
      Loi (tu choi quyen / khong lay duoc) thi bao bang toast chu khong
@@ -413,10 +431,10 @@ export default function FloodMap({
   return (
     <div className="relative h-full w-full">
       {/* Tim kiem noi tren ban do (05/12/2026, theo mau): vien kinh,
-          placeholder "Tim duong, dia diem…" — loc danh sach theo ten
-          duong (state o FloodApp) + goi y dia diem that tu /api/geocode
-          (go >= 3 ky tu, debounce 300 ms). Tren mobile thi rong full
-          chieu. */}
+          placeholder "Tim duong, dia diem…" — chi goi y dia diem that
+          tu /api/geocode (go >= 3 ky tu, debounce 300 ms) + goi y
+          diem ngap khop ten; go chu khong loc ghimm tren ban do
+          (08/12/2026). Tren mobile thi rong full chieu. */}
       {suggestOpen && !routeOpen ? (
         <div className="fixed inset-0 z-[440]" aria-hidden="true" onClick={closeSuggestions} />
       ) : null}
@@ -894,6 +912,51 @@ export default function FloodMap({
           </Marker>
         );
       })}
+      {/* Ghim dia diem vua chon tu tim kiem (08/12/2026): ghim gioi
+          nuoc xanh duong, khac ghimm diem ngap (tron co so cm) va
+          diem A/B cua tuyen duong — de biet web vua chon cho nao khi
+          2 hem sat nhau. Bam vao thi popup ten + dia chi + nut xoa
+          ghimm; chon dia diem khac thi ghim doi theo, xoa o tim kiem
+          thi ghim bien mat. */}
+      {pickedPlace ? (
+        <Marker
+          position={[pickedPlace.lat, pickedPlace.lng]}
+          icon={L.divIcon({
+            className: "picked-place-marker",
+            html: `<svg width="34" height="44" viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="#0284c7" stroke="#ffffff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#ffffff"/></svg>`,
+            iconSize: [34, 44],
+            iconAnchor: [17, 44],
+          })}
+          zIndexOffset={900}
+        >
+          <Tooltip direction="top" offset={[0, -44]} opacity={1}>
+            <div style={{ fontWeight: 700 }}>{pickedPlace.name}</div>
+          </Tooltip>
+          <Popup>
+            <div style={{ minWidth: 200 }}>
+              <p style={{ fontWeight: 700 }}>{pickedPlace.name}</p>
+              <p style={{ margin: "4px 0", color: "#64748b", fontSize: 13 }}>{pickedPlace.detail}</p>
+              <button
+                type="button"
+                onClick={() => onClearPickedPlace?.()}
+                style={{
+                  marginTop: 6,
+                  padding: "6px 12px",
+                  borderRadius: 9999,
+                  border: "1px solid #e2e8f0",
+                  background: "#fff",
+                  color: "#0f172a",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                Xóa ghim
+              </button>
+            </div>
+          </Popup>
+        </Marker>
+      ) : null}
       {picked ? (
         <Marker
           position={[picked.lat, picked.lng]}

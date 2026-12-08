@@ -94,8 +94,20 @@ export default function FloodApp() {
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
   const [focus, setFocus] = useState<[number, number] | null>(null);
+  /* Dia diem vua chon tu goi y tim kiem (08/12/2026): giu de cam ghim
+     rieng tren ban do cho toi khi chon dia diem khac hoac xoa o tim
+     kiem — truoc day chi bay ban do toi do ma khong cam ghim nen 2
+     hem sat nhau khong biet web vua chon hem nao. */
+  const [pickedPlace, setPickedPlace] = useState<PlaceSuggestion | null>(null);
   const [severityFilter, setSeverityFilter] = useState<"all" | Severity>("all");
   const [query, setQuery] = useState("");
+  /* Loc danh sach diem ngap theo ten duong (08/12/2026): TACH RIENG
+     khoi o tim dia diem tren ban do — truoc day chung 1 state `query`
+     nen go "Da Nang" vao o tim dia diem cung loc luon danh sach +
+     ghimm tren ban do (khong co dia chi nao chua "Da Nang" thi ca 2
+     ghimm bien mat). O tim dia diem chi goi y + bay ban do, khong loc
+     gi ca; muon loc danh sach thi go o duoi day. */
+  const [listQuery, setListQuery] = useState("");
   const [routeFrom, setRouteFrom] = useState<GeoPoint | null>(null);
   const [routeTo, setRouteTo] = useState<GeoPoint | null>(null);
   const [routePicking, setRoutePicking] = useState<"from" | "to" | null>(null);
@@ -374,13 +386,15 @@ export default function FloodApp() {
     return () => window.clearTimeout(t);
   }, [mapCenter]);
 
-  /* Loc danh sach theo chip trang thai + muc ngap + o tim kiem — logic
-     nam trong ham thuan filterReportForList (src/lib/flood.ts, co test). */
+  /* Loc danh sach theo chip trang thai + muc ngap + o tim kiem RIENG
+     cua danh sach (listQuery) — logic nam trong ham thuan
+     filterReportForList (src/lib/flood.ts, co test). O tim dia diem
+     tren ban do (query) khong loc danh sach nua. */
   const filtered = useMemo(() => {
     return reports
-      .filter((r) => filterReportForList(r, { statusFilter, severityFilter, query, isAdmin }))
+      .filter((r) => filterReportForList(r, { statusFilter, severityFilter, query: listQuery, isAdmin }))
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  }, [reports, statusFilter, severityFilter, query, isAdmin]);
+  }, [reports, statusFilter, severityFilter, listQuery, isAdmin]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -819,8 +833,10 @@ export default function FloodApp() {
   }
 
   /* Chon 1 dia diem tu goi y tim kiem: bay ban do toi dung toa do that
-     cua dia diem (khong phai tam quan), o tim kiem giu ten dia diem. */
+     cua dia diem (khong phai tam quan), o tim kiem giu ten dia diem,
+     cam ghim rieng tai dia diem do. */
   function handlePickPlace(p: PlaceSuggestion) {
+    setPickedPlace(p);
     setQuery(p.name);
     setFocus([p.lat, p.lng]);
   }
@@ -872,6 +888,33 @@ export default function FloodApp() {
             <div className={"shrink-0 px-5 pb-1 pt-5" + (sheetExpanded ? "" : " max-lg:hidden")}>
               <h2 className="text-[22px] font-bold leading-tight text-ink">Quanh bạn lúc này</h2>
               <p className="mt-1 text-sm text-[#587286]">{locationLabel}</p>
+              {/* Tim trong danh sach diem ngap (08/12/2026): o rieng, chi
+                  loc danh sach + bo dem — khong lien quan o tim dia
+                  diem tren ban do, go o tren khong lam mat ghimm. */}
+              <div className="mt-3 flex items-center gap-2 rounded-[14px] border border-line bg-white px-3 py-2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="10" cy="10" r="6" />
+                  <path d="m15 15 6 6" />
+                </svg>
+                <input
+                  value={listQuery}
+                  onChange={(e) => setListQuery(e.target.value)}
+                  placeholder="Tìm trong danh sách điểm ngập…"
+                  aria-label="Tìm trong danh sách điểm ngập"
+                  autoComplete="off"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-[#587286]"
+                />
+                {listQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setListQuery("")}
+                    aria-label="Xóa tìm kiếm trong danh sách"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EDF5F7] text-xs font-bold text-[#587286] hover:text-ink"
+                  >
+                    ×
+                  </button>
+                ) : null}
+              </div>
             </div>
           ) : null}
           <div className="flex shrink-0 items-end gap-4 px-5 pt-3">
@@ -1267,6 +1310,8 @@ export default function FloodApp() {
             onQueryChange={setQuery}
             onToast={setLiveToast}
             onPickPlace={handlePickPlace}
+            pickedPlace={pickedPlace}
+            onClearPickedPlace={() => setPickedPlace(null)}
             searchCenter={mapCenter}
             routeOpen={sidebarTab === "route"}
             navPosition={navPos}
