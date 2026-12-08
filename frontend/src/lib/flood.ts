@@ -161,3 +161,29 @@ export function filterReportForList(
   if (q !== "" && !r.address.toLowerCase().includes(q)) return false;
   return true;
 }
+
+/* Khung ban do dang hien [[nam, tay], [bac, dong]] (vi do, kinh do).
+   Bao cao co nam trong khung dang xem khong — dung cho the "Quanh ban
+   luc nay" chi hien bao cao cua khu vuc dang xem (loi 08/12/2026:
+   xem Da Nang van hien bao cao o phia Nam). Chua co khung (ban do
+   chua gan xong) thi coi nhu trong khung de khoi an het danh sach. */
+export type MapBounds = [[number, number], [number, number]];
+
+/* Ban kinh toi thieu quanh tam ban do van tinh la "khu vuc dang xem"
+   (05/12/2026: chon 1 dia diem thi ban do bay toi zoom 16 — tren man
+   hinh hep khung nhin chi rong ~1 km, bao cao cung thanh pho cach tam
+   1-2 km se roi ngoai khung neu chi tinh theo khung). */
+export const VIEW_MIN_RADIUS_M = 5000;
+
+export function inMapBounds(
+  r: Pick<StoredReport, "latitude" | "longitude">,
+  bounds: MapBounds | null,
+  center?: { lat: number; lng: number } | null,
+): boolean {
+  if (!bounds) return true;
+  const [[south, west], [north, east]] = bounds;
+  if (r.latitude >= south && r.latitude <= north && r.longitude >= west && r.longitude <= east) return true;
+  // Gan tam dang xem thi van tinh, du khung nhin hep.
+  if (center) return distanceM(r.latitude, r.longitude, center.lat, center.lng) <= VIEW_MIN_RADIUS_M;
+  return false;
+}

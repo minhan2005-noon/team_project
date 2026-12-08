@@ -16,6 +16,10 @@ interface FloodListProps {
      — FloodApp nap bang reverseGeocodeDetail khi chon diem. Chua co thi
      hien "Bao boi: <ten>" nhu cu. */
   reportAreas?: Record<string, AreaDetail>;
+  /* Tieu de khi danh sach trong — FloodApp chon tuy ly do: khong khop
+     tim kiem, khu vuc dang xem chua co bao cao, hay chi khong khop bo
+     loc. Mac dinh la cau cu. */
+  emptyTitle?: string;
 }
 
 /* Dong phu duoi ten duong: "Phuong X, Quan Y" khi co du lieu khu vuc
@@ -28,7 +32,7 @@ export function wardLine(report: StoredReport, area?: AreaDetail): string {
   return `Báo bởi: ${report.authorName}`;
 }
 
-export default function FloodList({ reports, selectedId, onSelect, reportAreas = {} }: FloodListProps) {
+export default function FloodList({ reports, selectedId, onSelect, reportAreas = {}, emptyTitle = "Chưa có điểm ngập nào khớp bộ lọc." }: FloodListProps) {
   /* Độ mờ theo tuổi cũng dùng Date.now() nên chỉ áp sau khi mount ở client,
      trước đó để opacity 1 cho khớp với bản server render (tránh hydration). */
   const [mounted, setMounted] = useState(false);
@@ -38,7 +42,7 @@ export default function FloodList({ reports, selectedId, onSelect, reportAreas =
       {reports.length === 0 ? (
         <div className="flex flex-col items-center px-4 py-8 text-center">
           <DropMascot size={64} />
-          <p className="mt-3 text-sm font-semibold">Chưa có điểm ngập nào khớp bộ lọc.</p>
+          <p className="mt-3 text-sm font-semibold">{emptyTitle}</p>
           <p className="mt-1 text-xs text-muted">Thử đổi bộ lọc, hoặc báo điểm ngập mới cho mọi người cùng biết.</p>
         </div>
       ) : null}

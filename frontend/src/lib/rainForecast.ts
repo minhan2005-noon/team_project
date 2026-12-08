@@ -58,8 +58,11 @@ interface OpenMeteoResponse {
   hourly?: OpenMeteoHourly;
 }
 
-let cityCache: { at: number; data: RainForecast } | null = null;
 let districtCache: { at: number; data: DistrictRain[] } | null = null;
+/* Cache du bao theo toa do (cho the "Quanh ban luc nay" theo khu vuc
+   dang xem): khoa la toa do lam tron 2 chu so thap phan (~1 km) +
+   10 phut, giong cache TP.HCM. */
+const atCache = new Map<string, { at: number; data: RainForecast }>();
 
 function upcomingHours(
   times: string[],
@@ -88,11 +91,22 @@ async function fetchOpenMeteo(url: string): Promise<unknown> {
 }
 
 export async function fetchRainForecast(nextHours = 6): Promise<RainForecast> {
-  if (cityCache && Date.now() - cityCache.at < CACHE_MS && cityCache.data.hours.length >= nextHours) {
-    return cityCache.data;
+  return fetchRainForecastAt(CITY_LAT, CITY_LNG, nextHours);
+}
+
+/* Du bao mua tai 1 toa do bat ky (cho the "Quanh ban luc nay" theo
+   khu vuc dang xem — loi 08/12/2026: xem Da Nang van hien du bao
+   mua TP.HCM vi ham cu cung toa do TP.HCM). */
+export async function fetchRainForecastAt(lat: number, lng: number, nextHours = 6): Promise<RainForecast> {
+  const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const hit = atCache.get(key);
+  /* Chi can co gio du bao la dung cache — khong doi du so gio yeu
+     cau, vi cuoi khoang du bao Open-Meteo co the tra it gio hon. */
+  if (hit && Date.now() - hit.at < CACHE_MS && hit.data.hours.length > 0) {
+    return hit.data;
   }
   const url =
-    `${OPEN_METEO_BASE}?latitude=${CITY_LAT}&longitude=${CITY_LNG}` +
+    `${OPEN_METEO_BASE}?latitude=${lat}&longitude=${lng}` +
     "&hourly=precipitation_probability,precipitation&forecast_days=2&timezone=Asia%2FHo_Chi_Minh";
   const data = (await fetchOpenMeteo(url)) as OpenMeteoResponse;
   const hourly = data.hourly ?? {};
@@ -105,7 +119,7 @@ export async function fetchRainForecast(nextHours = 6): Promise<RainForecast> {
     ),
     fetchedAt: new Date().toISOString(),
   };
-  cityCache = { at: Date.now(), data: forecast };
+  atCache.set(key, { at: Date.now(), data: forecast });
   return forecast;
 }
 
