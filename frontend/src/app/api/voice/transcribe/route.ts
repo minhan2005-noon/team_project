@@ -90,7 +90,10 @@ export async function POST(request: NextRequest) {
   /* Groq Whisper: multipart/form-data, file + model + language "vi" +
      response_format "json" -> { text, language, ... }. */
   const form = new FormData();
-  form.append("file", new File([audio], filename, { type: mime }));
+  /* Buffer la Uint8Array<ArrayBufferLike>, khong gán được cho BlobPart
+     (cần ArrayBufferView<ArrayBuffer>); copy sang Uint8Array mới để
+     đúng kiểu — nội dung byte giữ nguyên, hành vi runtime không đổi. */
+  form.append("file", new File([new Uint8Array(audio)], filename, { type: mime }));
   form.append("model", MODEL);
   form.append("language", "vi");
   form.append("response_format", "json");
