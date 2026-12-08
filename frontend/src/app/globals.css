@@ -1979,3 +1979,13 @@ body {
     transition: none;
   }
 }
+
+/* --- Ban do mobile: tam chan duoi (bottom sheet) che mat dong ghi nguon
+   ban do o goc duoi trai — nang len tren tam chan dang thu gon
+   (~160px) khi man hinh hep. Chi anh huong attribution (nut zoom cua
+   Leaflet da tat, cum nut phai la HTML rieng). */
+@media (max-width: 1023.5px) {
+  .leaflet-bottom.leaflet-left {
+    bottom: 168px;
+  }
+}

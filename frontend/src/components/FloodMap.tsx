@@ -69,6 +69,10 @@ interface FloodMapProps {
      mui ten chi huong; ban do tu di theo khi dang dan. */
   navPosition?: { lat: number; lng: number; heading: number | null; accuracy: number } | null;
   navigating?: boolean;
+  /* Khung tim duong dang mo tren ban do (08/12/2026): an o tim kiem
+     chung tren ban do (tranh 2 o tim kiem chong nhau) va an cum nut
+     phai tren dien thoai (tranh khung tim duong che mat). */
+  routeOpen?: boolean;
 }
 
 /* Bay tới điểm được chọn từ danh sách. */
@@ -94,8 +98,12 @@ function RouteZoom({ geometry, navigating }: { geometry: [number, number][] | nu
       geometry[geometry.length - 1][0] + "," + geometry[geometry.length - 1][1];
     if (key === prevKey.current) return;
     prevKey.current = key;
+    /* Tren dien thoai, chu them khoang duoi cho tam chan dang thu gon
+       (~160px) de tuyen khong bi che mat phan duoi. */
+    const bottomPad = typeof window !== "undefined" && window.innerWidth < 1024 ? 180 : 24;
     map.fitBounds(L.latLngBounds(geometry.map(([lat, lng]) => [lat, lng] as [number, number])), {
       padding: [24, 24],
+      paddingBottomRight: [24, bottomPad],
       maxZoom: 17,
     });
   }, [geometry, navigating, map]);
@@ -113,6 +121,14 @@ function NavFollow({
   const map = useMap();
   useEffect(() => {
     if (!navigating || !position) return;
+    /* Tren dien thoai, dat mui ten len tren tam chan dang thu gon
+       (~160px) thay vi chinh giua ban do: doi tam ban do xuong 90px
+       (mui ten hien cao hon tam 90px). */
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      const pt = map.latLngToContainerPoint([position.lat, position.lng]);
+      map.panTo(map.containerPointToLatLng([pt.x, pt.y + 90]), { animate: true });
+      return;
+    }
     map.panTo([position.lat, position.lng], { animate: true });
   }, [position, navigating, map]);
   return null;
@@ -188,6 +204,17 @@ function MapSizeFixer() {
       map.invalidateSize();
     }, 700);
     return () => window.clearTimeout(t);
+  }, [map]);
+  /* Ban do mobile doi kich thuoc khi xoay man hinh / thanh trinh duyet
+     hien-an (dvh thay doi): tinh lai kich thuoc Leaflet theo khung
+     that, tranh tile lech hoac vung xam. */
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
   }, [map]);
   return null;
 }
@@ -296,6 +323,7 @@ export default function FloodMap({
   searchCenter = null,
   navPosition = null,
   navigating = false,
+  routeOpen = false,
 }: FloodMapProps) {
   /* Popup nào đang mở thì ẩn tooltip của điểm đó để 2 khung không chồng lên nhau. */
   const [openPopupId, setOpenPopupId] = useState<string | null>(null);
@@ -389,10 +417,10 @@ export default function FloodMap({
           duong (state o FloodApp) + goi y dia diem that tu /api/geocode
           (go >= 3 ky tu, debounce 300 ms). Tren mobile thi rong full
           chieu. */}
-      {suggestOpen ? (
+      {suggestOpen && !routeOpen ? (
         <div className="fixed inset-0 z-[440]" aria-hidden="true" onClick={closeSuggestions} />
       ) : null}
-      <div className="absolute left-3 right-3 top-3 z-[450] lg:left-3 lg:right-auto lg:w-[440px]">
+      <div className={"absolute left-3 right-3 top-3 z-[450] lg:left-3 lg:right-auto lg:w-[440px]" + (routeOpen ? " hidden" : "")}>
         <div className="glass flex h-[58px] items-center gap-2.5 rounded-[19px] px-4">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="10" cy="10" r="6" />
@@ -481,7 +509,7 @@ export default function FloodMap({
 
       {/* Cum nut phai ban do (05/12/2026, theo mau): doi nen toi/sang
           (bieu tuong trang), phong to/thu nho, vi tri cua toi. */}
-      <div className="absolute right-3 top-[76px] z-[450] flex flex-col gap-3 lg:top-3">
+      <div className={"absolute right-3 top-[76px] z-[450] flex flex-col gap-3 lg:top-3" + (routeOpen ? " max-lg:hidden" : "")}>
         <button
           type="button"
           onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
@@ -534,7 +562,7 @@ export default function FloodMap({
           2 dong giai thich. Vung chi tu bao cao that, khong phai dang
           ngap luc nay. */}
       {onToggleZones ? (
-        <div className="glass absolute bottom-10 left-3 z-[450] w-[380px] max-w-[calc(100%-24px)] rounded-[22px] px-4 py-3.5">
+        <div className="glass absolute bottom-10 left-3 z-[450] w-[380px] max-w-[calc(100%-24px)] rounded-[22px] px-4 py-3.5 max-lg:bottom-[168px]">
           <div className="flex items-center gap-2.5">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M2 7q3-4 6 0t6 0 8 0M2 13q3-4 6 0t6 0 8 0M2 19q3-4 6 0t6 0 8 0" />
