@@ -18,7 +18,13 @@ export interface DigestDistrict {
 }
 
 export interface DigestSummary {
+  /* Chi dem bao cao tao dung ngay ban tin (gio Viet Nam) la "hom nay".
+     Bao cao cu hon van dang ngap dem rieng o olderActive de ban tin noi
+     thang la "van chua rut" — khong gan nhan "hom nay" cho chung (loi
+     08/12/2026: ban tin 08/12 noi diem 15 cm bao "hom nay" trong khi
+     diem do tao ngay 05/12, con diem tao dung 08/12 la 80 cm). */
   totalActive: number;
+  olderActive: number;
   districts: DigestDistrict[];
   worstStreet: string | null;
   worstLevelCm: number | null;
@@ -108,13 +114,20 @@ export function districtOf(address: string): string | null {
 
 /* Gom bao cao dang ngap thanh so lieu cho ban tin: tong so diem, gom
    theo quan (so diem + muc nang nhat), duong nang nhat, bao cao moi
-   nhat. Chi dem, khong them so — moi con so deu tu bao cao that. */
-export function summarizeDigestReports(reports: DigestReportInput[]): DigestSummary {
+   nhat. Chi dem bao cao tao dung ngay dateKey (gio Viet Nam) — bao
+   cao cu hon van dang ngap chi dem o olderActive, khong tinh vao
+   "hom nay". Chi dem, khong them so — moi con so deu tu bao cao that. */
+export function summarizeDigestReports(reports: DigestReportInput[], dateKey: string): DigestSummary {
   const byDistrict = new Map<string, { count: number; maxLevelCm: number }>();
   let worstStreet: string | null = null;
   let worstLevelCm: number | null = null;
   let newestAt: string | null = null;
+  let olderActive = 0;
   for (const r of reports) {
+    if (digestDateKey(new Date(r.createdAt)) !== dateKey) {
+      olderActive += 1;
+      continue;
+    }
     const district = districtOf(r.address) ?? "Chưa rõ quận";
     const slot = byDistrict.get(district) ?? { count: 0, maxLevelCm: 0 };
     slot.count += 1;
@@ -129,7 +142,7 @@ export function summarizeDigestReports(reports: DigestReportInput[]): DigestSumm
   const districts: DigestDistrict[] = [...byDistrict.entries()]
     .map(([name, v]) => ({ name, count: v.count, maxLevelCm: v.maxLevelCm }))
     .sort((a, b) => b.count - a.count || b.maxLevelCm - a.maxLevelCm);
-  return { totalActive: reports.length, districts, worstStreet, worstLevelCm, newestAt };
+  return { totalActive: districts.reduce((sum, d) => sum + d.count, 0), olderActive, districts, worstStreet, worstLevelCm, newestAt };
 }
 
 /* Du bao mua hom nay thanh 1 cau tieng Viet tu du lieu Open-Meteo
@@ -162,13 +175,18 @@ export function buildDigestFallback(
   reportsOk = true,
 ): string {
   if (!reportsOk) return `Chưa tải được danh sách báo cáo ngập lúc này. ${rainText}`;
-  if (summary.totalActive === 0) return `Hôm nay chưa có báo cáo ngập nào. ${rainText}`;
-  const lines: string[] = [`Hôm nay có ${summary.totalActive} điểm ngập đang được báo.`];
+  if (summary.totalActive === 0) {
+    const older =
+      summary.olderActive > 0 ? ` Vẫn còn ${summary.olderActive} điểm ngập từ hôm trước chưa rút.` : "";
+    return `Hôm nay chưa có báo cáo ngập mới nào.${older} ${rainText}`;
+  }
+  const lines: string[] = [`Hôm nay có ${summary.totalActive} điểm ngập mới được báo.`];
   if (summary.worstStreet && summary.worstLevelCm !== null) {
     lines.push(`Ngập nặng nhất ở ${summary.worstStreet} (${summary.worstLevelCm} cm).`);
   }
   const top = summary.districts[0];
   if (top && top.count >= 2) lines.push(`${top.name} có nhiều điểm ngập nhất (${top.count} điểm).`);
+  if (summary.olderActive > 0) lines.push(`Vẫn còn ${summary.olderActive} điểm ngập từ hôm trước chưa rút.`);
   lines.push(rainText);
   return lines.join(" ");
 }
@@ -178,7 +196,7 @@ export function buildDigestFallback(
 export function buildDigestPrompt(summary: DigestSummary, rainText: string): string {
   const parts: string[] = [
     "Dữ liệu ngập thật hôm nay (chỉ dùng những dữ liệu này, không bịa thêm địa điểm hay số liệu):",
-    `- Số điểm ngập đang được báo: ${summary.totalActive}.`,
+    `- Số điểm ngập mới báo hôm nay: ${summary.totalActive}.`,
   ];
   if (summary.worstStreet && summary.worstLevelCm !== null) {
     parts.push(`- Ngập nặng nhất: ${summary.worstStreet} (${summary.worstLevelCm} cm).`);
@@ -191,6 +209,9 @@ export function buildDigestPrompt(summary: DigestSummary, rainText: string): str
           .join("; ") +
         ".",
     );
+  }
+  if (summary.olderActive > 0) {
+    parts.push(`- Vẫn còn ${summary.olderActive} điểm ngập từ hôm trước chưa rút (không phải báo hôm nay).`);
   }
   parts.push(`- Dự báo mưa: ${rainText}`);
   parts.push(

@@ -39,7 +39,7 @@ import {
   type Verdict,
 } from "@/lib/reports";
 import type { Severity } from "@/lib/types";
-import { displayAddress, drainEstimateLine, filterReportForList, floodAdvice, type ReportStatusFilter } from "@/lib/flood";
+import { displayAddress, drainEstimateLine, filterReportForList, floodAdvice, inMapBounds, type ReportStatusFilter } from "@/lib/flood";
 import { useSession } from "@/lib/auth-client";
 
 /* Bản đồ chỉ render ở client (Leaflet cần window). */
@@ -251,6 +251,11 @@ export default function FloodApp() {
      tai qua reverse-geocode; chua biet thi "TP. Ho Chi Minh". */
   const [locationLabel, setLocationLabel] = useState("TP. Hồ Chí Minh");
   const locationCenterRef = useRef<{ lat: number; lng: number } | null>(null);
+  /* Tam ban do moi nhat — de ket qua reverse-geocode ve cham khong ghi
+     de ten khu vuc moi (loi 08/12/2026: mo trang roi chon Da Nang ngay
+     thi ket qua reverse cua tam cu ve sau, ghi de nhan "Da Nang" thanh
+     ten tam cu). */
+  const mapCenterRef = useRef<{ lat: number; lng: number }>({ lat: MAP_CENTER[0], lng: MAP_CENTER[1] });
   /* Ref chống StrictMode gọi effect 2 lần lúc mount: lần 1 đã đọc + xóa cờ
      và đặt timeout, lần 2 chạy lại thì không còn cờ nên state kẹt true mãi. */
   const enteringHandledRef = useRef(false);
@@ -383,19 +388,27 @@ export default function FloodApp() {
      that tu tam ban do (reverse-geocode, cho 1,5 giay sau khi dung keo
      va chi goi lai khi tam dich hon 500 m) — khong doan mo ten. */
   useEffect(() => {
+    mapCenterRef.current = mapCenter;
     const prev = locationCenterRef.current;
     if (prev) {
       const movedKm =
         Math.sqrt((mapCenter.lat - prev.lat) ** 2 + (mapCenter.lng - prev.lng) ** 2) * 111;
       if (movedKm < 0.5) return;
     }
+    const requested = mapCenter;
     const t = window.setTimeout(() => {
-      void reverseGeocodeDetail(mapCenter.lat, mapCenter.lng).then((detail) => {
+      void reverseGeocodeDetail(requested.lat, requested.lng).then((detail) => {
         if (!detail) return;
+        /* Chi nhan ket qua neu tam ban do van o cho da hoi — ket qua
+           cua tam cu ve cham thi bo, khong ghi de ten khu vuc moi. */
+        const cur = mapCenterRef.current;
+        const movedKm =
+          Math.sqrt((cur.lat - requested.lat) ** 2 + (cur.lng - requested.lng) ** 2) * 111;
+        if (movedKm >= 0.5) return;
         const parts = [detail.suburb, detail.cityDistrict, detail.city].filter(Boolean);
         if (parts.length > 0) {
           setLocationLabel(parts.join(", "));
-          locationCenterRef.current = mapCenter;
+          locationCenterRef.current = requested;
         }
       });
     }, 1500);
@@ -411,6 +424,28 @@ export default function FloodApp() {
       .filter((r) => filterReportForList(r, { statusFilter, severityFilter, query: listQuery, isAdmin }))
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
   }, [reports, statusFilter, severityFilter, listQuery, isAdmin]);
+
+  /* Danh sach "Quanh ban luc nay" chi hien bao cao trong khung ban do
+     dang xem (loi 08/12/2026: xem Da Nang van hien bao cao o phia
+     Nam). Loc rieng o day, khong loc `filtered` goc, vi ghim tren ban
+     do + goi y bao cao trong o tim kiem ban do van can du lieu toan bo. */
+  const areaFiltered = useMemo(
+    () => filtered.filter((r) => inMapBounds(r, mapBounds, mapCenter)),
+    [filtered, mapBounds, mapCenter],
+  );
+
+  /* Co bao cao nao trong khung dang xem khong (bo qua bo loc trang
+     thai/muc/tim kiem) — de dong trong cua danh sach noi dung ly do:
+     khu vuc nay that su chua co bao cao, hay chi la khong khop bo loc. */
+  const anyInView = useMemo(
+    () => reports.some((r) => inMapBounds(r, mapBounds, mapCenter)),
+    [reports, mapBounds, mapCenter],
+  );
+  const listEmptyTitle = listQuery.trim() !== ""
+    ? "Không có điểm ngập nào khớp với tìm kiếm."
+    : !anyInView
+      ? "Khu vực đang xem chưa có điểm ngập nào."
+      : "Chưa có điểm ngập nào khớp bộ lọc.";
 
   useEffect(() => {
     if (!selectedId) {
@@ -1074,12 +1109,12 @@ export default function FloodApp() {
                   </button>
                 </div>
                 <p className="mt-2 text-xs text-[#587286]">
-                  {filtered.length} điểm ngập · điểm càng cũ càng mờ
+                  {areaFiltered.length} điểm ngập{mapBounds ? " tại khu vực đang xem" : ""} · điểm càng cũ càng mờ
                 </p>
               </div>
               <div className="flood-scroll min-h-0 flex-1 overflow-y-auto">
               <DigestCard />
-              <RainForecast />
+              <RainForecast center={mapCenter} label={locationLabel} />
               <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
                 <AlertBadge center={mapCenter} loggedIn={!!session} onToast={setLiveToast} />
                 {outboxCount > 0 ? (
@@ -1259,7 +1294,7 @@ export default function FloodApp() {
             </div>
           ) : null}
 
-              {(lastSync || reports.length > 0) && <FloodList reports={filtered} selectedId={selectedId} onSelect={handleSelect} reportAreas={reportAreas} />}
+              {(lastSync || reports.length > 0) && <FloodList reports={areaFiltered} selectedId={selectedId} onSelect={handleSelect} reportAreas={reportAreas} emptyTitle={listEmptyTitle} />}
               <ThanksCard />
             </div>
             </>

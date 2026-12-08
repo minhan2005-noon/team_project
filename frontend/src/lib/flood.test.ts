@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { ageOpacity, displayAddress, distanceM, drainEstimateLine, filterReportForList, floodAdvice, formatDateVn, formatDistanceM, onsiteCountLines, ONSITE_RADIUS_M, pinSeverityColor, severityOf, type ReportListFilter } from "./flood";
+import { ageOpacity, displayAddress, distanceM, drainEstimateLine, filterReportForList, floodAdvice, formatDateVn, formatDistanceM, inMapBounds, onsiteCountLines, ONSITE_RADIUS_M, pinSeverityColor, severityOf, type ReportListFilter } from "./flood";
 import type { StoredReport } from "./reports";
 afterEach(() => vi.useRealTimers());
 it.each([[14,"nhe"],[15,"vua"],[30,"vua"],[31,"nang"]])("classifies %i cm", (cm,key) => {
@@ -119,4 +119,21 @@ it("shows hidden reports only in the disputed filter (or to owner/admin)", () =>
   expect(filterReportForList(sampleReport({ hidden: false }), { ...BASE_FILTER, statusFilter: "DISPUTED" })).toBe(false);
   expect(filterReportForList(hidden, { ...BASE_FILTER, isAdmin: true })).toBe(true);
   expect(filterReportForList(hidden, { ...BASE_FILTER, isAdmin: false, statusFilter: "ALL" })).toBe(false);
+});
+it("inMapBounds: chỉ giữ báo cáo trong khung bản đồ đang xem (lỗi 08/12/2026)", () => {
+  // Khung Đà Nẵng: vĩ 16.0–16.1, kinh 108.1–108.3.
+  const bounds: [[number, number], [number, number]] = [[16.0, 108.1], [16.1, 108.3]];
+  expect(inMapBounds({ latitude: 16.05, longitude: 108.2 }, bounds)).toBe(true);
+  // Báo cáo ở phía Nam (TP.HCM) thì ngoài khung Đà Nẵng.
+  expect(inMapBounds({ latitude: 10.75, longitude: 106.65 }, bounds)).toBe(false);
+  // Đúng biên thì vẫn tính là trong khung.
+  expect(inMapBounds({ latitude: 16.0, longitude: 108.1 }, bounds)).toBe(true);
+  // Chưa có khung (bản đồ chưa gắn xong) thì giữ hết, không ẩn danh sách.
+  expect(inMapBounds({ latitude: 10.75, longitude: 106.65 }, null)).toBe(true);
+  // Khung hẹp (zoom 16 trên điện thoại) nhưng báo cáo cách tâm ~1 km
+  // thì vẫn tính là gần khu vực đang xem.
+  const narrow: [[number, number], [number, number]] = [[16.045, 108.2], [16.05, 108.21]];
+  expect(inMapBounds({ latitude: 16.0544, longitude: 108.2022 }, narrow, { lat: 16.047, lng: 108.207 })).toBe(true);
+  // Cách tâm hơn 5 km thì ngoài, dù khung hẹp.
+  expect(inMapBounds({ latitude: 16.15, longitude: 108.2 }, narrow, { lat: 16.047, lng: 108.207 })).toBe(false);
 });

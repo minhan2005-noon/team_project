@@ -18,6 +18,13 @@ import {
    - Ban tin cua 1 ngay chi tao 1 lan: luu trong bang daily_digest
      (khoa = ngay theo gio Viet Nam) + cache trong bo nho cua instance
      (de request dau tien sau 7h tao xong thi ca ngay khong goi lai).
+     NHUNG ban tin chi dem bao cao tao dung ngay hom do (gio Viet Nam)
+     la "hom nay" — bao cao cu hon van dang ngap chi dem rieng la
+     "tu hom truoc chua rut" (loi 08/12/2026: ban tin 08/12 noi diem
+     15 cm bao "hom nay" trong khi diem do tao 05/12). Va ban tin da
+     luu se tao lai neu co bao cao moi trong ngay xuat hien sau luc
+     tao (loi cung ngay: diem 80 cm tao 08/12 khong co trong ban tin
+     vi ban tin da tao tu sang) — xem hasNewerTodayReport.
      Luot truy cap dau tien sau 7h se tao ban tin cho ngay hom do
      (lazy generation) — khong can cron ngoai: Vercel Hobby chi cho
      cron 1 lan/ngay, gio UTC (0h UTC = 7h gio Viet Nam) nhung file
@@ -159,7 +166,7 @@ async function callGroq(
 async function generateDigest(dateKey: string): Promise<{ digest: Digest; cacheable: boolean }> {
   const reports = await fetchActiveReports();
   const forecast = await fetchRainForecast(6).catch(() => null);
-  const summary = summarizeDigestReports(reports ?? []);
+  const summary = summarizeDigestReports(reports ?? [], dateKey);
   const rainText = rainOutlook(forecast);
   const fallback = buildDigestFallback(summary, rainText, reports !== null);
 
@@ -210,20 +217,61 @@ function parseCachedDigest(content: unknown, dateKey: string): Digest | null {
   };
 }
 
+/* Ban tin da luu co cu khong: co bao cao dang hien nao tao trong
+   ngay hom nay (gio Viet Nam) SAU luc ban tin duoc tao khong. Danh
+   sach backend sap theo moi nhat truoc nen bao cao dang hien dau
+   tien tim thay da la moi nhat — chi can quet 1 trang (100 bao).
+   Loi thi tra false (giữ ban tin cu, khong 503) de request sau thu
+   lai; khong bao gio dung loi nay de bao "chua co bao cao". */
+async function hasNewerTodayReport(generatedAt: string, dateKey: string): Promise<boolean> {
+  try {
+    const base = process.env.BACKEND_URL || "http://127.0.0.1:4000";
+    const headers: Record<string, string> = {};
+    if (process.env.INTERNAL_API_SECRET) {
+      headers["x-internal-auth"] = process.env.INTERNAL_API_SECRET;
+    }
+    const res = await fetch(new URL("/api/reports?limit=100", base), {
+      headers,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+    });
+    if (!res.ok) return false;
+    const page = (await res.json()) as { reports?: BackendReportRow[] };
+    const generatedMs = new Date(generatedAt).getTime();
+    for (const r of page.reports ?? []) {
+      if (r.hidden || (r.status ?? "ACTIVE") !== "ACTIVE") continue;
+      return (
+        digestDateKey(new Date(r.createdAt)) === dateKey &&
+        new Date(r.createdAt).getTime() > generatedMs
+      );
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   try {
     const dateKey = digestDateKey(new Date());
+    let cached: Digest | null = null;
     if (memoryCache && memoryCache.date === dateKey) {
-      return NextResponse.json({ digest: memoryCache.digest, cached: true });
+      cached = memoryCache.digest;
+    } else {
+      const row = await prisma.dailyDigest
+        .findUnique({ where: { date: dateKey } })
+        .catch(() => null);
+      if (row) cached = parseCachedDigest(row.content, dateKey);
     }
-    const row = await prisma.dailyDigest
-      .findUnique({ where: { date: dateKey } })
-      .catch(() => null);
-    if (row) {
-      const digest = parseCachedDigest(row.content, dateKey);
-      if (digest) {
-        memoryCache = { date: dateKey, digest };
-        return NextResponse.json({ digest, cached: true });
+    if (cached) {
+      // Ban tin da luu nhung co bao cao moi trong ngay xuat hien sau
+      // luc tao thi tao lai — khong de ban tin cu trinh bao cao cu
+      // nhu "hom nay" hay bo sot bao cao moi trong ngay.
+      const stale = await hasNewerTodayReport(cached.generatedAt, dateKey).catch(() => false);
+      if (!stale) {
+        memoryCache = { date: dateKey, digest: cached };
+        return NextResponse.json({ digest: cached, cached: true });
       }
     }
     const { digest, cacheable } = await generateDigest(dateKey);
