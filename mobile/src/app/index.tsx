@@ -12,7 +12,7 @@ import { drainEstimateLine, getDigest, getFloodZones, getReports, onsiteCountLin
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 import { searchPlaces, suggestionToPoint, type PlacePoint, type PlaceSuggestion } from "../places";
-import { ARRIVAL_M, OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, type GeoPoint, type RouteResult } from "../routing";
+import { OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, isArrived, type GeoPoint, type RouteResult } from "../routing";
 import { MAX_RECORD_SECONDS, applyTranscriptToReport, transcribeAudio } from "../voice";
 import { hasVietnameseVoice, speakText, stopSpeaking } from "../speech";
 
@@ -279,6 +279,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
   const [noViVoice, setNoViVoice] = useState(false);
   const routeRef = useRef<RouteResult | null>(null);
   const destRef = useRef<PlacePoint | null>(null);
+  const navigatingRef = useRef(false);
   const reportsRef = useRef<Report[]>([]);
   const followRef = useRef(true);
   const mutedRef = useRef(false);
@@ -286,6 +287,23 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
   const reroutingRef = useRef(false);
   const mapCenterRef = useRef<{ lat: number; lng: number }>({ lat: initialRegion.latitude, lng: initialRegion.longitude });
   useEffect(() => { destRef.current = dest; }, [dest]);
+  useEffect(() => { navigatingRef.current = navigating; }, [navigating]);
+  /* Doi diem di/diem den thi tuyen cu het hieu luc (08/12/2026): xoa
+     tuyen da tinh + dung dan duong (neu dang dan) de man hinh khong
+     hien sai quang duong/thoi gian cua tuyen cu cho diem moi — nguoi
+     dung bam "Tìm đường" de tinh tuyen moi. Bo qua lan chay dau tien
+     (luc mo app chua co tuyen). */
+  const firstEndpoints = useRef(true);
+  useEffect(() => {
+    if (firstEndpoints.current) {
+      firstEndpoints.current = false;
+      return;
+    }
+    setRouteResults(null);
+    routeRef.current = null;
+    setRouteError("");
+    if (navigatingRef.current) stopNavigation();
+  }, [dest, origin]);
   useEffect(() => { followRef.current = follow; }, [follow]);
   useEffect(() => { mutedRef.current = muted; }, [muted]);
   useEffect(() => { reportsRef.current = reports.data ?? []; }, [reports.data]);
@@ -395,7 +413,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       const to = destRef.current;
       const route = routeRef.current;
       if (!to || !route) return;
-      if (distanceM(lat, lng, to.lat, to.lng) <= ARRIVAL_M) {
+      if (isArrived(lat, lng, to, route.geometry)) {
         setNavStatus("Đã đến nơi.");
         setCurrentInstruction("Đã đến nơi");
         void speakText("Đã đến nơi", mutedRef.current);

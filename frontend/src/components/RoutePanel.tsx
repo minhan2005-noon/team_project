@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GeoPoint, RouteResult } from "@/lib/routing";
-import { formatDistance, formatDuration, geocode } from "@/lib/routing";
+import { formatDistance, formatDuration, geocode, routeMaxDepthCm } from "@/lib/routing";
 import type { GpsState } from "@/lib/gps";
 
 export type RouteMode = "driving" | "foot";
@@ -371,7 +371,10 @@ export default function RoutePanel(props: RoutePanelProps) {
           {(Object.keys(MODE_LABEL) as RouteMode[]).map((mode) => {
             const list = routeModes[mode];
             if (!list || list.length === 0) return null;
-            const best = list[0];
+            /* The hien luon tuyen dang chon cua che do (mac dinh la
+               tuyen dau = tot nhat) — truoc day the luon hien tuyen dau
+               nen chon "Duong 2" van thay so cua "Duong 1". */
+            const shown = list[selectedIdxByMode[mode]] ?? list[0];
             const active = mode === activeMode;
             return (
               <button
@@ -385,22 +388,22 @@ export default function RoutePanel(props: RoutePanelProps) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold">{MODE_LABEL[mode]}</span>
-                  {best.crossed.length === 0 ? (
+                  {shown.crossed.length === 0 ? (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
                       Chưa ghi nhận điểm ngập trên tuyến
                     </span>
                   ) : (
                     <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
-                      Qua {best.crossed.length} điểm ngập
+                      Qua {shown.crossed.length} điểm ngập
                     </span>
                   )}
                 </div>
                 <p className="mt-1 text-sm">
-                  {formatDistance(best.distanceM)} · {formatDuration(best.durationS)}
+                  {formatDistance(shown.distanceM)} · {formatDuration(shown.durationS)}
                 </p>
-                {active && best.crossed.length > 0 ? (
+                {active && shown.crossed.length > 0 ? (
                   <ul className="mt-1 space-y-0.5">
-                    {best.crossed.map((r) => (
+                    {shown.crossed.map((r) => (
                       <li key={r.id} className="text-xs text-muted">
                         - {r.address} — {r.waterLevelCm} cm
                       </li>
@@ -425,7 +428,9 @@ export default function RoutePanel(props: RoutePanelProps) {
                   }
                 >
                   Đường {i + 1}: {formatDistance(r.distanceM)} · {formatDuration(r.durationS)} ·{" "}
-                  {r.crossed.length === 0 ? "chưa ghi nhận điểm ngập" : "qua " + r.crossed.length + " điểm ngập"}
+                  {r.crossed.length === 0
+                    ? "chưa ghi nhận điểm ngập"
+                    : "qua " + r.crossed.length + " điểm ngập, sâu nhất " + routeMaxDepthCm(r.crossed) + " cm"}
                   {r.isBest ? " (tốt nhất)" : ""}
                 </button>
               ))}

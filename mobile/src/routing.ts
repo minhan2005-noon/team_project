@@ -57,8 +57,13 @@ export function floodBufferM(levelCm: number): number {
 
 /* Lech khoi tuyen bao nhieu thi tinh lai (> 50 m, giong web). */
 export const OFF_ROUTE_M = 50;
-/* Cach dich bao nhieu thi coi la da den noi. */
+/* Cach ghim dich bao nhieu thi coi la da den noi — app giu 50 m nhu
+   cu (web dung 40 m). */
 export const ARRIVAL_M = 50;
+/* Cach diem cuoi that cua tuyen bao nhieu thi coi la da den noi
+   (08/12/2026): tuyen o to co the ket thuc cach ghim ca tram met
+   (vd dich giua ho), chi kiem ghim thi khong bao gio den noi. */
+export const ARRIVAL_ROUTE_END_M = 50;
 /* Con bao xa toi cho re thi doc chi dan (de nguoi chay xe kip nghe). */
 export const SPEAK_AHEAD_M = 100;
 
@@ -115,8 +120,26 @@ export function crossedFloods(
   return reports.filter((r) => routeMinDistToPointM(geometry, r.latitude, r.longitude) <= floodBufferM(r.waterLevelCm));
 }
 
-/* Xep hang: it ngap di qua nhat thi tot nhat (nang tinh nang hon); neu
-   bang nhau thi duong ngan hon thang. Duong dau tien la duong duoc chon. */
+/* Muc nuoc sau nhat tren 1 tuyen (cm), 0 khi tuyen khong qua diem ngap nao. */
+export function routeMaxDepthCm(crossed: FloodPointLike[]): number {
+  return crossed.reduce((m, r) => Math.max(m, r.waterLevelCm), 0);
+}
+
+/* Tuyến qua điểm ngập sâu từ mức này trở lên thì không bao giờ là
+   "tốt nhất" khi còn tuyến khác chỉ qua nước nông (08/12/2026):
+   từ 50 cm trở lên xe máy chết máy, ô tô cũng khó qua — mức sâu nhất
+   phải thắng tổng điểm, nếu không tuyến qua 1 điểm 80 cm (3 điểm) lại
+   thắng tuyến qua 4 điểm 5 cm (4 điểm). Ngưỡng 50 cm nằm trên mức
+   "nặng" (> 30 cm) nhưng dưới 80 cm trong ca user báo. */
+export const DEEP_FLOOD_CM = 50;
+
+/* Xep hang: tuyen khong qua nuoc sau (duoi 50 cm) luon tren tuyen qua
+   nuoc sau; trong cung nhom thi it diem ngap hon thang (nang tinh nang
+   hon); neu bang nhau thi thoi gian ngan hon thang, khong phai quang
+   duong ngan hon — 2 km mat 30 phut thua 3 km mat 10 phut. Duong dau
+   tien la duong duoc chon.
+   Han che that: chi xep lai cac tuyen OSRM tra ve — duong vong ma
+   dich vu khong tra ve thi app khong biet de xep. */
 export function rankRoutes(
   routes: Omit<RouteResult, "crossed" | "isBest">[],
   reports: FloodPointLike[],
@@ -127,12 +150,30 @@ export function rankRoutes(
       (s, rep) => s + (severityKey(rep.waterLevelCm) === "nang" ? 3 : severityKey(rep.waterLevelCm) === "vua" ? 2 : 1),
       0,
     );
-    return { ...r, crossed, severityScore };
+    return { route: { ...r, crossed }, severityScore, maxDepthCm: routeMaxDepthCm(crossed) };
   });
   scored.sort(
-    (a, b) => a.severityScore - b.severityScore || a.crossed.length - b.crossed.length || a.distanceM - b.distanceM,
+    (a, b) =>
+      (a.maxDepthCm >= DEEP_FLOOD_CM ? 1 : 0) - (b.maxDepthCm >= DEEP_FLOOD_CM ? 1 : 0) ||
+      a.severityScore - b.severityScore ||
+      a.route.crossed.length - b.route.crossed.length ||
+      a.route.durationS - b.route.durationS,
   );
-  return scored.map(({ severityScore: _s, ...r }, i) => ({ ...r, isBest: i === 0 }));
+  return scored.map(({ route }, i) => ({ ...route, isBest: i === 0 }));
+}
+
+/* Da den noi chua: gan ghim dich (ARRIVAL_M) hoac gan diem cuoi that
+   cua tuyen (ARRIVAL_ROUTE_END_M). */
+export function isArrived(
+  lat: number,
+  lng: number,
+  dest: { lat: number; lng: number },
+  geometry: [number, number][],
+): boolean {
+  if (distanceM(lat, lng, dest.lat, dest.lng) <= ARRIVAL_M) return true;
+  const end = geometry[geometry.length - 1];
+  if (!end) return false;
+  return distanceM(lat, lng, end[0], end[1]) <= ARRIVAL_ROUTE_END_M;
 }
 
 export function formatDistance(m: number): string {

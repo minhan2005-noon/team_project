@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { crossedFloods, distanceToRouteM, getRoutes, haversineM, rankRoutes, reverseGeocode } from "./routing";
+import { crossedFloods, distanceToRouteM, getRoutes, haversineM, isArrived, rankRoutes, reverseGeocode } from "./routing";
 import type { FloodReport } from "./types";
-const point = (id: string, latitude: number, level = 20): FloodReport => ({
-  id, latitude, longitude: 106.64, waterLevelCm: level, address: id,
+const point = (id: string, latitude: number, level = 20, longitude = 106.64): FloodReport => ({
+  id, latitude, longitude, waterLevelCm: level, address: id,
   createdAt: "2026-11-26T00:00:00Z", authorName: "QA", confirmCount: 0, disputeCount: 0,
 });
 const geometry: [number, number][] = [[10.74, 106.64], [10.76, 106.64]];
@@ -20,10 +20,70 @@ describe("route risks", () => {
     expect(routes[0]).toMatchObject({ distanceM: 3000, isBest: true, crossed: [] });
     expect(routes[1].isBest).toBe(false);
   });
-  it("breaks equal-risk ties by distance", () => {
-    expect(rankRoutes([{ geometry, distanceM:3000,durationS:300 },{ geometry,distanceM:2000,durationS:200 }],[])[0].distanceM).toBe(2000);
+  it("breaks equal-risk ties by duration, not distance", () => {
+    // 2 km mat 30 phut thua 3 km mat 10 phut khi cung muc rui ro.
+    const ranked = rankRoutes([
+      { geometry, distanceM: 2000, durationS: 1800 },
+      { geometry, distanceM: 3000, durationS: 600 },
+    ], []);
+    expect(ranked[0].durationS).toBe(600);
+    expect(ranked[0].distanceM).toBe(3000);
+  });
+  it("a route through one deep (80 cm) point never beats a route through only shallow water", () => {
+    // Tuyen A qua 1 diem 80 cm (3 diem nang), tuyen B qua 4 diem 5 cm (4 diem):
+    // tong diem cua A thap hon nhung muc sau nhat 80 cm phai loai A khoi vi tri dau.
+    const deep: [number, number][] = [[10.74, 106.64], [10.76, 106.64]];
+    const shallow: [number, number][] = [[10.74, 106.66], [10.76, 106.66]];
+    const reports = [
+      point("deep", 10.75, 80),
+      point("s1", 10.745, 5, 106.66), point("s2", 10.75, 5, 106.66),
+      point("s3", 10.755, 5, 106.66), point("s4", 10.758, 5, 106.66),
+    ];
+    const ranked = rankRoutes([
+      { geometry: deep, distanceM: 2000, durationS: 200 },
+      { geometry: shallow, distanceM: 3000, durationS: 300 },
+    ], reports);
+    expect(ranked[0]).toMatchObject({ distanceM: 3000, isBest: true });
+    expect(ranked[0].crossed).toHaveLength(4);
+    expect(ranked[1]).toMatchObject({ distanceM: 2000, isBest: false });
+  });
+  it("deep threshold is 50 cm: 50 cm counts as deep, 49 cm does not", () => {
+    const one: [number, number][] = [[10.74, 106.64], [10.76, 106.64]];
+    const four: [number, number][] = [[10.74, 106.66], [10.76, 106.66]];
+    const fourShallow = [
+      point("s1", 10.745, 5, 106.66), point("s2", 10.75, 5, 106.66),
+      point("s3", 10.755, 5, 106.66), point("s4", 10.758, 5, 106.66),
+    ];
+    // 1 diem 50 cm (3 diem) thua 4 diem 5 cm (4 diem) vi sau.
+    expect(rankRoutes([
+      { geometry: one, distanceM: 2000, durationS: 200 },
+      { geometry: four, distanceM: 3000, durationS: 300 },
+    ], [point("d50", 10.75, 50), ...fourShallow])[0].distanceM).toBe(3000);
+    // 1 diem 49 cm (3 diem) van thang 4 diem 5 cm (4 diem) vi chua sau.
+    expect(rankRoutes([
+      { geometry: one, distanceM: 2000, durationS: 200 },
+      { geometry: four, distanceM: 3000, durationS: 300 },
+    ], [point("d49", 10.75, 49), ...fourShallow])[0].distanceM).toBe(2000);
   });
   it("handles empty route sets", () => expect(rankRoutes([], [])).toEqual([]));
+});
+describe("arrival detection", () => {
+  const dest = { lat: 10.75, lng: 106.64 };
+  // Tuyen o to ket thuc cach ghim 118 m (giong dich Ho Hoan Kiem:
+  // tuyen dung o pho Le Thai To, cach ghim giua ho 118 m).
+  const geometry: [number, number][] = [[10.74, 106.64], [10.75106, 106.64]];
+  it("arrives at the true route end even when the pin is 118 m away", () => {
+    expect(isArrived(10.75106, 106.64, dest, geometry)).toBe(true);
+  });
+  it("arrives within 40 m of the pin", () => {
+    expect(isArrived(10.75027, 106.64, dest, geometry)).toBe(true);
+  });
+  it("does not arrive 100 m from both the pin and the route end", () => {
+    expect(isArrived(10.75, 106.641, dest, geometry)).toBe(false);
+  });
+  it("empty geometry never arrives via the route end", () => {
+    expect(isArrived(10.75, 106.641, dest, [])).toBe(false);
+  });
 });
 it("falls back to coordinates while geocoding is offline", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
