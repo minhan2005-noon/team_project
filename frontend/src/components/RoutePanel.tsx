@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GeoPoint, RouteResult } from "@/lib/routing";
 import { formatDistance, formatDuration, geocode } from "@/lib/routing";
+import type { GpsState } from "@/lib/gps";
 
 export type RouteMode = "driving" | "foot";
 
@@ -33,6 +34,13 @@ interface RoutePanelProps {
   navigating: boolean;
   onStartNav: () => void;
   onStopNav: () => void;
+  /* Trang thai quyen vi tri tren web (FloodApp giu): chua ro thi nut dan
+     duong xin quyen truoc, bi tu choi thi hien huong dan bat quyen thay
+     vi chi bao loi. */
+  gpsState?: GpsState;
+  /* Xin lai quyen vi tri (chi hoi trinh duyet, khong bat dau dan duong)
+     — dung cho nut "Thu lai" trong khung huong dan bat quyen. */
+  onEnableGps?: () => void;
   /* Tam ban do dang xem — gui kem khi go tim kiem de pha the hoa giua
      cac duong trung ten (gan tam hon thi thang). */
   searchCenter?: { lat: number; lng: number } | null;
@@ -64,6 +72,8 @@ export default function RoutePanel(props: RoutePanelProps) {
     navigating,
     onStartNav,
     onStopNav,
+    gpsState = "unknown",
+    onEnableGps = () => {},
     searchCenter = null,
   } = props;
   const [fromQuery, setFromQuery] = useState("");
@@ -299,13 +309,23 @@ export default function RoutePanel(props: RoutePanelProps) {
         {loading ? "Đang tìm đường..." : "Tìm đường tránh ngập"}
       </button>
       {hasAnyRoute && !navigating ? (
-        <button
-          type="button"
-          onClick={onStartNav}
-          className="mt-2 w-full rounded-xl border-2 border-brand bg-white py-2.5 text-sm font-bold text-brand hover:bg-sky-50"
-        >
-          Bắt đầu dẫn đường
-        </button>
+        gpsState === "denied" ? null : (
+          <>
+            {/* Xin quyen truoc khi dan duong: nut noi ro se hoi quyen vi
+                tri, cho phep 1 lan la Safari nho cho lan sau — khong bao
+                gio noi web tu lay duoc GPS khi chua cap quyen. */}
+            <p className="mt-2 text-xs text-muted">
+              Cho phép vị trí 1 lần — Safari sẽ nhớ cho lần sau.
+            </p>
+            <button
+              type="button"
+              onClick={onStartNav}
+              className="mt-2 w-full rounded-xl border-2 border-brand bg-white py-2.5 text-sm font-bold text-brand hover:bg-sky-50"
+            >
+              {gpsState === "granted" ? "Bắt đầu dẫn đường" : "Cho phép vị trí & bắt đầu dẫn đường"}
+            </button>
+          </>
+        )
       ) : null}
       {navigating ? (
         <>
@@ -322,6 +342,23 @@ export default function RoutePanel(props: RoutePanelProps) {
         </>
       ) : null}
       {error ? <p className="mt-2 text-xs font-medium text-danger">{error}</p> : null}
+      {/* Bi tu choi quyen vi tri: hien huong dan bat quyen thay vi chi
+          bao loi, tuyen duong tinh van hien tren ban do. */}
+      {gpsState === "denied" ? (
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+          <p className="text-xs font-bold text-amber-800">Chưa bật quyền vị trí.</p>
+          <p className="mt-1 text-xs leading-relaxed text-amber-700">
+            Trên iPhone: Cài đặt → Quyền riêng tư → Dịch vụ vị trí → Safari → Khi dùng ứng dụng. Cho phép 1 lần là Safari nhớ luôn.
+          </p>
+          <button
+            type="button"
+            onClick={onEnableGps}
+            className="mt-2 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : null}
 
       <p className="mt-2 text-xs text-muted">
         © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
