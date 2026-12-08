@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  expandDateStreets,
   formatPlace,
   normalizeVi,
   rankPlaces,
   scorePlace,
+  splitQueryRegion,
   type NominatimRaw,
   type PlaceSuggestion,
 } from "./placeSearch";
@@ -321,5 +323,107 @@ describe("rankPlaces — exact street in HCMC first", () => {
     };
     const ranked = rankPlaces("Chợ Bến Thành", [stop, market]);
     expect(ranked[0].cls).toBe("amenity");
+  });
+});
+
+describe("rankPlaces — vung trong cau tim (08/12/2026)", () => {
+  /* Tai hien dung ca nguoi dung gap: go "Duong Nguyen Trai, Ha Noi"
+     thi tiem "Banh mi Ha Noi" o 563A Nguyen Trai, TP.HCM len dau,
+     trong khi 4 duong Nguyen Trai dung o Ha Noi nam duoi. Web co du
+     lieu dung nhung xep sai — ten tiem chua ten vung khong duoc thang
+     dia chi that su o vung do. */
+  const hcmShop: PlaceSuggestion = {
+    lat: 10.752,
+    lng: 106.665,
+    name: "Bánh mì Hà Nội, 563A Nguyễn Trãi",
+    detail: "Bánh mì Hà Nội, 563A Nguyễn Trãi, Phường 8, Quận 5, Thành phố Hồ Chí Minh, Việt Nam",
+    displayName: "Bánh mì Hà Nội, 563A Nguyễn Trãi, Phường 8, Quận 5, Thành phố Hồ Chí Minh, Việt Nam",
+    suburb: "Phường 8",
+    cityDistrict: "Quận 5",
+    city: "Thành phố Hồ Chí Minh",
+    cls: "shop",
+    importance: 0.3,
+  };
+  const hanoiStreet = (suburb: string, district: string): PlaceSuggestion => ({
+    lat: 21.0,
+    lng: 105.8,
+    name: "Đường Nguyễn Trãi",
+    detail: `Đường Nguyễn Trãi, ${suburb}, ${district}, Hà Nội, Việt Nam`,
+    displayName: `Đường Nguyễn Trãi, ${suburb}, ${district}, Hà Nội, Việt Nam`,
+    suburb,
+    cityDistrict: district,
+    city: "Hà Nội",
+    cls: "highway",
+    type: "secondary",
+    importance: 0.05,
+  });
+
+  it("puts a Hanoi street first for 'Đường Nguyễn Trãi, Hà Nội', above the HCMC shop named after Hanoi", () => {
+    const ranked = rankPlaces("Đường Nguyễn Trãi, Hà Nội", [
+      hcmShop,
+      hanoiStreet("Phường Thanh Xuân Bắc", "Quận Thanh Xuân"),
+      hanoiStreet("Phường Thượng Đình", "Quận Thanh Xuân"),
+      hanoiStreet("Phường Khương Trung", "Quận Thanh Xuân"),
+      hanoiStreet("Phường Nhân Chính", "Quận Thanh Xuân"),
+    ]);
+    expect(ranked[0].detail).toContain("Hà Nội");
+    expect(ranked[0].detail).not.toContain("Thành phố Hồ Chí Minh");
+    expect(ranked.slice(0, 4).every((p) => p.detail.includes("Hà Nội"))).toBe(true);
+    expect(ranked.findIndex((p) => p.name.startsWith("Bánh mì"))).toBe(4);
+  });
+
+  it("scores an address-city match above a name match for the same query", () => {
+    const street = hanoiStreet("Phường Thanh Xuân Bắc", "Quận Thanh Xuân");
+    expect(scorePlace("duong nguyen trai ha noi", street)).toBeGreaterThan(
+      scorePlace("duong nguyen trai ha noi", hcmShop),
+    );
+  });
+
+  it("splits the region off the end of the query, but not a street literally named after a city", () => {
+    expect(splitQueryRegion("duong nguyen trai ha noi")).toEqual({
+      namePart: "duong nguyen trai",
+      regionHint: "ha noi",
+    });
+    expect(splitQueryRegion("ha noi")).toEqual({ namePart: "", regionHint: "ha noi" });
+    /* "Duong Ha Noi" la ten duong (o Hoc Mon), khong phai duong + vung. */
+    expect(splitQueryRegion("duong ha noi")).toEqual({ namePart: "duong ha noi", regionHint: null });
+    expect(splitQueryRegion("nguyen trai tp hcm")).toEqual({
+      namePart: "nguyen trai",
+      regionHint: "ho chi minh",
+    });
+  });
+});
+
+describe("expandDateStreets — ten duong kieu ngay (08/12/2026)", () => {
+  it("expands date-style street names", () => {
+    expect(expandDateStreets("Hẻm 51 đường 3/2, Cần Thơ")).toBe("Hẻm 51 đường 3 Tháng 2, Cần Thơ");
+    expect(expandDateStreets("Đường 30/4, Quận 1")).toBe("Đường 30 Tháng 4, Quận 1");
+    expect(expandDateStreets("Phố 2/9, Đà Nẵng")).toBe("Phố 2 Tháng 9, Đà Nẵng");
+    expect(expandDateStreets("Hẻm 51, 3/2, Cần Thơ")).toBe("Hẻm 51, 3 Tháng 2, Cần Thơ");
+  });
+
+  it("leaves house numbers like 51/2 alone", () => {
+    expect(expandDateStreets("51/2 Nguyễn Trãi")).toBe("51/2 Nguyễn Trãi");
+    expect(expandDateStreets("Số 51/2 Nguyễn Trãi")).toBe("Số 51/2 Nguyễn Trãi");
+    expect(expandDateStreets("Đường 3 Tháng 2, Cần Thơ")).toBe("Đường 3 Tháng 2, Cần Thơ");
+  });
+
+  it("finds the alley when the user types the short spelling", () => {
+    const alley: PlaceSuggestion = {
+      lat: 10.0343,
+      lng: 105.7679,
+      name: "Hẻm 51 đường 3 Tháng 2",
+      detail: "Hẻm 51 đường 3 Tháng 2, Phường Hưng Lợi, Quận Ninh Kiều, Thành phố Cần Thơ, Việt Nam",
+      displayName: "Hẻm 51 đường 3 Tháng 2, Phường Hưng Lợi, Quận Ninh Kiều, Thành phố Cần Thơ, Việt Nam",
+      suburb: "Phường Hưng Lợi",
+      cityDistrict: "Quận Ninh Kiều",
+      city: "Thành phố Cần Thơ",
+      cls: "highway",
+      type: "residential",
+      importance: 0.05,
+    };
+    const ranked = rankPlaces("Hẻm 51 đường 3/2, Cần Thơ", [alley]);
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0].name).toBe("Hẻm 51 đường 3 Tháng 2");
   });
 });
