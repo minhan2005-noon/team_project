@@ -40,11 +40,11 @@ Nhóm **APQTN_team** — 5 thành viên.
 
 | STT | Họ tên | MSSV | Vai trò |
 | --- | --- | --- | --- |
-| 1 | Hoàng Minh Ân | 23137001 | Frontend + Điều hành, quản lý nhóm |
-| 2 | Phát | — | Backend + Auth |
-| 3 | Quân | — | Database |
-| 4 | Tuấn | — | AI mô hình + Chatbot |
-| 5 | Ngọc | — | Môi trường + Tester + Docker + Deploy |
+| 1 | Hoàng Minh Ân | 23137001 | Frontend + app ios, nhóm trưởng |
+| 2 | Nguyễn Trọng Phát | 23130195 | Backend + Auth |
+| 3 | Nìm Nguyễn Quán Quân | 23130211 | Database |
+| 4 | Nguyễn Ngọc Tuấn | 23137021 | AI mô hình + Chatbot |
+| 5 | Trần Thanh Ngọc | 23130178 | Môi trường + Tester + Docker + Deploy |
 
 ## Bảng nhiệm vụ thành viên
 
