@@ -1,0 +1,110 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  ARRIVAL_M,
+  buildSteps,
+  buildTurnInstruction,
+  crossedFloods,
+  distanceToRouteM,
+  floodBufferM,
+  formatDistance,
+  formatDuration,
+  OFF_ROUTE_M,
+  rankRoutes,
+  severityKey,
+} from "./routing";
+
+/* routing.ts import baseURL tu ./auth — mock de khoi keo module native vao vitest. */
+vi.mock("./auth", () => ({ baseURL: "https://example.test" }));
+
+describe("tìm đường tránh ngập", () => {
+  it("ngưỡng mức độ giống web: <15 nhẹ, 15–30 vừa, >30 nặng", () => {
+    expect(severityKey(14)).toBe("nhe");
+    expect(severityKey(15)).toBe("vua");
+    expect(severityKey(30)).toBe("vua");
+    expect(severityKey(31)).toBe("nang");
+    expect(floodBufferM(10)).toBe(60);
+    expect(floodBufferM(20)).toBe(100);
+    expect(floodBufferM(45)).toBe(150);
+  });
+
+  it("đường đi qua điểm ngập trong vùng đệm thì bị tính là đi qua", () => {
+    // Tuyến dọc kinh tuyến 106.65, từ vĩ 10.75 tới 10.76.
+    const geometry: [number, number][] = [
+      [10.75, 106.65],
+      [10.76, 106.65],
+    ];
+    // Điểm cách tuyến ~55 m, ngập nhẹ (đệm 60 m) -> đi qua; ngập vừa cũng đi qua.
+    const near = { latitude: 10.755, longitude: 106.6505, waterLevelCm: 10 };
+    // Điểm cách tuyến ~170 m, ngập nặng (đệm 150 m) -> không đi qua.
+    const far = { latitude: 10.755, longitude: 106.6516, waterLevelCm: 45 };
+    expect(crossedFloods(geometry, [near, far])).toEqual([near]);
+    expect(distanceToRouteM(10.755, 106.6505, geometry)).toBeGreaterThan(40);
+    expect(distanceToRouteM(10.755, 106.6505, geometry)).toBeLessThan(70);
+    expect(distanceToRouteM(10.755, 106.65, geometry)).toBeLessThan(1);
+  });
+
+  it("xếp hạng: tuyến tránh ngập nặng thắng tuyến ngắn hơn", () => {
+    const bad = { geometry: [[10.75, 106.65], [10.76, 106.65]] as [number, number][], distanceM: 1000, durationS: 120, steps: [] };
+    const good = { geometry: [[10.75, 106.66], [10.76, 106.66]] as [number, number][], distanceM: 1500, durationS: 180, steps: [] };
+    const reports = [{ latitude: 10.755, longitude: 106.65, waterLevelCm: 45 }];
+    const ranked = rankRoutes([bad, good], reports);
+    expect(ranked[0].isBest).toBe(true);
+    expect(ranked[0].distanceM).toBe(1500);
+    expect(ranked[0].crossed).toEqual([]);
+    expect(ranked[1].crossed).toHaveLength(1);
+  });
+
+  it("ngưỡng lệch tuyến và đến nơi đều là 50 m", () => {
+    expect(OFF_ROUTE_M).toBe(50);
+    expect(ARRIVAL_M).toBe(50);
+  });
+
+  it("hiển thị khoảng cách và thời gian gọn", () => {
+    expect(formatDistance(450)).toBe("450 m");
+    expect(formatDistance(2500)).toBe("2,5 km");
+    expect(formatDuration(300)).toBe("5 phút");
+    expect(formatDuration(3900)).toBe("1 giờ 5 phút");
+  });
+});
+
+describe("chỉ dẫn rẽ bằng tiếng Việt", () => {
+  it("dịch đúng các loại thao tác OSRM", () => {
+    expect(buildTurnInstruction({ maneuver: { type: "turn", modifier: "left" }, name: "Đường Hậu Giang" })).toBe(
+      "Rẽ trái vào Đường Hậu Giang",
+    );
+    expect(buildTurnInstruction({ maneuver: { type: "turn", modifier: "right" }, name: "" })).toBe("Rẽ phải");
+    expect(buildTurnInstruction({ maneuver: { type: "turn", modifier: "slight left" }, name: "Đường A" })).toBe(
+      "Rẽ nhẹ sang trái vào Đường A",
+    );
+    expect(buildTurnInstruction({ maneuver: { type: "turn", modifier: "sharp right" }, name: "" })).toBe(
+      "Rẽ gấp sang phải",
+    );
+    expect(buildTurnInstruction({ maneuver: { type: "turn", modifier: "uturn" }, name: "Đường A" })).toBe("Quay đầu xe");
+    expect(buildTurnInstruction({ maneuver: { type: "continue" }, name: "" })).toBe("Đi thẳng");
+    expect(buildTurnInstruction({ maneuver: { type: "arrive" }, name: "" })).toBe("Đã đến nơi");
+    expect(buildTurnInstruction({ maneuver: { type: "depart" }, name: "Đường Hậu Giang" })).toBe(
+      "Xuất phát, đi theo Đường Hậu Giang",
+    );
+    expect(buildTurnInstruction({ maneuver: { type: "roundabout" }, name: "Đường B" })).toBe(
+      "Vào vòng xoay, ra ở Đường B",
+    );
+  });
+
+  it("ghép các bước OSRM thành danh sách có tọa độ và câu chỉ dẫn", () => {
+    const steps = buildSteps([
+      {
+        steps: [
+          { maneuver: { type: "depart", location: [106.65, 10.75] }, name: "Đường A", distance: 100, duration: 20 },
+          { maneuver: { type: "turn", modifier: "left", location: [106.651, 10.751] }, name: "Đường B", distance: 200, duration: 40 },
+          { maneuver: { type: "arrive", location: [106.652, 10.752] }, name: "", distance: 0, duration: 0 },
+          { maneuver: { type: "turn", modifier: "right" }, name: "Đường C" },
+        ],
+      },
+    ]);
+    // Bước thiếu maneuver.location thì bỏ (không biết đọc ở đâu).
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toEqual({ at: [10.75, 106.65], instruction: "Xuất phát, đi theo Đường A", distanceM: 100, durationS: 20 });
+    expect(steps[1].instruction).toBe("Rẽ trái vào Đường B");
+    expect(steps[2].instruction).toBe("Đã đến nơi");
+  });
+});

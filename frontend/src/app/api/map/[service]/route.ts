@@ -69,7 +69,11 @@ function target(service: string, params: URLSearchParams): { url: URL; method: "
         ? process.env.OSRM_FOOT_URL || "https://routing.openstreetmap.de/routed-foot/route/v1/foot"
         : process.env.OSRM_DRIVING_URL || "https://routing.openstreetmap.de/routed-car/route/v1/driving";
     const url = new URL(base.replace(/\/$/, "") + `/${points[0]},${points[1]};${points[2]},${points[3]}`);
-    url.search = "overview=full&geometries=geojson&alternatives=true&steps=false";
+    /* steps=1 (08/12/2026, app tim duong): app xin steps de lay buoc re
+       cho chi dan bang giong noi. Mac dinh steps=false — web khong doi
+       (web khong gui steps, khong dung buoc re). */
+    const steps = params.get("steps") === "1";
+    url.search = `overview=full&geometries=geojson&alternatives=true&steps=${steps}`;
     return { url, method: "GET" };
   }
 
