@@ -1,14 +1,20 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Circle, Marker, type MapPressEvent } from "react-native-maps";
+import MapView, { Circle, Marker, Polyline, type MapPressEvent } from "react-native-maps";
 import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from "expo-audio";
+import * as FileSystem from "expo-file-system/legacy";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "../auth";
 import { drainEstimateLine, getDigest, getFloodZones, getReports, onsiteCountLines, postOnsiteConfirm, request, zoneLines, type FloodZone, type OnsiteVerdict, type Report, type ReportInput, type Verdict } from "../api";
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
+import { searchPlaces, suggestionToPoint, type PlacePoint, type PlaceSuggestion } from "../places";
+import { ARRIVAL_M, OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, type GeoPoint, type RouteResult } from "../routing";
+import { MAX_RECORD_SECONDS, applyTranscriptToReport, transcribeAudio } from "../voice";
+import { hasVietnameseVoice, speakText, stopSpeaking } from "../speech";
 
 type Point = { latitude: number; longitude: number };
 type SessionUser = { id: string };
@@ -98,6 +104,47 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
   const [address, setAddress] = useState(""); const [depth, setDepth] = useState(""); const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState<string>(); const [error, setError] = useState(""); const [compressing, setCompressing] = useState(false);
   const mutation = useMutation({ mutationFn: (input: ReportInput) => request("/api/reports", "POST", input), onSuccess: onSaved, onError: (e) => setError(message(e)) });
+  /* Bao cao bang giong noi (08/12/2026): giu nut de ghi am (toi da 30
+     giay, expo-audio .m4a), tha ra thi gui len server chuyen thanh chu
+     (Groq Whisper tieng Viet) roi dien san muc nuoc + them loi noi vao
+     mo ta. Nguoi dung KIEM TRA LAI truoc khi bam "Gửi báo cáo" — ban
+     ghi co the nghe sai. Am thanh khong luu lai, chi gui ban ghi. */
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorderState = useAudioRecorderState(recorder);
+  const [recording, setRecording] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
+  const voiceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  async function startVoice() {
+    if (recording || voiceBusy) return;
+    setVoiceNote(""); setError("");
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) { setError("Cần cấp quyền micro để báo bằng giọng nói."); return; }
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setRecording(true);
+      voiceTimer.current = setTimeout(() => { void stopVoice(); }, MAX_RECORD_SECONDS * 1000);
+    } catch (e) { setError(message(e)); }
+  }
+  async function stopVoice() {
+    if (voiceTimer.current) { clearTimeout(voiceTimer.current); voiceTimer.current = null; }
+    if (!recording) return;
+    setRecording(false); setVoiceBusy(true);
+    try {
+      await recorder.stop();
+      const uri = recorder.uri;
+      if (!uri) throw new Error("Chưa ghi được âm thanh. Thử lại.");
+      const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
+      const { transcript } = await transcribeAudio(base64);
+      const applied = applyTranscriptToReport(transcript, description);
+      if (applied.waterLevelCm !== null) setDepth(String(applied.waterLevelCm));
+      setDescription(applied.description);
+      setVoiceNote(`Đã nghe: “${transcript}” — kiểm tra lại mức nước và mô tả trước khi gửi.`);
+    } catch (e) { setError(message(e)); }
+    finally { setVoiceBusy(false); }
+  }
   async function choosePhoto(camera: boolean) {
     try {
       const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -135,6 +182,21 @@ function ReportForm({ point, onCancel, onSaved }: { point: Point; onCancel: () =
     <Text style={styles.label}>Tên đường hoặc địa điểm *</Text><TextInput accessibilityLabel="Địa điểm" style={styles.input} value={address} onChangeText={setAddress} placeholder="Ví dụ: gần chợ Bình Tây" maxLength={300} />
     <Text style={styles.label}>Mức nước ước lượng (cm) *</Text><TextInput accessibilityLabel="Mức nước" style={styles.input} value={depth} onChangeText={setDepth} keyboardType="number-pad" placeholder="Từ 0 đến 500" />
     <Text style={styles.label}>Mô tả</Text><TextInput accessibilityLabel="Mô tả" style={[styles.input, styles.multiline]} value={description} onChangeText={setDescription} multiline maxLength={2000} placeholder="Thông tin thêm về điểm ngập" />
+    <Text style={styles.label}>Báo bằng giọng nói</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Giữ để nói"
+      onPressIn={() => void startVoice()}
+      onPressOut={() => void stopVoice()}
+      disabled={voiceBusy}
+      style={[styles.button, styles.voiceButton, recording && styles.voiceRecording, voiceBusy && styles.disabled]}
+    >
+      <Text style={styles.buttonText}>
+        {voiceBusy ? "Đang chuyển thành chữ…" : recording ? `Đang ghi… ${Math.round(recorderState.durationMillis / 1000)} giây (thả ra để gửi)` : "Giữ để nói"}
+      </Text>
+    </Pressable>
+    <Text style={styles.detail}>Giữ nút, nói ví dụ “ngập sâu 30 cm ở đầu hẻm”, thả ra là app điền sẵn mức nước và mô tả. Kiểm tra lại trước khi gửi — máy có thể nghe sai số.</Text>
+    {!!voiceNote && <Text style={styles.info}>{voiceNote}</Text>}
     <Text style={styles.label}>Ảnh hiện trường (tối đa 2 MiB, tự nén nếu quá lớn)</Text><View style={styles.row}><Button secondary title="Chọn ảnh" onPress={() => void choosePhoto(false)} disabled={compressing} /><Button secondary title="Chụp ảnh" onPress={() => void choosePhoto(true)} disabled={compressing} /></View>
     {photo && <Button secondary title="Đã thêm ảnh · Bỏ ảnh" onPress={() => setPhoto(undefined)} disabled={compressing} />}
     {compressing && <Text style={styles.info}>Đang nén ảnh…</Text>}
@@ -191,6 +253,205 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
     onSuccess: () => { void client.invalidateQueries({ queryKey }); Alert.alert("Cảm ơn", "Đã ghi nhận xác nhận của bạn."); },
     onError: (e) => Alert.alert("Chưa ghi nhận được", message(e)),
   });
+  /* Tim duong tranh ngap + chi duong bang GPS (08/12/2026, nhanh
+     feature/app-tim-duong-chi-duong): tim dia diem qua tuyen cong
+     khai /api/geocode, tim duong qua proxy OSRM /api/map/route
+     (xep hang tranh ngap nhu web), dan duong bang GPS that.
+     Refs giu du lieu moi nhat cho callback watchPosition (effect chi
+     chay 1 lan khi bat dau chi duong). */
+  const [originText, setOriginText] = useState("Vị trí của tôi");
+  const [origin, setOrigin] = useState<PlacePoint | null>(null);
+  const [destText, setDestText] = useState("");
+  const [dest, setDest] = useState<PlacePoint | null>(null);
+  const [originSug, setOriginSug] = useState<PlaceSuggestion[]>([]);
+  const [destSug, setDestSug] = useState<PlaceSuggestion[]>([]);
+  const [destPicking, setDestPicking] = useState(false);
+  const [routeResults, setRouteResults] = useState<RouteResult[] | null>(null);
+  const [routeBusy, setRouteBusy] = useState(false);
+  const [routeError, setRouteError] = useState("");
+  const [navigating, setNavigating] = useState(false);
+  const [myPos, setMyPos] = useState<(Point & { heading: number | null }) | null>(null);
+  const [follow, setFollow] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [navStatus, setNavStatus] = useState("");
+  const [currentInstruction, setCurrentInstruction] = useState("");
+  const [locDenied, setLocDenied] = useState(false);
+  const [noViVoice, setNoViVoice] = useState(false);
+  const routeRef = useRef<RouteResult | null>(null);
+  const destRef = useRef<PlacePoint | null>(null);
+  const reportsRef = useRef<Report[]>([]);
+  const followRef = useRef(true);
+  const mutedRef = useRef(false);
+  const spokenRef = useRef(1);
+  const reroutingRef = useRef(false);
+  const mapCenterRef = useRef<{ lat: number; lng: number }>({ lat: initialRegion.latitude, lng: initialRegion.longitude });
+  useEffect(() => { destRef.current = dest; }, [dest]);
+  useEffect(() => { followRef.current = follow; }, [follow]);
+  useEffect(() => { mutedRef.current = muted; }, [muted]);
+  useEffect(() => { reportsRef.current = reports.data ?? []; }, [reports.data]);
+  /* Goi y dia diem khi go (debounce 400 ms, >= 3 ky tu; khong goi lai
+     khi chu vua chon xong 1 goi y). */
+  useEffect(() => {
+    if (originText.trim().length < 3 || (origin && originText === origin.label)) return;
+    const t = setTimeout(() => {
+      void searchPlaces(originText, mapCenterRef.current).then(setOriginSug).catch(() => setOriginSug([]));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [originText, origin]);
+  useEffect(() => {
+    if (destText.trim().length < 3 || (dest && destText === dest.label)) return;
+    const t = setTimeout(() => {
+      void searchPlaces(destText, mapCenterRef.current).then(setDestSug).catch(() => setDestSug([]));
+    }, 400);
+    return () => clearTimeout(t);
+  }, [destText, dest]);
+  function activeFloods(): { latitude: number; longitude: number; waterLevelCm: number }[] {
+    return reportsRef.current
+      .filter((r) => r.status !== "RESOLVED")
+      .map((r) => ({ latitude: r.latitude, longitude: r.longitude, waterLevelCm: r.waterLevelCm }));
+  }
+  async function findRoute(fromOverride?: GeoPoint) {
+    const to = destRef.current;
+    if (!to) { setRouteError("Chọn điểm đến trước đã."); return; }
+    setRouteBusy(true); setRouteError("");
+    try {
+      let from: GeoPoint;
+      if (fromOverride) {
+        from = fromOverride;
+      } else if (origin) {
+        from = { lat: origin.lat, lng: origin.lng, label: origin.label };
+      } else {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (!permission.granted) {
+          setLocDenied(true);
+          throw new Error("Chưa có quyền vị trí. Bật quyền vị trí để dùng “Vị trí của tôi”, hoặc gõ điểm đi vào ô tìm kiếm.");
+        }
+        const location = await Location.getCurrentPositionAsync({});
+        from = { lat: location.coords.latitude, lng: location.coords.longitude, label: "Vị trí của tôi" };
+      }
+      const ranked = await findBestRoute(from, { lat: to.lat, lng: to.lng, label: to.label }, activeFloods());
+      setRouteResults(ranked);
+      routeRef.current = ranked[0];
+      map.current?.fitToCoordinates(
+        ranked[0].geometry.map(([latitude, longitude]) => ({ latitude, longitude })),
+        { edgePadding: { top: 60, right: 40, bottom: 60, left: 40 }, animated: true },
+      );
+    } catch (e) {
+      setRouteError(message(e)); setRouteResults(null); routeRef.current = null;
+    } finally { setRouteBusy(false); }
+  }
+  async function beginWatch() {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (!permission.granted) {
+      setLocDenied(true);
+      setNavStatus("Chưa có quyền vị trí nên chỉ hiện tuyến đường tĩnh. Mở Cài đặt → Bản đồ ngập → Vị trí → chọn “Khi dùng ứng dụng”, rồi bấm “Bắt đầu chỉ đường” lại.");
+      return;
+    }
+    setLocDenied(false);
+    setNavigating(true); setFollow(true); setNavStatus("");
+    spokenRef.current = 1;
+    const steps = routeRef.current?.steps ?? [];
+    if (steps.length > 0) {
+      setCurrentInstruction(steps[0].instruction);
+      void speakText(steps[0].instruction, mutedRef.current);
+    }
+    void hasVietnameseVoice().then((v) => setNoViVoice(v === false));
+  }
+  /* Xin quyen vi tri TRUOC khi bat dau chi duong, kem giai thich ro
+     app dung GPS de lam gi; tu choi thi van giu tuyen tinh + huong dan
+     bat quyen, khong crash, khong trang ban do. */
+  function startNavigation() {
+    if (!routeRef.current || !destRef.current) { setRouteError("Tìm đường trước đã."); return; }
+    Alert.alert(
+      "Chỉ đường theo vị trí thật",
+      "App sẽ dùng GPS liên tục trong lúc bạn chạy xe để vẽ mũi tên theo vị trí thật và đọc chỉ dẫn rẽ. Vị trí chỉ dùng trên máy của bạn, không gửi lên server.",
+      [
+        { text: "Để sau", style: "cancel" },
+        { text: "Cho phép và bắt đầu", onPress: () => void beginWatch() },
+      ],
+    );
+  }
+  function stopNavigation() {
+    setNavigating(false); setNavStatus(""); setCurrentInstruction("");
+    void stopSpeaking();
+  }
+  /* Theo doi GPS khi dang chi duong: BestForNavigation, cap nhat moi
+     ~5 m. Mui ten xoay theo huong di, ban do di theo nguoi dung (keo
+     ban do thi tam theo doi, bam nut "Về vị trí của tôi" de theo lai).
+     Lech tuyen > 50 m thi tinh lai tu vi tri hien tai; cach dich
+     <= 50 m thi dung lai + bao "Đã đến nơi". */
+  useEffect(() => {
+    if (!navigating) return;
+    let sub: Location.LocationSubscription | null = null;
+    let cancelled = false;
+    const onLoc = async (loc: Location.LocationObject) => {
+      const lat = loc.coords.latitude;
+      const lng = loc.coords.longitude;
+      const heading = typeof loc.coords.heading === "number" ? loc.coords.heading : null;
+      setMyPos({ latitude: lat, longitude: lng, heading });
+      if (followRef.current) {
+        map.current?.animateToRegion({ latitude: lat, longitude: lng, latitudeDelta: 0.01, longitudeDelta: 0.01 });
+      }
+      const to = destRef.current;
+      const route = routeRef.current;
+      if (!to || !route) return;
+      if (distanceM(lat, lng, to.lat, to.lng) <= ARRIVAL_M) {
+        setNavStatus("Đã đến nơi.");
+        setCurrentInstruction("Đã đến nơi");
+        void speakText("Đã đến nơi", mutedRef.current);
+        setNavigating(false);
+        return;
+      }
+      if (!reroutingRef.current && distanceToRouteM(lat, lng, route.geometry) > OFF_ROUTE_M) {
+        reroutingRef.current = true;
+        setNavStatus("Đang tính lại tuyến…");
+        try {
+          const ranked = await findBestRoute(
+            { lat, lng, label: "Vị trí của tôi" },
+            { lat: to.lat, lng: to.lng, label: to.label },
+            activeFloods(),
+          );
+          if (cancelled) return;
+          setRouteResults(ranked);
+          routeRef.current = ranked[0];
+          spokenRef.current = 1;
+          setNavStatus("");
+          const steps = ranked[0].steps;
+          if (steps.length > 0) {
+            setCurrentInstruction(steps[0].instruction);
+            void speakText(steps[0].instruction, mutedRef.current);
+          }
+        } catch {
+          if (!cancelled) setNavStatus("Không tính lại được tuyến. Tuyến cũ vẫn hiện trên bản đồ.");
+        } finally {
+          reroutingRef.current = false;
+        }
+        return;
+      }
+      const steps = route.steps;
+      const idx = spokenRef.current;
+      if (idx < steps.length) {
+        const step = steps[idx];
+        if (distanceM(lat, lng, step.at[0], step.at[1]) <= SPEAK_AHEAD_M) {
+          spokenRef.current = idx + 1;
+          setCurrentInstruction(step.instruction);
+          void speakText(step.instruction, mutedRef.current);
+        }
+      }
+    };
+    void (async () => {
+      try {
+        sub = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5 },
+          (loc) => { if (!cancelled) void onLoc(loc); },
+          (reason) => { if (!cancelled) setNavStatus(`Không theo dõi được vị trí: ${reason}`); },
+        );
+      } catch {
+        if (!cancelled) setNavStatus("Không theo dõi được vị trí. Tuyến đường tĩnh vẫn hiện trên bản đồ.");
+      }
+    })();
+    return () => { cancelled = true; sub?.remove(); };
+  }, [navigating]);
   async function submitQuick(point: Point, photoData: string | undefined, level: number) {
     setQuickBusy(true); setQuickError("");
     try {
@@ -257,10 +518,33 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       {user ? <Pressable onPress={() => void signOut()}><Text style={styles.headerAction}>Đăng xuất</Text></Pressable>
         : <Pressable style={styles.signInPill} onPress={onSignIn}><Text style={styles.signInPillText}>Đăng nhập</Text></Pressable>}
     </View>
-    <MapView ref={map} style={styles.map} initialRegion={initialRegion} onPress={(event: MapPressEvent) => { if (picking) { setPoint(event.nativeEvent.coordinate); setSelected(null); setPicking(false); } }}>
+    <MapView ref={map} style={styles.map} initialRegion={initialRegion}
+      onRegionChangeComplete={(region) => { mapCenterRef.current = { lat: region.latitude, lng: region.longitude }; }}
+      onPanDrag={() => { if (navigating) setFollow(false); }}
+      onPress={(event: MapPressEvent) => {
+        if (destPicking) {
+          const c = event.nativeEvent.coordinate;
+          const p: PlacePoint = { lat: c.latitude, lng: c.longitude, label: "Điểm đã chọn trên bản đồ" };
+          setDest(p); setDestText(p.label); setDestPicking(false); return;
+        }
+        if (picking) { setPoint(event.nativeEvent.coordinate); setSelected(null); setPicking(false); }
+      }}>
       {reports.data?.map((report) => <Marker key={report.id} coordinate={{ latitude: report.latitude, longitude: report.longitude }} pinColor={report.status === "RESOLVED" ? PIN_RESOLVED : PIN_FLOOD} title={displayAddress(report)} onPress={() => { setSelected(report.id); setPoint(null); setPicking(false); setMyLoc(null); setLocError(""); setSelectedZone(null); }} />)}
       {point && <Marker coordinate={point} pinColor={PIN_PICKED} title="Vị trí đã chọn" />}
       {quickPoint && <Marker coordinate={quickPoint} pinColor={PIN_PICKED} title="Vị trí báo nhanh" />}
+      {dest && <Marker coordinate={{ latitude: dest.lat, longitude: dest.lng }} pinColor={PIN_PICKED} title={dest.label} />}
+      {routeResults && routeResults[0] && (
+        <Polyline
+          coordinates={routeResults[0].geometry.map(([latitude, longitude]) => ({ latitude, longitude }))}
+          strokeColor="#0B2447"
+          strokeWidth={5}
+        />
+      )}
+      {navigating && myPos && (
+        <Marker coordinate={{ latitude: myPos.latitude, longitude: myPos.longitude }} anchor={{ x: 0.5, y: 0.5 }} title="Vị trí của tôi">
+          <View style={[styles.arrow, myPos.heading !== null && { transform: [{ rotate: `${myPos.heading}deg` }] }]} />
+        </Marker>
+      )}
       {showZones && zones.data?.map((zone) => (
         <Circle
           key={`zone-${zone.centerLat}-${zone.centerLng}`}
@@ -286,6 +570,51 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       ))}
     </MapView>
     <ScrollView style={styles.bottom} contentContainerStyle={styles.bottomContent}>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Tìm đường tránh ngập</Text>
+        <Text style={styles.label}>Điểm đi</Text>
+        <TextInput accessibilityLabel="Điểm đi" style={styles.input} value={originText} onChangeText={(t) => { setOriginText(t); setOrigin(null); if (t.trim().length < 3) setOriginSug([]); }} placeholder="Vị trí của tôi" autoCapitalize="none" />
+        {originSug.map((s) => (
+          <Pressable key={`${s.lat},${s.lng}`} onPress={() => { const p = suggestionToPoint(s); setOrigin(p); setOriginText(p.label); setOriginSug([]); }}>
+            <Text style={styles.suggestion}>{s.name}{"\n"}{s.detail}</Text>
+          </Pressable>
+        ))}
+        <Text style={styles.label}>Điểm đến</Text>
+        <TextInput accessibilityLabel="Điểm đến" style={styles.input} value={destText} onChangeText={(t) => { setDestText(t); setDest(null); if (t.trim().length < 3) setDestSug([]); }} placeholder="Gõ tên đường, địa điểm…" autoCapitalize="none" />
+        {destSug.map((s) => (
+          <Pressable key={`${s.lat},${s.lng}`} onPress={() => { const p = suggestionToPoint(s); setDest(p); setDestText(p.label); setDestSug([]); }}>
+            <Text style={styles.suggestion}>{s.name}{"\n"}{s.detail}</Text>
+          </Pressable>
+        ))}
+        <View style={styles.row}>
+          <Button secondary title="Chọn điểm đến trên bản đồ" onPress={() => setDestPicking(true)} />
+        </View>
+        {destPicking && <Text style={styles.info}>Chạm vào bản đồ để chọn điểm đến.</Text>}
+        {!!routeError && <Text style={styles.error}>{routeError}</Text>}
+        {locDenied && <Text style={styles.detail}>Chưa có quyền vị trí: mở Cài đặt → Bản đồ ngập → Vị trí → chọn “Khi dùng ứng dụng”.</Text>}
+        <Button title={routeBusy ? "Đang tìm đường…" : "Tìm đường tránh ngập"} onPress={() => void findRoute()} disabled={routeBusy} />
+        {routeResults && routeResults[0] && (
+          <View style={{ gap: 6 }}>
+            <Text style={styles.detail}>{formatDistance(routeResults[0].distanceM)} · {formatDuration(routeResults[0].durationS)}</Text>
+            {routeResults[0].crossed.length > 0
+              ? <Text style={styles.error}>Mọi tuyến đều đi qua điểm ngập — tuyến này đi qua ít nhất ({routeResults[0].crossed.length} điểm).</Text>
+              : <Text style={styles.detail}>Tuyến này tránh được các điểm ngập đang báo.</Text>}
+            {!navigating && <Button title="Bắt đầu chỉ đường" onPress={startNavigation} />}
+            {navigating && (
+              <View style={{ gap: 6 }}>
+                {!!currentInstruction && <Text style={styles.cardTitle}>{currentInstruction}</Text>}
+                {!!navStatus && <Text style={styles.info}>{navStatus}</Text>}
+                {noViVoice && <Text style={styles.detail}>Máy này chưa có giọng tiếng Việt — chỉ dẫn sẽ đọc bằng giọng mặc định của máy.</Text>}
+                <View style={styles.row}>
+                  <Button secondary title={muted ? "Bật tiếng" : "Tắt tiếng"} onPress={() => { const next = !muted; setMuted(next); if (next) void stopSpeaking(); }} />
+                  {!follow && <Button secondary title="Về vị trí của tôi" onPress={() => { setFollow(true); if (myPos) map.current?.animateToRegion({ latitude: myPos.latitude, longitude: myPos.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }); }} />}
+                </View>
+                <Button secondary title="Dừng chỉ đường" onPress={stopNavigation} />
+              </View>
+            )}
+          </View>
+        )}
+      </View>
       {digest.data && <View style={styles.card}><Text style={styles.cardTitle}>Bản tin ngập hôm nay</Text><Text style={styles.detail}>{digest.data.summary}</Text><Text style={styles.caption}>{digest.data.ai ? "Tóm tắt bằng AI từ báo cáo thật và dự báo mưa · Cập nhật mỗi sáng." : "Tóm tắt từ báo cáo thật và dự báo mưa · Cập nhật mỗi sáng."}</Text></View>}
       {picking && <Text style={styles.info}>Chạm vào bản đồ để chọn vị trí ngập.</Text>}
       {reports.isPending && <ActivityIndicator color={NAVY_BUTTON} />}{reports.error && <Text style={styles.error}>{message(reports.error)}</Text>}
@@ -352,5 +681,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: "white", borderRadius: 16, padding: 16, gap: 6, borderWidth: 1, borderColor: BORDER }, cardTitle: { fontSize: 19, fontWeight: "800", color: INK }, detail: { color: MUTED, lineHeight: 22, fontSize: 16 }, caption: { color: MUTED, fontSize: 13, textAlign: "center" },
   zoneBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#EA580C", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "white" }, zoneBadgeText: { color: "white", fontWeight: "800", fontSize: 14 },
   emptyCard: { backgroundColor: "white", borderRadius: 16, padding: 20, gap: 6, borderWidth: 1, borderColor: BORDER, alignItems: "center" }, emptyTitle: { fontSize: 19, fontWeight: "800", color: INK }, emptyText: { color: MUTED, fontSize: 16, lineHeight: 22, textAlign: "center" },
+  suggestion: { backgroundColor: "white", borderWidth: 1, borderColor: BORDER, borderRadius: 10, padding: 12, marginTop: 6, fontSize: 16, lineHeight: 22, color: INK },
+  voiceButton: { backgroundColor: "#08796D" }, voiceRecording: { backgroundColor: "#B3261E" },
+  arrow: { width: 0, height: 0, backgroundColor: "transparent", borderStyle: "solid", borderLeftWidth: 12, borderRightWidth: 12, borderBottomWidth: 26, borderLeftColor: "transparent", borderRightColor: "transparent", borderBottomColor: "#0B2447" },
 });
 

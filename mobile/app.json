@@ -11,9 +11,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "vn.teamproject.bandongap",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Cho phép tìm vị trí và báo điểm ngập.",
+        "NSLocationWhenInUseUsageDescription": "Cho phép tìm vị trí, báo điểm ngập và chỉ đường theo vị trí thật khi chạy xe.",
         "NSPhotoLibraryUsageDescription": "Cho phép chọn ảnh hiện trường để gửi báo cáo.",
-        "NSCameraUsageDescription": "Cho phép chụp ảnh hiện trường để gửi báo cáo."
+        "NSCameraUsageDescription": "Cho phép chụp ảnh hiện trường để gửi báo cáo.",
+        "NSMicrophoneUsageDescription": "Cho phép ghi âm để báo điểm ngập bằng giọng nói."
       }
     },
     "android": {
@@ -30,7 +31,13 @@
       "expo-secure-store",
       "expo-location",
       "expo-image-picker",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Cho phép ghi âm để báo điểm ngập bằng giọng nói."
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"
