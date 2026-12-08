@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 
 import type { ReportInput, StoredReport } from "@/lib/reports";
 import { isValidVietnamesePhone } from "@/lib/phone";
+import { parseWaterLevelCm } from "@/lib/voice";
+import VoiceReportButton from "./VoiceReportButton";
 import { compressImageFile, imageExceedsLimit, shouldCompressImage } from "@/lib/image";
 
 interface ReportFormProps {
@@ -54,6 +56,20 @@ export default function ReportForm({
   const [reporterPhone, setReporterPhone] = useState(existing?.reporterPhone ?? "");
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [error, setError] = useState("");
+  const [voiceStatus, setVoiceStatus] = useState("");
+
+  /* Giọng nói: câu nói được chép thành chữ, số cm (nếu có) điền vào mức nước,
+     toàn bộ câu nói thêm vào mô tả để người gửi xem lại trước khi gửi. */
+  function handleVoiceTranscript(text: string) {
+    const cm = parseWaterLevelCm(text);
+    if (cm !== null) setLevel(Math.min(cm, Math.max(80, existing?.waterLevelCm ?? 0)));
+    setDescription((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+    setVoiceStatus(
+      cm !== null
+        ? `Đã nghe được, mức nước điền sẵn ${cm} cm — xem lại rồi bấm Gửi báo cáo.`
+        : "Đã nghe được, câu nói đã thêm vào mô tả — xem lại rồi bấm Gửi báo cáo.",
+    );
+  }
   /* Số điện thoại chỉ kiểm tra để nhắc người gửi, không chặn gửi: số sai
      thì server tự từ chối và báo rõ lý do sau khi gửi. */
   const phoneInvalid = phoneTouched && reporterPhone.trim() !== "" && !isValidVietnamesePhone(reporterPhone);
@@ -149,6 +165,13 @@ export default function ReportForm({
             ✕
           </button>
         </div>
+
+        <VoiceReportButton disabled={busy || reading} onTranscript={handleVoiceTranscript} />
+        {voiceStatus ? (
+          <p className="mt-1 text-xs font-medium text-brand-dark" role="status">
+            {voiceStatus}
+          </p>
+        ) : null}
 
         <label htmlFor="report-address" className="mt-4 block text-sm font-semibold">Tên đường / địa điểm *</label>
         <input
