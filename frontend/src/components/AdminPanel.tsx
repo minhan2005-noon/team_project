@@ -63,6 +63,9 @@ export default function AdminPanel({ userName }: { userName: string }) {
   const [rain, setRain] = useState<DistrictRain[] | null>(null);
   const [queueMsg, setQueueMsg] = useState("");
   const [queueErr, setQueueErr] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMsg, setPdfMsg] = useState("");
+  const [pdfErr, setPdfErr] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -126,6 +129,36 @@ export default function AdminPanel({ userName }: { userName: string }) {
     await signOut();
     router.replace("/login");
     router.refresh();
+  }
+
+  /* Xuất báo cáo tuần ra PDF: chỉ tải file về máy, không gửi đi đâu.
+     Tên file lấy từ header của server, có ngày xuất theo giờ Việt Nam. */
+  async function handleExportWeeklyPdf() {
+    setPdfMsg("");
+    setPdfErr("");
+    setPdfBusy(true);
+    try {
+      const res = await fetch("/api/admin/weekly-report");
+      if (res.status === 401 || res.status === 403) {
+        throw new Error("Bạn không có quyền xuất báo cáo này.");
+      }
+      if (!res.ok) throw new Error("Chưa xuất được báo cáo, thử lại sau.");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const match = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = match ? match[1] : "bao-cao-ngap-tuan.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setPdfMsg("Đã tải báo cáo tuần (PDF) về máy.");
+    } catch (error) {
+      setPdfErr(error instanceof Error ? error.message : "Chưa xuất được báo cáo.");
+    } finally {
+      setPdfBusy(false);
+    }
   }
 
   async function handleCreateUser(e: FormEvent) {
@@ -372,6 +405,29 @@ export default function AdminPanel({ userName }: { userName: string }) {
             <p className="text-xs text-muted">Thống kê điểm ngập, vùng ngập tập trung và nhật ký hoạt động.</p>
           </div>
           <InsightsPanel />
+        </section>
+
+        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="section-head-grad border-b border-line px-4 py-3">
+            <h2 className="text-base font-bold">Báo cáo tuần (PDF)</h2>
+            <p className="text-xs text-muted">Tổng hợp 7 ngày qua: tổng số báo cáo, phường ngập nhiều nhất, đường và điểm ngập sâu nhất. Chỉ tải file về máy, không gửi đi đâu.</p>
+          </div>
+          <div className="p-4">
+            {pdfErr ? (
+              <p role="alert" className="mb-3 text-sm font-medium text-red-600">{pdfErr}</p>
+            ) : null}
+            {pdfMsg ? (
+              <p role="status" className="mb-3 text-sm font-medium text-emerald-700">{pdfMsg}</p>
+            ) : null}
+            <button
+              type="button"
+              disabled={pdfBusy}
+              onClick={() => void handleExportWeeklyPdf()}
+              className="btn-neon btn-sheen rounded-xl px-5 py-2.5 text-sm font-bold disabled:opacity-60"
+            >
+              {pdfBusy ? "Đang xuất…" : "Xuất báo cáo tuần (PDF)"}
+            </button>
+          </div>
         </section>
 
         <section className="card card-accent overflow-hidden rounded-2xl border border-line bg-white">
