@@ -1,5 +1,14 @@
 import type { NextRequest } from "next/server";
-import { expandDateStreets, formatPlace, rankPlaces, type NominatimRaw } from "@/lib/placeSearch";
+import {
+  expandDateStreets,
+  formatPlace,
+  hasHighwayNameMatch,
+  mergeRawLists,
+  nameOnlyVariant,
+  rankPlaces,
+  streetPrefixVariant,
+  type NominatimRaw,
+} from "@/lib/placeSearch";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +20,17 @@ export const dynamic = "force-dynamic";
      (CHI thien vi, KHONG gioi han: go dia diem ngoai TP.HCM van ra).
    - Ten duong kieu ngay duoc mo rong truoc khi tim ("duong 3/2" ->
      "duong 3 Thang 2"); neu khong ra ket qua thi thu lai cau goc.
+   - Tim khong phu thuoc cach go: neu cau tim khong ra ket qua nao
+     thi thu lai chi phan ten, bo duoi vung ("Nha hat Lon Ha Noi" ->
+     "Nha hat Lon", vi Nominatim khong tach duoc ten dia danh + vung
+     trong 1 cau) — lan thu nay BO viewbox vi viewbox co the giau
+     mat ket qua dung o ngoai vung thien vi (kiem chung: "Nha hat
+     Lon" kem viewbox TP.HCM chi tra Nha hat Thanh pho o TP.HCM, bo
+     viewbox thi tra ca Nha hat Lon Ha Noi); neu cau tim khong ra
+     duong nao trung ten thi thu them cau co tien to "Duong "
+     ("Nguyen Trai, Ha Noi" -> "Duong Nguyen Trai, Ha Noi", vi du
+     lieu ban do ghi ten duong day du). Cac lan thu them la
+     best-effort: loi thi giu ket qua da co.
    - Xep hang lai o server (xem lib/placeSearch.ts): ten trung khop
      chinh xac + duong/dia danh o TP.HCM len dau, vung (tinh/thanh pho)
      ghi trong cau tim duoc cham rieng, loai bo doan trung cua cung
@@ -88,14 +108,17 @@ export async function GET(request: NextRequest) {
 
   /* Go Nominatim 1 lan, tu cho slot 1 giay theo quy dinh su dung
      (toi da 1 yeu cau/giay). Neu hang doi dai qua 3 giay thi bao ban
-     thay vi de nguoi dung cho lau. */
-  async function fetchNominatim(searchQ: string): Promise<NominatimRaw[]> {
+     thay vi de nguoi dung cho lau. `useViewbox = false` chi dung cho
+     lan thu lai chi phan ten: viewbox TP.HCM co the giau mat ket qua
+     dung o tinh khac (xem comment o dau file). */
+  async function fetchNominatim(searchQ: string, useViewbox = true): Promise<NominatimRaw[]> {
     const at = Date.now();
     const slot = Math.max(nextSlot, at);
     if (slot - at > 3000) throw new Error("busy");
     nextSlot = slot + 1100;
     if (slot > at) await new Promise((resolve) => setTimeout(resolve, slot - at));
     const u = new URL(url);
+    if (!useViewbox) u.searchParams.delete("viewbox");
     u.searchParams.set("q", searchQ);
     const response = await fetch(u, {
       signal: AbortSignal.timeout(9000),
@@ -119,6 +142,40 @@ export async function GET(request: NextRequest) {
     if (raw.length === 0 && qExpanded !== q) {
       raw = await fetchNominatim(q);
       effectiveQ = q;
+    }
+    /* Khong ra ket qua nao (vd "Nha hat Lon Ha Noi" — Nominatim khong
+       tach duoc ten dia danh + tinh/thanh pho trong 1 cau) thi thu lai
+       chi phan ten, bo duoi vung; xep hang van dung vung cua cau goc
+       de dua ket qua dung vung len dau. */
+    if (raw.length === 0) {
+      const nameOnly = nameOnlyVariant(effectiveQ);
+      if (nameOnly) {
+        try {
+          /* Bo viewbox o lan thu nay: viewbox TP.HCM giau mat ket qua
+             dung o tinh khac (vd "Nha hat Lon" kem viewbox chi tra
+             Nha hat Thanh pho o TP.HCM). */
+          raw = await fetchNominatim(expandDateStreets(nameOnly), false);
+        } catch {
+          /* Giu danh sach rong — lan thu them chi la best-effort. */
+        }
+      }
+    }
+    /* Khong ra duong nao trung ten (vd go "Nguyen Trai, Ha Noi" ma
+       Nominatim chi tra tuong dai + tiem banh) thi thu them cau co
+       tien to "Duong " — du lieu ban do ghi ten duong day du "Duong
+       Nguyen Trai" nen go thieu tien to co the khong ra duong. Chi
+       thu khi ten khong phai dia danh va chua co tien to (xem
+       streetPrefixVariant); loi thi giu ket qua da co. */
+    if (!hasHighwayNameMatch(raw, effectiveQ)) {
+      const streetQ = streetPrefixVariant(effectiveQ);
+      if (streetQ) {
+        try {
+          const extra = await fetchNominatim(expandDateStreets(streetQ));
+          raw = mergeRawLists(raw, extra);
+        } catch {
+          /* Giu ket qua da co. */
+        }
+      }
     }
     const ranked = rankPlaces(effectiveQ, raw.map(formatPlace), ref);
     const body = JSON.stringify(ranked);

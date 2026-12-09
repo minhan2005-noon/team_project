@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   expandDateStreets,
   formatPlace,
+  hasHighwayNameMatch,
+  mergeRawLists,
+  nameOnlyVariant,
   normalizeVi,
   rankPlaces,
   scorePlace,
   splitQueryRegion,
+  streetPrefixVariant,
   type NominatimRaw,
   type PlaceSuggestion,
 } from "./placeSearch";
@@ -425,5 +429,164 @@ describe("expandDateStreets — ten duong kieu ngay (08/12/2026)", () => {
     const ranked = rankPlaces("Hẻm 51 đường 3/2, Cần Thơ", [alley]);
     expect(ranked).toHaveLength(1);
     expect(ranked[0].name).toBe("Hẻm 51 đường 3 Tháng 2");
+  });
+});
+
+describe("tim kiem khong phu thuoc cach go (09/12/2026)", () => {
+  /* Tai hien dung ca nguoi dung gap: go "Nguyen Trai, Ha Noi" (thieu
+     chu "Duong") thi Nominatim chi tra tuong dai cung ten + tiem banh
+     o TP.HCM, khong tra duong Nguyen Trai o Ha Noi; go "Nha hat Lon
+     Ha Noi" thi Nominatim tra 0 ket qua (trong khi go rieng "Nha hat
+     Lon" thi ra dung Nha hat Lon Ha Noi). */
+
+  it("streetPrefixVariant adds 'Đường' to a bare street name, not to a place or a name that already has a prefix", () => {
+    expect(streetPrefixVariant("Nguyễn Trãi, Hà Nội")).toBe("Đường Nguyễn Trãi, Hà Nội");
+    expect(streetPrefixVariant("Nguyễn Trãi")).toBe("Đường Nguyễn Trãi");
+    expect(streetPrefixVariant("Lê Lợi, Hà Nội")).toBe("Đường Lê Lợi, Hà Nội");
+    expect(streetPrefixVariant("Đường Nguyễn Trãi, Hà Nội")).toBeNull();
+    expect(streetPrefixVariant("Phố Tràng Tiền, Hà Nội")).toBeNull();
+    expect(streetPrefixVariant("Hẻm 51 đường 3/2, Cần Thơ")).toBeNull();
+    expect(streetPrefixVariant("Chợ Bến Thành")).toBeNull();
+    expect(streetPrefixVariant("Nhà hát Lớn Hà Nội")).toBeNull();
+    expect(streetPrefixVariant("51 Nguyễn Trãi, Hà Nội")).toBeNull();
+  });
+
+  it("nameOnlyVariant drops the region tail so a POI name can be searched on its own", () => {
+    expect(nameOnlyVariant("Nhà hát Lớn Hà Nội")).toBe("Nhà hát Lớn");
+    expect(nameOnlyVariant("Nhà hát Lớn, Hà Nội")).toBe("Nhà hát Lớn");
+    expect(nameOnlyVariant("Chợ Bến Thành, Quận 1")).toBe("Chợ Bến Thành");
+    expect(nameOnlyVariant("Hà Nội")).toBeNull();
+    expect(nameOnlyVariant("Nguyễn Trãi")).toBeNull();
+    expect(nameOnlyVariant("Chợ Bến Thành")).toBeNull();
+  });
+
+  it("hasHighwayNameMatch is false when Nominatim returns only the monument and the shop", () => {
+    const monument = raw({
+      lat: "20.9789",
+      lon: "105.7846",
+      category: "historic",
+      type: "monument",
+      importance: 0.00007,
+      display_name: "Nguyễn Trãi, Đường Phùng Hưng, Phường Hà Đông, Thành phố Hà Nội, 12123, Việt Nam",
+      address: { road: "Đường Phùng Hưng", suburb: "Phường Hà Đông", city: "Thành phố Hà Nội" },
+    });
+    const shop = raw({
+      lat: "10.752",
+      lon: "106.665",
+      category: "shop",
+      type: "bakery",
+      importance: 0.3,
+      display_name: "Bánh mì Hà Nội, 563A, Đường Nguyễn Trãi, Phường 8, Quận 5, Thành phố Hồ Chí Minh, Việt Nam",
+      address: { shop: "Bánh mì Hà Nội", road: "Đường Nguyễn Trãi", suburb: "Phường 8", city: "Thành phố Hồ Chí Minh" },
+    });
+    expect(hasHighwayNameMatch([monument, shop], "Nguyễn Trãi, Hà Nội")).toBe(false);
+    const street = raw({
+      lat: "20.9869",
+      lon: "105.7971",
+      category: "highway",
+      type: "trunk",
+      importance: 0.37,
+      display_name: "Đường Nguyễn Trãi, Phường Thanh Xuân, Hà Nội, Việt Nam",
+      address: { road: "Đường Nguyễn Trãi", suburb: "Phường Thanh Xuân", city: "Hà Nội" },
+    });
+    expect(hasHighwayNameMatch([monument, shop, street], "Nguyễn Trãi, Hà Nội")).toBe(true);
+    const busStop = raw({
+      lat: "20.9869",
+      lon: "105.7971",
+      category: "highway",
+      type: "bus_stop",
+      importance: 0,
+      display_name: "Đường Nguyễn Trãi, Phường Thanh Xuân, Hà Nội, Việt Nam",
+      address: { road: "Đường Nguyễn Trãi", suburb: "Phường Thanh Xuân", city: "Hà Nội" },
+    });
+    expect(hasHighwayNameMatch([busStop], "Nguyễn Trãi, Hà Nội")).toBe(false);
+  });
+
+  it("mergeRawLists dedupes the same coordinates returned by two variant queries", () => {
+    const a = raw({ lat: "20.9869", lon: "105.7971", display_name: "Đường Nguyễn Trãi, Hà Nội, Việt Nam" });
+    const b = raw({ lat: "20.9869", lon: "105.7971", display_name: "Đường Nguyễn Trãi, Hà Nội, Việt Nam" });
+    const c = raw({ lat: "20.9789", lon: "105.7846", display_name: "Nguyễn Trãi, Hà Nội, Việt Nam" });
+    expect(mergeRawLists([a, c], [b])).toHaveLength(2);
+  });
+
+  it("ranks the Hanoi street first for 'Nguyễn Trãi, Hà Nội' once the 'Đường' variant results are merged in", () => {
+    const monument: PlaceSuggestion = {
+      lat: 20.9789,
+      lng: 105.7846,
+      name: "Đường Phùng Hưng",
+      detail: "Nguyễn Trãi, Đường Phùng Hưng, Phường Hà Đông, Thành phố Hà Nội, 12123, Việt Nam",
+      displayName: "Nguyễn Trãi, Đường Phùng Hưng, Phường Hà Đông, Thành phố Hà Nội, 12123, Việt Nam",
+      suburb: "Phường Hà Đông",
+      city: "Thành phố Hà Nội",
+      cls: "historic",
+      type: "monument",
+      importance: 0.00007,
+    };
+    const shop: PlaceSuggestion = {
+      lat: 10.752,
+      lng: 106.665,
+      name: "Bánh mì Hà Nội, 563A Nguyễn Trãi",
+      detail: "Bánh mì Hà Nội, 563A Nguyễn Trãi, Phường 8, Quận 5, Thành phố Hồ Chí Minh, Việt Nam",
+      displayName: "Bánh mì Hà Nội, 563A Nguyễn Trãi, Phường 8, Quận 5, Thành phố Hồ Chí Minh, Việt Nam",
+      suburb: "Phường 8",
+      cityDistrict: "Quận 5",
+      city: "Thành phố Hồ Chí Minh",
+      cls: "shop",
+      importance: 0.3,
+    };
+    const street = (suburb: string): PlaceSuggestion => ({
+      lat: 21.0,
+      lng: 105.8,
+      name: "Đường Nguyễn Trãi",
+      detail: `Đường Nguyễn Trãi, ${suburb}, Hà Nội, Việt Nam`,
+      displayName: `Đường Nguyễn Trãi, ${suburb}, Hà Nội, Việt Nam`,
+      suburb,
+      city: "Hà Nội",
+      cls: "highway",
+      type: "trunk",
+      importance: 0.37,
+    });
+    const ranked = rankPlaces("Nguyễn Trãi, Hà Nội", [
+      monument,
+      shop,
+      street("Phường Thanh Xuân"),
+      street("Phường Thượng Đình"),
+      street("Phường Khương Trung"),
+      street("Phường Nhân Chính"),
+    ]);
+    expect(ranked[0].name).toBe("Đường Nguyễn Trãi");
+    expect(ranked[0].detail).toContain("Hà Nội");
+    expect(ranked.slice(0, 4).every((p) => p.detail.includes("Hà Nội"))).toBe(true);
+  });
+
+  it("ranks the Hanoi Opera House first for 'Nhà hát Lớn Hà Nội' once the name-only results are in", () => {
+    const opera: PlaceSuggestion = {
+      lat: 21.0245,
+      lng: 105.8559,
+      name: "Nhà hát Lớn, Phố Tràng Tiền",
+      detail: "Nhà hát Lớn, 1A, Phố Tràng Tiền, Phường Cửa Nam, Thành phố Hà Nội, 11018, Việt Nam",
+      displayName: "Nhà hát Lớn, 1A, Phố Tràng Tiền, Phường Cửa Nam, Thành phố Hà Nội, 11018, Việt Nam",
+      suburb: "Phường Cửa Nam",
+      city: "Thành phố Hà Nội",
+      cls: "amenity",
+      type: "theatre",
+      importance: 0.4,
+    };
+    const hcmTheatre: PlaceSuggestion = {
+      lat: 10.7765,
+      lng: 106.7035,
+      name: "Nhà hát Thành phố, Công trường Lam Sơn",
+      detail: "Nhà hát Thành phố, 7, Công trường Lam Sơn, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71006, Việt Nam",
+      displayName: "Nhà hát Thành phố, 7, Công trường Lam Sơn, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71006, Việt Nam",
+      suburb: "Phường Sài Gòn",
+      city: "Thành phố Hồ Chí Minh",
+      cls: "amenity",
+      type: "theatre",
+      importance: 0.35,
+    };
+    const ranked = rankPlaces("Nhà hát Lớn Hà Nội", [hcmTheatre, opera]);
+    expect(ranked).toHaveLength(2);
+    expect(ranked[0].name).toContain("Nhà hát Lớn");
+    expect(ranked[0].detail).toContain("Hà Nội");
   });
 });
