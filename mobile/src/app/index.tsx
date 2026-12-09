@@ -634,6 +634,20 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
         {routeResults && routeResults[0] && (
           <View style={{ gap: 6 }}>
             <Text style={styles.detail}>{formatDistance(routeResults[0].distanceM)} · {formatDuration(routeResults[0].durationS)}</Text>
+            {(() => {
+              /* Khoang cach tu diem cuoi that cua tuyen den ghim dich
+                 (09/12/2026): tuyen xe thuong dung o duong gan nhat, khong
+                 dung ngay tai ghim — vd tuyen ket thuc o Le Thai To, ghim
+                 Ho Hoan Kiem giua ho con cach 118 m. Hien ngay trong khung
+                 tim duong truoc khi dan, khong doi den luc GPS bao da den. */
+              const r = routeResults[0];
+              const end = r.geometry[r.geometry.length - 1];
+              if (!dest || !end) return null;
+              const gapM = distanceM(end[0], end[1], dest.lat, dest.lng);
+              return gapM >= 10 ? (
+                <Text style={styles.detail}>Tuyến kết thúc cách điểm đã chọn khoảng {formatDistance(gapM)} — đi bộ thêm một đoạn ngắn là tới.</Text>
+              ) : null;
+            })()}
             {routeResults[0].crossed.length > 0
               ? (routeMaxDepthCm(routeResults[0].crossed) >= DEEP_FLOOD_CM
                 ? <Text style={styles.error}>Tuyến này vẫn qua nước sâu (sâu nhất {routeMaxDepthCm(routeResults[0].crossed)} cm) — không nên đi qua, cân nhắc đường khác hoặc chờ nước rút.</Text>
