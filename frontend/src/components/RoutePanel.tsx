@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GeoPoint, RouteResult } from "@/lib/routing";
-import { formatDistance, formatDuration, geocode, routeMaxDepthCm } from "@/lib/routing";
+import { bestRouteTag, DEEP_FLOOD_CM, formatDistance, formatDuration, geocode, isSamePlace, routeMaxDepthCm } from "@/lib/routing";
 import type { GpsState } from "@/lib/gps";
 
 export type RouteMode = "driving" | "foot";
@@ -44,6 +44,9 @@ interface RoutePanelProps {
   /* Tam ban do dang xem — gui kem khi go tim kiem de pha the hoa giua
      cac duong trung ten (gan tam hon thi thang). */
   searchCenter?: { lat: number; lng: number } | null;
+  /* Ghi chu khi vua den noi bang diem cuoi that cua tuyen (khong phai
+     ghim dich) — FloodApp giu, hien cho den khi tim tuyen moi/xoa tuyen. */
+  arrivalNote?: string;
 }
 
 /* Khung tim duong trong tab "Tim duong" cua sidebar, kieu Google Maps nhung
@@ -75,6 +78,7 @@ export default function RoutePanel(props: RoutePanelProps) {
     gpsState = "unknown",
     onEnableGps = () => {},
     searchCenter = null,
+    arrivalNote = "",
   } = props;
   const [fromQuery, setFromQuery] = useState("");
   const [toQuery, setToQuery] = useState("");
@@ -169,6 +173,12 @@ export default function RoutePanel(props: RoutePanelProps) {
   const activeRoutes = routeModes[activeMode];
   const selected = activeRoutes ? activeRoutes[selectedIdxByMode[activeMode]] ?? null : null;
   const hasAnyRoute = routeModes.driving !== null || routeModes.foot !== null;
+  /* Diem di trung diem den (09/12/2026): khong cho tim duong hay dan
+     duong tuyen 0 m · 0 phut — nut Tim duong mo, chi hien cau nhac. */
+  const samePlace = !!from && !!to && isSamePlace(from, to);
+  /* Muc nuoc sau nhat cua tuyen dang chon — neu ≥ 50 cm thi tuyen nay
+     qua nuoc sau, can canh bao ro thay vi chi ghi "qua N diem ngap". */
+  const selectedMaxDepth = selected ? routeMaxDepthCm(selected.crossed) : 0;
 
   return (
     <div>
@@ -303,12 +313,15 @@ export default function RoutePanel(props: RoutePanelProps) {
       <button
         type="button"
         onClick={onFindRoute}
-        disabled={!from || !to || loading}
+        disabled={!from || !to || loading || samePlace}
         className="btn-neon mt-3 w-full rounded-xl py-2.5 text-sm font-bold disabled:opacity-60"
       >
         {loading ? "Đang tìm đường..." : "Tìm đường tránh ngập"}
       </button>
-      {hasAnyRoute && !navigating ? (
+      {samePlace ? (
+        <p className="mt-2 text-xs font-medium text-danger">Điểm đi trùng điểm đến — chọn hai địa điểm khác nhau.</p>
+      ) : null}
+      {hasAnyRoute && !samePlace && !navigating ? (
         gpsState === "denied" ? null : (
           <>
             {/* Xin quyen truoc khi dan duong: nut noi ro se hoi quyen vi
@@ -340,6 +353,11 @@ export default function RoutePanel(props: RoutePanelProps) {
             Kết thúc dẫn đường
           </button>
         </>
+      ) : null}
+      {arrivalNote ? (
+        <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+          {arrivalNote}
+        </p>
       ) : null}
       {error ? <p className="mt-2 text-xs font-medium text-danger">{error}</p> : null}
       {/* Bi tu choi quyen vi tri: hien huong dan bat quyen thay vi chi
@@ -431,9 +449,37 @@ export default function RoutePanel(props: RoutePanelProps) {
                   {r.crossed.length === 0
                     ? "chưa ghi nhận điểm ngập"
                     : "qua " + r.crossed.length + " điểm ngập, sâu nhất " + routeMaxDepthCm(r.crossed) + " cm"}
-                  {r.isBest ? " (tốt nhất)" : ""}
+                  {bestRouteTag(r) ? ` (${bestRouteTag(r)})` : ""}
                 </button>
               ))}
+            </div>
+          ) : null}
+          {/* Tuyen dang chon van qua nuoc sau (≥ 50 cm): noi thang de
+              nguoi di duong khong tuong tuyen duoc goi y la di qua duoc.
+              Neu tuyen nay la tuyen dau thi moi tuyen deu qua nuoc sau
+              (xep hang day tuyen sau xuong sau cung). */}
+          {selected && selectedMaxDepth >= DEEP_FLOOD_CM ? (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium leading-relaxed text-red-700">
+              Tuyến này vẫn qua nước sâu (sâu nhất {selectedMaxDepth} cm).
+              {selected.isBest
+                ? " Mọi tuyến đều qua nước sâu — cân nhắc đi đường khác hoặc chờ nước rút."
+                : " Cân nhắc chọn tuyến khác."}
+            </p>
+          ) : null}
+          {/* Chi dan re tung buoc cua tuyen dang chon (09/12/2026):
+              buoc OSRM qua proxy steps=1, dich sang tieng Viet o
+              lib/routing — truoc day web khong hien buoc re nao. */}
+          {selected && selected.steps && selected.steps.length > 0 ? (
+            <div className="rounded-xl border border-line bg-white p-3">
+              <p className="text-xs font-bold">Chỉ dẫn từng bước</p>
+              <ol className="mt-1 list-decimal space-y-1 pl-5">
+                {selected.steps.map((s, i) => (
+                  <li key={i} className="text-xs leading-relaxed text-ink">
+                    {s.instruction}
+                    {s.distanceM > 0 ? ` (${formatDistance(s.distanceM)})` : ""}
+                  </li>
+                ))}
+              </ol>
             </div>
           ) : null}
           <button

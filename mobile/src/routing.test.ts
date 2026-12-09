@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ARRIVAL_M,
   ARRIVAL_ROUTE_END_M,
+  arrivalInfo,
+  bestRouteTag,
   buildSteps,
   buildTurnInstruction,
   crossedFloods,
@@ -11,8 +13,10 @@ import {
   formatDistance,
   formatDuration,
   isArrived,
+  isSamePlace,
   OFF_ROUTE_M,
   rankRoutes,
+  routeMaxDepthCm,
   severityKey,
 } from "./routing";
 
@@ -25,9 +29,11 @@ describe("tìm đường tránh ngập", () => {
     expect(severityKey(15)).toBe("vua");
     expect(severityKey(30)).toBe("vua");
     expect(severityKey(31)).toBe("nang");
-    expect(floodBufferM(10)).toBe(60);
-    expect(floodBufferM(20)).toBe(100);
-    expect(floodBufferM(45)).toBe(150);
+    // Dem siet chat tu 09/12/2026 (60/100/150 m): diem cach tuyen
+    // ~44 m (duong song song) khong duoc tinh la di qua nua.
+    expect(floodBufferM(10)).toBe(20);
+    expect(floodBufferM(20)).toBe(30);
+    expect(floodBufferM(45)).toBe(40);
   });
 
   it("đường đi qua điểm ngập trong vùng đệm thì bị tính là đi qua", () => {
@@ -36,14 +42,63 @@ describe("tìm đường tránh ngập", () => {
       [10.75, 106.65],
       [10.76, 106.65],
     ];
-    // Điểm cách tuyến ~55 m, ngập nhẹ (đệm 60 m) -> đi qua; ngập vừa cũng đi qua.
-    const near = { latitude: 10.755, longitude: 106.6505, waterLevelCm: 10 };
-    // Điểm cách tuyến ~170 m, ngập nặng (đệm 150 m) -> không đi qua.
+    // Điểm cách tuyến ~16 m, ngập nhẹ (đệm 20 m) -> đi qua.
+    const near = { latitude: 10.755, longitude: 106.65015, waterLevelCm: 10 };
+    // Điểm cách tuyến ~170 m, ngập nặng (đệm 40 m) -> không đi qua.
     const far = { latitude: 10.755, longitude: 106.6516, waterLevelCm: 45 };
     expect(crossedFloods(geometry, [near, far])).toEqual([near]);
-    expect(distanceToRouteM(10.755, 106.6505, geometry)).toBeGreaterThan(40);
-    expect(distanceToRouteM(10.755, 106.6505, geometry)).toBeLessThan(70);
+    expect(distanceToRouteM(10.755, 106.65015, geometry)).toBeGreaterThan(10);
+    expect(distanceToRouteM(10.755, 106.65015, geometry)).toBeLessThan(25);
     expect(distanceToRouteM(10.755, 106.65, geometry)).toBeLessThan(1);
+  });
+
+  it("điểm ngập cách tuyến 44 m (đường song song) không còn tính là đi qua", () => {
+    // Ca user bao 09/12/2026: bao cach duong ~44 m van bi tinh.
+    // 0,0004 do kinh do o vi do 10,75 ~44 m.
+    const geometry: [number, number][] = [
+      [10.75, 106.65],
+      [10.76, 106.65],
+    ];
+    const at44 = (waterLevelCm: number) => ({ latitude: 10.755, longitude: 106.6504, waterLevelCm });
+    expect(crossedFloods(geometry, [at44(5)])).toEqual([]);
+    expect(crossedFloods(geometry, [at44(20)])).toEqual([]);
+    expect(crossedFloods(geometry, [at44(80)])).toEqual([]);
+    // Diem that tren tuyen (15 m) van tinh; diem nang 35 m van tinh (dem 40 m).
+    expect(crossedFloods(geometry, [{ latitude: 10.755, longitude: 106.65014, waterLevelCm: 5 }])).toHaveLength(1);
+    expect(crossedFloods(geometry, [{ latitude: 10.755, longitude: 106.65032, waterLevelCm: 80 }])).toHaveLength(1);
+  });
+
+  it("điểm đi trùng điểm đến thì cùng một chỗ (dưới 25 m)", () => {
+    const benThanh = { lat: 10.7757, lng: 106.7009 };
+    expect(isSamePlace(benThanh, { lat: 10.7757, lng: 106.7009 })).toBe(true);
+    expect(isSamePlace(benThanh, { lat: 10.7758, lng: 106.7009 })).toBe(true);
+    expect(isSamePlace(benThanh, { lat: 10.7766, lng: 106.7009 })).toBe(false);
+  });
+
+  it("tuyến tốt nhất qua nước sâu không gắn nhãn 'tốt nhất'", () => {
+    const base = { geometry: [[10.75, 106.65], [10.76, 106.65]] as [number, number][], distanceM: 1000, durationS: 120, steps: [] };
+    const mk = (crossed: { latitude: number; longitude: number; waterLevelCm: number }[], isBest: boolean) => ({ ...base, crossed, isBest });
+    expect(bestRouteTag(mk([{ latitude: 10.755, longitude: 106.65, waterLevelCm: 5 }], true))).toBe("tốt nhất");
+    expect(bestRouteTag(mk([{ latitude: 10.755, longitude: 106.65, waterLevelCm: 80 }], true))).toBe("ít ngập nhất");
+    expect(bestRouteTag(mk([{ latitude: 10.755, longitude: 106.65, waterLevelCm: 50 }], true))).toBe("ít ngập nhất");
+    expect(bestRouteTag(mk([{ latitude: 10.755, longitude: 106.65, waterLevelCm: 49 }], true))).toBe("tốt nhất");
+    expect(bestRouteTag(mk([{ latitude: 10.755, longitude: 106.65, waterLevelCm: 80 }], false))).toBe("");
+    expect(routeMaxDepthCm([{ latitude: 10.755, longitude: 106.65, waterLevelCm: 80 }])).toBe(80);
+  });
+
+  it("arrivalInfo cho biết đến bằng ghim hay bằng cuối tuyến + còn cách ghim bao xa", () => {
+    // Tuyen ket thuc cach ghim 118 m (giong dich giua ho).
+    const dest = { lat: 10.75, lng: 106.65 };
+    const geometry: [number, number][] = [[10.74, 106.65], [10.75106, 106.65]];
+    const atEnd = arrivalInfo(10.75106, 106.65, dest, geometry);
+    expect(atEnd?.arrived).toBe(true);
+    expect(atEnd?.via).toBe("routeEnd");
+    expect(atEnd?.remainingM).toBeGreaterThan(110);
+    expect(atEnd?.remainingM).toBeLessThan(125);
+    const atPin = arrivalInfo(10.75027, 106.65, dest, geometry);
+    expect(atPin?.via).toBe("pin");
+    expect(atPin?.remainingM).toBeLessThan(50);
+    expect(arrivalInfo(10.75, 106.651, dest, geometry)).toBe(null);
   });
 
   it("xếp hạng: tuyến tránh ngập nặng thắng tuyến ngắn hơn", () => {
