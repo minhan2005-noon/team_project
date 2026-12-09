@@ -4,11 +4,6 @@
     "frontend": {
       "root": "frontend/",
       "framework": "nextjs"
-    },
-    "ai": {
-      "root": "AI/",
-      "runtime": "container",
-      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [
