@@ -28,6 +28,37 @@ test("public flood map + anonymous reports", async ({ page, request }) => {
   expect(after.reports.some((item: { id: unknown }) => item.id === report.id)).toBe(false);
 });
 
+test("digest card shows its nationwide scope", async ({ page }, testInfo) => {
+  // Ban tin tinh TAT CA bao cao dang ngap tren ca nuoc + du bao mua
+  // TP.HCM, trong khi muc "Quanh ban luc nay" loc theo khu vuc dang
+  // xem — the phai ghi ro pham vi de doc gia khong tuong "2 diem
+  // ngap" + "mua 0%" la cua khu vuc dang xem (loi 09/12/2026).
+  await page.route("**/api/digest", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        digest: {
+          date: "2026-12-09",
+          summary:
+            "Hôm nay chưa có báo cáo ngập mới nào. Vẫn còn 2 điểm ngập từ hôm trước chưa rút. Hôm nay ít mưa, khả năng mưa cao nhất 0%.",
+          districts: [],
+          worstStreet: null,
+          worstLevelCm: null,
+          rainOutlook: "Hôm nay ít mưa, khả năng mưa cao nhất 0%.",
+          generatedAt: "2026-12-09T00:00:00.000Z",
+          ai: false,
+        },
+        cached: false,
+      }),
+    }),
+  );
+  await page.goto("/");
+  const scope = page.getByText("Phạm vi cả nước · Dự báo mưa: TP.HCM");
+  await expect(scope).toHaveCount(1);
+  if (testInfo.project.name === "desktop") await expect(scope).toBeVisible();
+});
+
 test("admin page requires sign-in and guest map recovery", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
