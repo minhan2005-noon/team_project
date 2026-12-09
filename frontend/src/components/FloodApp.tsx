@@ -121,6 +121,12 @@ export default function FloodApp() {
     else setRouteTo(p);
     const same = !!p && !!cur && p.lat === cur.lat && p.lng === cur.lng;
     if (same) return;
+    /* Doi diem thi yeu cau tinh duong dang bay (neu co) het hieu luc:
+       ket qua cu ve tre se bi bo o findRoute, khong hien lai tuyen cu.
+       Luc nay khong con yeu cau nao dang cho cho diem hien tai nen
+       tat luon trang thai "Dang tim duong". */
+    routeRequestRef.current++;
+    setRouteLoading(false);
     stopNavigation();
     setRouteOptions({ driving: null, foot: null });
     setRouteModeIdx({ driving: 0, foot: 0 });
@@ -142,6 +148,11 @@ export default function FloodApp() {
   const [activeRouteMode, setActiveRouteMode] = useState<RouteMode>("driving");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
+  /* So hieu yeu cau tim duong (09/12/2026): moi lan bam "Tim duong"
+     tang 1; doi diem di/diem den hoac xoa tuyen cung tang 1 de yeu cau
+     dang bay (neu co) het hieu luc — ket qua ve tre cua tuyen cu se bi
+     bo, khong hien lai tuyen cu cho diem moi. */
+  const routeRequestRef = useRef(0);
   /* Dan duong truc tiep kieu Google Maps (05/12/2026): sau khi bam
      "Tim duong", ban do zoom sat vao tuyen va mui ten GPS that chay
      theo nguoi dung; lech tuyen > 50 m (2 lan lien tiep) thi tu tinh
@@ -709,12 +720,17 @@ export default function FloodApp() {
   /* Tìm đường cả 2 chế độ cùng lúc (đi xe + đi bộ) để so sánh quãng đường.
      Lấy song song, chế độ nào lỗi thì chế độ kia vẫn hiện. */
   async function findRoute(from: GeoPoint, to: GeoPoint) {
+    const req = ++routeRequestRef.current;
     setRouteLoading(true);
     setRouteError("");
     const [drivingRes, footRes] = await Promise.allSettled([
       getRoutes(from, to, "driving"),
       getRoutes(from, to, "foot"),
     ]);
+    /* Diem di/diem den da doi trong luc cho (vd go diem den moi khi
+       dang tinh duong) thi bo ket qua cu — tuyen cu khong duoc hien
+       lai cho diem moi, ke ca trang thai dang tai. */
+    if (req !== routeRequestRef.current) return;
     const next: typeof routeOptions = { driving: null, foot: null };
     if (drivingRes.status === "fulfilled") next.driving = drivingRes.value;
     if (footRes.status === "fulfilled") next.foot = footRes.value;
@@ -740,6 +756,8 @@ export default function FloodApp() {
   }
 
   function handleClearRoute() {
+    routeRequestRef.current++;
+    setRouteLoading(false);
     stopNavigation();
     setRouteOptions({ driving: null, foot: null });
     setRouteModeIdx({ driving: 0, foot: 0 });
@@ -765,9 +783,13 @@ export default function FloodApp() {
     const to = navRouteTo.current;
     if (!to) return;
     const mode = navRouteMode.current;
+    const req = routeRequestRef.current;
     setLiveToast("Đi lệch đường — đang tính lại tuyến mới.");
     try {
       const routes = await getRoutes(from, to, mode);
+      /* Doi diem den trong luc tinh lai thi bo ket qua cu — giong
+         findRoute, tuyen cu khong duoc ghi de len tuyen moi. */
+      if (req !== routeRequestRef.current) return;
       setRouteOptions((prev) => ({ ...prev, [mode]: routes }));
       setRouteModeIdx((prev) => ({ ...prev, [mode]: 0 }));
     } catch {
