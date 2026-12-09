@@ -20,7 +20,7 @@ import RainForecast from "./RainForecast";
 import { enqueueReport } from "@/lib/offlineOutbox";
 import { MAP_CENTER } from "@/lib/mapConfig";
 import { PICKUP_POINTS, type PickupPoint } from "@/lib/shop";
-import { distanceToRouteM, getRoutes, isArrived, rankRoutes, reverseGeocode, reverseGeocodeDetail, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
+import { arrivalInfo, distanceToRouteM, formatDistance, getRoutes, isSamePlace, rankRoutes, reverseGeocode, reverseGeocodeDetail, SAME_PLACE_M, type AreaDetail, type GeoPoint, type RouteResult } from "@/lib/routing";
 import { gpsErrorKind, shouldRetryGpsWatch, type GpsState } from "@/lib/gps";
 import type { PlaceSuggestion } from "@/lib/placeSearch";
 import { fetchEateries, type Eatery } from "@/lib/eateries";
@@ -131,6 +131,7 @@ export default function FloodApp() {
     setRouteOptions({ driving: null, foot: null });
     setRouteModeIdx({ driving: 0, foot: 0 });
     setRouteError("");
+    setArrivalNote("");
   }
   const [routePicking, setRoutePicking] = useState<"from" | "to" | null>(null);
   const [routeOptions, setRouteOptions] = useState<Record<RouteMode, Omit<RouteResult, "crossed" | "isBest">[] | null>>({
@@ -148,6 +149,11 @@ export default function FloodApp() {
   const [activeRouteMode, setActiveRouteMode] = useState<RouteMode>("driving");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");
+  /* Ghi chu khi vua den noi bang diem cuoi that cua tuyen (09/12/2026):
+     toast bao "Da den noi" chi hien 5 giay nen ghi chu nay giu lai trong
+     khung tim duong — vd den cuoi tuyen Le Thai To nhung ghim Ho Hoan
+     Kiem giua ho con cach 118 m. Xoa khi tim tuyen moi/xoa tuyen. */
+  const [arrivalNote, setArrivalNote] = useState("");
   /* So hieu yeu cau tim duong (09/12/2026): moi lan bam "Tim duong"
      tang 1; doi diem di/diem den hoac xoa tuyen cung tang 1 de yeu cau
      dang bay (neu co) het hieu luc — ket qua ve tre cua tuyen cu se bi
@@ -720,9 +726,18 @@ export default function FloodApp() {
   /* Tìm đường cả 2 chế độ cùng lúc (đi xe + đi bộ) để so sánh quãng đường.
      Lấy song song, chế độ nào lỗi thì chế độ kia vẫn hiện. */
   async function findRoute(from: GeoPoint, to: GeoPoint) {
+    /* Diem di trung diem den (09/12/2026): khong goi OSRM lay tuyen
+       0 m · 0 phut roi hien nut dan duong — bao thang, khong tinh tuyen. */
+    if (isSamePlace(from, to)) {
+      setRouteError("Điểm đi trùng điểm đến — chọn hai địa điểm khác nhau.");
+      setRouteOptions({ driving: null, foot: null });
+      setRouteLoading(false);
+      return;
+    }
     const req = ++routeRequestRef.current;
     setRouteLoading(true);
     setRouteError("");
+    setArrivalNote("");
     const [drivingRes, footRes] = await Promise.allSettled([
       getRoutes(from, to, "driving"),
       getRoutes(from, to, "foot"),
@@ -762,6 +777,7 @@ export default function FloodApp() {
     setRouteOptions({ driving: null, foot: null });
     setRouteModeIdx({ driving: 0, foot: 0 });
     setRouteError("");
+    setArrivalNote("");
   }
 
   /* --- Dan duong truc tiep (GPS that) --- */
@@ -813,8 +829,18 @@ export default function FloodApp() {
     const route = navActiveRoute.current;
     const dest = navRouteTo.current;
     if (!route || !dest) return;
-    if (isArrived(lat, lng, dest, route.geometry)) {
-      setLiveToast("Đã đến nơi.");
+    const info = arrivalInfo(lat, lng, dest, route.geometry);
+    if (info) {
+      /* Den noi bang diem cuoi that cua tuyen thi giai thich khoang
+         cach con lai toi ghim dich (09/12/2026): vd den cuoi tuyen Le
+         Thai To nhung ghim Ho Hoan Kiem giua ho con cach 118 m — toast
+         chi hien 5 giay nen ghi chu giu lai trong khung tim duong. */
+      const note =
+        info.via === "routeEnd" && info.remainingM >= 10
+          ? `Đã đến nơi. Còn cách điểm đã chọn khoảng ${formatDistance(info.remainingM)}.`
+          : "Đã đến nơi.";
+      setArrivalNote(info.via === "routeEnd" && info.remainingM >= 10 ? note : "");
+      setLiveToast(note);
       stopNavigation();
       return;
     }
@@ -886,6 +912,13 @@ export default function FloodApp() {
 
   async function startNavigation() {
     if (navActive) return;
+    /* Phong tuyen 0 m (09/12/2026): diem di trung diem den thi khong
+       dan duong — findRoute da chan truoc, day la lop phong thu neu
+       tuyen 0 m lo lot qua duoc (vd tinh lai khi di lech). */
+    if (navActiveRoute.current && navActiveRoute.current.distanceM < SAME_PLACE_M) {
+      setLiveToast("Điểm đi trùng điểm đến — chọn hai địa điểm khác nhau.");
+      return;
+    }
     if (!("geolocation" in navigator)) {
       setGpsState("unsupported");
       setLiveToast("Trình duyệt không hỗ trợ GPS — vẫn hiển thị tuyến đường tĩnh.");
@@ -1474,6 +1507,7 @@ export default function FloodApp() {
                   gpsState={gpsState}
                   onEnableGps={handleEnableGps}
                   searchCenter={mapCenter}
+                  arrivalNote={arrivalNote}
                 />
               </div>
             </div>

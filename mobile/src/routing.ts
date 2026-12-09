@@ -48,11 +48,20 @@ export function severityKey(levelCm: number): "nhe" | "vua" | "nang" {
   return "nang";
 }
 
-/* Ban kinh vung ngap theo muc do: diem ngap la 1 diem, nhung doan duong
-   ngap la ca mot doan — lay dem quanh diem de tinh "di qua". */
+/* Ban kinh vung ngap theo muc do — dung de tinh "tuyen di qua diem
+   ngap" (khoang cach tu diem bao toi polyline).
+   Siết chặt từ 09/12/2026 (60/100/150 m, giống web): diem bao
+   cách tuyến ~44 m vẫn bị tính là đi qua ngập, trong khi 2
+   đường song song ở phố thường cách nhau khoảng đó. Điểm báo
+   nằm trên/sát đường (người báo bấm trên bản đồ hoặc GPS, sai
+   số thường dưới 15 m; nửa chiều rộng đường phố ~5–10 m) nên
+   vượt 40 m là nằm ở đường khác rồi. Ngưỡng mới: nhẹ 20 m,
+   vừa 30 m, nặng 40 m. Hạn chế thật: không phân biệt được
+   đường trên cầu với đường phía dưới (cần dữ liệu độ cao
+   mà OSRM/Nominatim miễn phí không có). */
 export function floodBufferM(levelCm: number): number {
   const key = severityKey(levelCm);
-  return key === "nang" ? 150 : key === "vua" ? 100 : 60;
+  return key === "nang" ? 40 : key === "vua" ? 30 : 20;
 }
 
 /* Lech khoi tuyen bao nhieu thi tinh lai (> 50 m, giong web). */
@@ -133,6 +142,26 @@ export function routeMaxDepthCm(crossed: FloodPointLike[]): number {
    "nặng" (> 30 cm) nhưng dưới 80 cm trong ca user báo. */
 export const DEEP_FLOOD_CM = 50;
 
+/* Diem di trung diem den (09/12/2026): 2 diem cach nhau duoi 25 m
+   thi coi nhu cung 1 cho — tuyen 0 m · 0 phut khong dan duong duoc.
+   Nguong 25 m de GPS "Vi tri cua toi" dung sat ghim dich cung tinh
+   la trung, khong phai chi trung khi toa do giong het nhau. */
+export const SAME_PLACE_M = 25;
+
+export function isSamePlace(a: { lat: number; lng: number }, b: { lat: number; lng: number }): boolean {
+  return distanceM(a.lat, a.lng, b.lat, b.lng) < SAME_PLACE_M;
+}
+
+/* Nhan cho tuyen duoc xep dau (09/12/2026): xep hang giu nguyen
+   (tuyen qua 1 diem 80 cm van tren tuyen qua 2 diem 50 cm vi it
+   diem sau hon), nhung neu tuyen dau van qua nuoc sau (≥ 50 cm) thi
+   khong goi la "tot nhat" nua — goi "it ngap nhat" cho dung su that:
+   nguoi di duong khong tuong tuyen duoc goi y la di qua duoc. */
+export function bestRouteTag(route: RouteResult): "" | "tốt nhất" | "ít ngập nhất" {
+  if (!route.isBest) return "";
+  return routeMaxDepthCm(route.crossed) >= DEEP_FLOOD_CM ? "ít ngập nhất" : "tốt nhất";
+}
+
 /* Xep hang: tuyen khong qua nuoc sau (duoi 50 cm) luon tren tuyen qua
    nuoc sau; trong cung nhom thi it diem ngap hon thang (nang tinh nang
    hon); neu bang nhau thi thoi gian ngan hon thang, khong phai quang
@@ -170,10 +199,28 @@ export function isArrived(
   dest: { lat: number; lng: number },
   geometry: [number, number][],
 ): boolean {
-  if (distanceM(lat, lng, dest.lat, dest.lng) <= ARRIVAL_M) return true;
+  return arrivalInfo(lat, lng, dest, geometry) !== null;
+}
+
+/* Chi tiet cach den noi (09/12/2026): tra ve null neu chua den; neu
+   den thi cho biet den bang cach nao (gan ghim dich hay gan diem cuoi
+   that cua tuyen) va con cach ghim dich bao xa — giao dien dung de
+   giai thich khoang cach con lai (vd den cuoi tuyen Le Thai To nhung
+   ghim Ho Hoan Kiem giua ho con cach 118 m). */
+export function arrivalInfo(
+  lat: number,
+  lng: number,
+  dest: { lat: number; lng: number },
+  geometry: [number, number][],
+): { arrived: true; via: "pin" | "routeEnd"; remainingM: number } | null {
+  const remainingM = distanceM(lat, lng, dest.lat, dest.lng);
+  if (remainingM <= ARRIVAL_M) return { arrived: true, via: "pin", remainingM };
   const end = geometry[geometry.length - 1];
-  if (!end) return false;
-  return distanceM(lat, lng, end[0], end[1]) <= ARRIVAL_ROUTE_END_M;
+  if (!end) return null;
+  if (distanceM(lat, lng, end[0], end[1]) <= ARRIVAL_ROUTE_END_M) {
+    return { arrived: true, via: "routeEnd", remainingM };
+  }
+  return null;
 }
 
 export function formatDistance(m: number): string {
