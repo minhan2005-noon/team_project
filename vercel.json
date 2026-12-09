@@ -3,28 +3,7 @@
   "services": {
     "frontend": {
       "root": "frontend/",
-      "framework": "nextjs",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "backend",
-          "format": "url",
-          "env": "BACKEND_URL"
-        }
-      ]
-    },
-    "backend": {
-      "root": "backend/",
-      "runtime": "container",
-      "entrypoint": "Dockerfile",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "ai",
-          "format": "url",
-          "env": "AI_SERVICE_URL"
-        }
-      ]
+      "framework": "nextjs"
     },
     "ai": {
       "root": "AI/",
