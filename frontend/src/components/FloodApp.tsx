@@ -146,6 +146,35 @@ export default function FloodApp() {
     driving: 0,
     foot: 0,
   });
+  /* Tuyen duoc chon phai luon la tuyen tot nhat sau moi lan xep lai hang
+     (09/12/2026): bao cao dong bo moi 15 giay co the doi thu tu xep hang,
+     nhung chi so da chon (routeModeIdx) thi dung yen — the va nhan co the
+     roi vao 2 tuyen khac nhau. Khi tuyen tot nhat doi sang tuyen khac thi
+     dua lua chon ve tuyen tot nhat (nguoi dung co the chon lai tuyen khac
+     sau do); neu tuyen tot nhat khong doi thi giu nguyen lua chon hien
+     tai, ke ca khi nguoi dung da chon mot tuyen khac. */
+  const prevBestRouteSigRef = useRef<Record<RouteMode, string>>({ driving: "", foot: "" });
+  useEffect(() => {
+    const nextSig: Record<RouteMode, string> = { driving: "", foot: "" };
+    const resetModes: RouteMode[] = [];
+    (["driving", "foot"] as RouteMode[]).forEach((mode) => {
+      const best = routeModes[mode]?.[0];
+      const first = best?.geometry[0];
+      const last = best?.geometry[best.geometry.length - 1];
+      nextSig[mode] = best ? `${best.distanceM}:${best.durationS}:${first?.join(",") ?? ""}:${last?.join(",") ?? ""}` : "";
+      if (prevBestRouteSigRef.current[mode] && prevBestRouteSigRef.current[mode] !== nextSig[mode]) {
+        resetModes.push(mode);
+      }
+    });
+    prevBestRouteSigRef.current = nextSig;
+    if (resetModes.length > 0) {
+      setRouteModeIdx((prev) => {
+        const next = { ...prev };
+        resetModes.forEach((mode) => { next[mode] = 0; });
+        return next;
+      });
+    }
+  }, [routeModes]);
   const [activeRouteMode, setActiveRouteMode] = useState<RouteMode>("driving");
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState("");

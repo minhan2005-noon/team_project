@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GeoPoint, RouteResult } from "@/lib/routing";
-import { bestRouteTag, DEEP_FLOOD_CM, formatDistance, formatDuration, geocode, isSamePlace, routeMaxDepthCm } from "@/lib/routing";
+import { bestRouteTag, DEEP_FLOOD_CM, formatDistance, formatDuration, geocode, haversineM, isSamePlace, routeMaxDepthCm } from "@/lib/routing";
 import type { GpsState } from "@/lib/gps";
 
 export type RouteMode = "driving" | "foot";
@@ -179,6 +179,16 @@ export default function RoutePanel(props: RoutePanelProps) {
   /* Muc nuoc sau nhat cua tuyen dang chon — neu ≥ 50 cm thi tuyen nay
      qua nuoc sau, can canh bao ro thay vi chi ghi "qua N diem ngap". */
   const selectedMaxDepth = selected ? routeMaxDepthCm(selected.crossed) : 0;
+  /* Khoang cach tu diem cuoi that cua tuyen den ghim dich (09/12/2026):
+     tuyen xe thuong dung o duong gan nhat, khong dung ngay tai ghim — vd
+     tuyen ket thuc o Le Thai To, ghim Ho Hoan Kiem giua ho con cach
+     118 m. Hien ngay trong khung tim duong truoc khi dan, khong doi den
+     luc GPS bao da den noi moi giai thich. */
+  const routeEndGapM = (() => {
+    if (!selected || !to || selected.geometry.length === 0) return 0;
+    const end = selected.geometry[selected.geometry.length - 1];
+    return haversineM(end[0], end[1], to.lat, to.lng);
+  })();
 
   return (
     <div>
@@ -464,6 +474,11 @@ export default function RoutePanel(props: RoutePanelProps) {
               {selected.isBest
                 ? " Mọi tuyến đều qua nước sâu — cân nhắc đi đường khác hoặc chờ nước rút."
                 : " Cân nhắc chọn tuyến khác."}
+            </p>
+          ) : null}
+          {routeEndGapM >= 10 ? (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium leading-relaxed text-amber-800">
+              Tuyến kết thúc cách điểm đã chọn khoảng {formatDistance(routeEndGapM)} — đi bộ thêm một đoạn ngắn là tới.
             </p>
           ) : null}
           {/* Chi dan re tung buoc cua tuyen dang chon (09/12/2026):
