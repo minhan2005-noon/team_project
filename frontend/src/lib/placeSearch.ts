@@ -126,18 +126,28 @@ function phraseIn(haystack: string, needle: string): boolean {
     van co ten cu the — "Duong Ha Noi" la ten duong, khong phai duong
     + vung, nen khong tach; cau chi co ten vung ("Ha Noi") thi phan
     ten rong va phan vung la chinh no. */
-export function splitQueryRegion(queryNorm: string): { namePart: string; regionHint: string | null } {
+function splitQueryRegionDetailed(queryNorm: string): {
+  namePart: string;
+  regionHint: string | null;
+  regionWords: number;
+} {
   const phrases = [...KNOWN_REGIONS, ...Object.keys(REGION_ALIASES)].sort((a, b) => b.length - a.length);
   for (const phrase of phrases) {
-    if (queryNorm === phrase) return { namePart: "", regionHint: canonicalRegion(phrase) };
+    if (queryNorm === phrase)
+      return { namePart: "", regionHint: canonicalRegion(phrase), regionWords: phrase.split(" ").length };
     if (queryNorm.endsWith(" " + phrase)) {
       const rest = queryNorm.slice(0, queryNorm.length - phrase.length).trim();
       const generic = new Set(["duong", "pho", "hem", "dai", "lo", "quoc"]);
       if (rest !== "" && rest.split(" ").every((w) => generic.has(w))) continue;
-      return { namePart: rest, regionHint: canonicalRegion(phrase) };
+      return { namePart: rest, regionHint: canonicalRegion(phrase), regionWords: phrase.split(" ").length };
     }
   }
-  return { namePart: queryNorm, regionHint: null };
+  return { namePart: queryNorm, regionHint: null, regionWords: 0 };
+}
+
+export function splitQueryRegion(queryNorm: string): { namePart: string; regionHint: string | null } {
+  const { namePart, regionHint } = splitQueryRegionDetailed(queryNorm);
+  return { namePart, regionHint };
 }
 
 /** Doan hanh chinh cuoi cua dia chi (3 doan cuoi cua display_name,
@@ -166,6 +176,114 @@ export function expandDateStreets(query: string): string {
       /^\s*\d{1,2}\/\d{1,2}\s*$/.test(seg) ? seg.replace(/(\d{1,2})\/(\d{1,2})/, "$1 Tháng $2") : seg,
     )
     .join(",");
+  return out;
+}
+
+/** Chi lay phan ten cua cau tim, bo duoi vung (tinh/thanh pho) — dung
+    khi Nominatim khong tach duoc ten dia danh + vung trong 1 cau (go
+    "Nha hat Lon Ha Noi" tra 0 ket qua, trong khi go rieng "Nha hat
+    Lon" thi ra dung Nha hat Lon Ha Noi). Cau co dau phay thi lay doan
+    truoc dau phay dau tien; cau khong co dau phay thi cat so tu cua
+    vung o cuoi cau. Tra null khi khong co vung de cat hoac cau chi co
+    ten vung. */
+export function nameOnlyVariant(query: string): string | null {
+  const trimmed = query.trim();
+  const commaIdx = trimmed.indexOf(",");
+  if (commaIdx > 0) {
+    const first = trimmed.slice(0, commaIdx).trim();
+    return first ? first : null;
+  }
+  const { namePart, regionHint, regionWords } = splitQueryRegionDetailed(normalizeVi(trimmed));
+  if (!regionHint || !namePart || regionWords <= 0) return null;
+  const words = trimmed.split(/\s+/);
+  if (words.length <= regionWords) return null;
+  return words.slice(0, words.length - regionWords).join(" ");
+}
+
+/** Tien to chung cua ten duong/pho/hem trong du lieu ban do. */
+const STREET_PREFIXES = ["duong", "pho", "hem", "ngo", "dai lo", "quoc lo", "tinh lo"];
+
+/** Tu chi dia danh (cho, nha hat, benh vien...) — ten co cac tu nay la
+    dia diem cu the chu khong phai ten duong, nen khong mo rong them
+    "Duong ". Day chi la mo phong de tranh goi thua Nominatim (ton
+    them ~1 giay), khong phai phan loai chac chan: bo sot chi nghia la
+    cau do khong duoc thu them bien the, khong lam hong ket qua cu. */
+const POI_KEYWORDS = [
+  "cho",
+  "nha hat",
+  "nha tho",
+  "benh vien",
+  "cong vien",
+  "chua",
+  "den",
+  "dinh",
+  "lang",
+  "bao tang",
+  "san bay",
+  "ben xe",
+  "sieu thi",
+  "khach san",
+  "nha hang",
+  "thu vien",
+  "rap",
+  "di tich",
+  "ubnd",
+  "tru so",
+  "dai su",
+  "lanh su",
+  "nha ga",
+  "chung cu",
+];
+
+/** Them tien to "Duong " vao phan ten cua cau tim — dung khi nguoi
+    dung go ten duong thieu tien to chung ("Nguyen Trai, Ha Noi"):
+    du lieu ban do ghi ten duong day du "Duong Nguyen Trai" nen go
+    thieu tien to co the khong ra duong (Nominatim chi tra tuong dai
+    cung ten + tiem banh). Tra null khi ten da co tien to duong/pho/
+    hem, bat dau bang so nha, hoac la ten dia danh (cho, nha hat...). */
+export function streetPrefixVariant(query: string): string | null {
+  const trimmed = query.trim();
+  const commaIdx = trimmed.indexOf(",");
+  const nameRaw = (commaIdx >= 0 ? trimmed.slice(0, commaIdx) : trimmed).trim();
+  const rest = commaIdx >= 0 ? trimmed.slice(commaIdx + 1).trim() : "";
+  if (!nameRaw) return null;
+  const nameNorm = normalizeVi(nameRaw);
+  if (/^\d/.test(nameNorm)) return null;
+  if (STREET_PREFIXES.some((p) => nameNorm === p || nameNorm.startsWith(p + " "))) return null;
+  if (POI_KEYWORDS.some((kw) => phraseIn(nameNorm, kw))) return null;
+  return "Đường " + nameRaw + (rest ? ", " + rest : "");
+}
+
+/** Kiem tra xem ket qua Nominatim da co duong that nao trung ten voi
+    cau tim chua (lop highway, khong tinh tram xe buyt). Dung de biet
+    co can thu them bien the "Duong ..." khong. */
+export function hasHighwayNameMatch(raw: NominatimRaw[], query: string): boolean {
+  const qNorm = normalizeVi(expandDateStreets(query));
+  const { namePart, regionHint } = splitQueryRegion(qNorm);
+  const nameQuery = namePart || regionHint || qNorm;
+  const words = wholeWords(nameQuery);
+  if (words.length === 0) return false;
+  return raw.some((r) => {
+    const cls = r.category ?? r.class;
+    if (cls !== "highway" || r.type === "bus_stop") return false;
+    const road = r.address?.road ?? r.display_name.split(",")[0];
+    const core = nameCore(normalizeVi(road));
+    return words.every((w) => wholeWords(core).includes(w));
+  });
+}
+
+/** Gop ket qua cua nhieu lan goi Nominatim, bo trung theo toa do. */
+export function mergeRawLists(...lists: NominatimRaw[][]): NominatimRaw[] {
+  const seen = new Set<string>();
+  const out: NominatimRaw[] = [];
+  for (const list of lists) {
+    for (const r of list) {
+      const key = `${r.lat}|${r.lon}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(r);
+    }
+  }
   return out;
 }
 
