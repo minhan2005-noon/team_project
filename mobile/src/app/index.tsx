@@ -12,7 +12,7 @@ import { drainEstimateLine, getDigest, getFloodZones, getReports, onsiteCountLin
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 import { searchPlaces, suggestionToPoint, type PlacePoint, type PlaceSuggestion } from "../places";
-import { OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, isArrived, type GeoPoint, type RouteResult } from "../routing";
+import { arrivalInfo, DEEP_FLOOD_CM, OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, isSamePlace, routeMaxDepthCm, SAME_PLACE_M, type GeoPoint, type RouteResult } from "../routing";
 import { MAX_RECORD_SECONDS, applyTranscriptToReport, transcribeAudio } from "../voice";
 import { hasVietnameseVoice, speakText, stopSpeaking } from "../speech";
 
@@ -331,7 +331,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
   async function findRoute(fromOverride?: GeoPoint) {
     const to = destRef.current;
     if (!to) { setRouteError("Chọn điểm đến trước đã."); return; }
-    setRouteBusy(true); setRouteError("");
+    setRouteBusy(true); setRouteError(""); setNavStatus("");
     try {
       let from: GeoPoint;
       if (fromOverride) {
@@ -346,6 +346,13 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
         }
         const location = await Location.getCurrentPositionAsync({});
         from = { lat: location.coords.latitude, lng: location.coords.longitude, label: "Vị trí của tôi" };
+      }
+      /* Diem di trung diem den (09/12/2026): khong goi OSRM lay tuyen
+         0 m · 0 phut roi hien nut dan duong — bao thang, khong tinh tuyen. */
+      if (isSamePlace(from, to)) {
+        setRouteError("Điểm đi trùng điểm đến — chọn hai địa điểm khác nhau.");
+        setRouteResults(null); routeRef.current = null;
+        return;
       }
       const ranked = await findBestRoute(from, { lat: to.lat, lng: to.lng, label: to.label }, activeFloods());
       setRouteResults(ranked);
@@ -380,6 +387,9 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
      bat quyen, khong crash, khong trang ban do. */
   function startNavigation() {
     if (!routeRef.current || !destRef.current) { setRouteError("Tìm đường trước đã."); return; }
+    /* Phong tuyen 0 m (09/12/2026): diem di trung diem den thi khong
+       dan duong — findRoute da chan truoc, day la lop phong thu. */
+    if (routeRef.current.distanceM < SAME_PLACE_M) { setRouteError("Điểm đi trùng điểm đến — chọn hai địa điểm khác nhau."); return; }
     Alert.alert(
       "Chỉ đường theo vị trí thật",
       "App sẽ dùng GPS liên tục trong lúc bạn chạy xe để vẽ mũi tên theo vị trí thật và đọc chỉ dẫn rẽ. Vị trí chỉ dùng trên máy của bạn, không gửi lên server.",
@@ -413,10 +423,20 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
       const to = destRef.current;
       const route = routeRef.current;
       if (!to || !route) return;
-      if (isArrived(lat, lng, to, route.geometry)) {
-        setNavStatus("Đã đến nơi.");
+      const info = arrivalInfo(lat, lng, to, route.geometry);
+      if (info) {
+        /* Den noi bang diem cuoi that cua tuyen thi giai thich khoang
+           cach con lai toi ghim dich (09/12/2026): vd den cuoi tuyen
+           Le Thai To nhung ghim Ho Hoan Kiem giua ho con cach 118 m.
+           Ghi chu giu lai trong the tim duong (navStatus hien ca khi
+           khong dan duong nua), khong chi doc 1 lan. */
+        const note =
+          info.via === "routeEnd" && info.remainingM >= 10
+            ? `Đã đến nơi. Còn cách điểm đã chọn khoảng ${formatDistance(info.remainingM)}.`
+            : "Đã đến nơi.";
+        setNavStatus(note);
         setCurrentInstruction("Đã đến nơi");
-        void speakText("Đã đến nơi", mutedRef.current);
+        void speakText(note, mutedRef.current);
         setNavigating(false);
         return;
       }
@@ -615,8 +635,11 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
           <View style={{ gap: 6 }}>
             <Text style={styles.detail}>{formatDistance(routeResults[0].distanceM)} · {formatDuration(routeResults[0].durationS)}</Text>
             {routeResults[0].crossed.length > 0
-              ? <Text style={styles.error}>Mọi tuyến đều đi qua điểm ngập — tuyến này đi qua ít nhất ({routeResults[0].crossed.length} điểm).</Text>
+              ? (routeMaxDepthCm(routeResults[0].crossed) >= DEEP_FLOOD_CM
+                ? <Text style={styles.error}>Tuyến này vẫn qua nước sâu (sâu nhất {routeMaxDepthCm(routeResults[0].crossed)} cm) — không nên đi qua, cân nhắc đường khác hoặc chờ nước rút.</Text>
+                : <Text style={styles.error}>Mọi tuyến đều đi qua điểm ngập — tuyến này đi qua ít nhất ({routeResults[0].crossed.length} điểm).</Text>)
               : <Text style={styles.detail}>Tuyến này tránh được các điểm ngập đang báo.</Text>}
+            {!navigating && !!navStatus && <Text style={styles.info}>{navStatus}</Text>}
             {!navigating && <Button title="Bắt đầu chỉ đường" onPress={startNavigation} />}
             {navigating && (
               <View style={{ gap: 6 }}>
