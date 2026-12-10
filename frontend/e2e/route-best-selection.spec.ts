@@ -75,7 +75,7 @@ test("3 tuyen cung qua 1 diem 80 cm — nhan o tuyen duoc chon mac dinh", async 
   await pickRoute(page);
 
   // Tuyen duoc chon mac dinh (the O to) la tuyen 871 m, mang nhan.
-  await expect(page.getByRole("button", { name: /Ô tô Qua 1 điểm ngập 871 m · 2 phút/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ô tô \(ít ngập nhất\) Qua 1 điểm ngập 871 m · 2 phút/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Đường 1: 871 m · 2 phút · qua 1 điểm ngập, sâu nhất 80 cm/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Đường 2: 1.2 km · 5 phút · qua 1 điểm ngập, sâu nhất 80 cm/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Đường 3: 1.6 km · 5 phút · qua 1 điểm ngập, sâu nhất 80 cm/ })).toBeVisible();
@@ -129,5 +129,5 @@ test("lua chon theo tuyen tot nhat moi khi xep hang doi", async ({ page }) => {
   reportsNow = [];
   // Sau khi xep lai, A la tuyen tot nhat va phai la tuyen duoc chon.
   await expect(page.getByRole("button", { name: /Đường 1: 871 m · 2 phút · chưa ghi nhận điểm ngập \(tốt nhất\)/ })).toBeVisible({ timeout: 30000 });
-  await expect(page.getByRole("button", { name: /Ô tô Chưa ghi nhận điểm ngập trên tuyến 871 m · 2 phút/ })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole("button", { name: /Ô tô \(tốt nhất\) Chưa ghi nhận điểm ngập trên tuyến 871 m · 2 phút/ })).toBeVisible({ timeout: 5000 });
 });
