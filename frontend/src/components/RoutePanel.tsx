@@ -415,7 +415,10 @@ export default function RoutePanel(props: RoutePanelProps) {
                 }
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold">{MODE_LABEL[mode]}</span>
+                  <span className="text-sm font-bold">
+                    {MODE_LABEL[mode]}
+                    {bestRouteTag(shown) ? ` (${bestRouteTag(shown)})` : ""}
+                  </span>
                   {shown.crossed.length === 0 ? (
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
                       Chưa ghi nhận điểm ngập trên tuyến

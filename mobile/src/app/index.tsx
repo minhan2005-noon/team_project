@@ -12,7 +12,7 @@ import { drainEstimateLine, getDigest, getFloodZones, getReports, onsiteCountLin
 import { distanceM, formatDistanceM, ONSITE_RADIUS_M } from "../geo";
 import { MAX_PHOTO_BYTES, compressPhoto, estimateBytesFromBase64, needsCompression } from "../photo";
 import { searchPlaces, suggestionToPoint, type PlacePoint, type PlaceSuggestion } from "../places";
-import { arrivalInfo, DEEP_FLOOD_CM, OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, isSamePlace, routeMaxDepthCm, SAME_PLACE_M, type GeoPoint, type RouteResult } from "../routing";
+import { arrivalInfo, bestRouteTag, DEEP_FLOOD_CM, OFF_ROUTE_M, SPEAK_AHEAD_M, distanceToRouteM, findBestRoute, formatDistance, formatDuration, isSamePlace, routeMaxDepthCm, SAME_PLACE_M, type GeoPoint, type RouteResult } from "../routing";
 import { MAX_RECORD_SECONDS, applyTranscriptToReport, transcribeAudio } from "../voice";
 import { hasVietnameseVoice, speakText, stopSpeaking } from "../speech";
 
@@ -633,7 +633,7 @@ function MapScreen({ user, onSignIn }: { user: SessionUser | null; onSignIn: () 
         <Button title={routeBusy ? "Đang tìm đường…" : "Tìm đường tránh ngập"} onPress={() => void findRoute()} disabled={routeBusy} />
         {routeResults && routeResults[0] && (
           <View style={{ gap: 6 }}>
-            <Text style={styles.detail}>{formatDistance(routeResults[0].distanceM)} · {formatDuration(routeResults[0].durationS)}</Text>
+            <Text style={styles.detail}>{formatDistance(routeResults[0].distanceM)} · {formatDuration(routeResults[0].durationS)}{bestRouteTag(routeResults[0]) ? ` (${bestRouteTag(routeResults[0])})` : ""}</Text>
             {(() => {
               /* Khoang cach tu diem cuoi that cua tuyen den ghim dich
                  (09/12/2026): tuyen xe thuong dung o duong gan nhat, khong
