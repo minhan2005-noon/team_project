@@ -1543,16 +1543,27 @@ export default function FloodApp() {
           ) : null}
           {/* Bao nhanh (theo mau): nut cam gradient noi goc duoi-phai ban
               do — mot cham la lay vi tri + gui, khong can go gi. Tren
-              dien thoai nang len tren tam chan duoi dang thu gon. */}
-          <button
-            onClick={() => setQuickOpen(true)}
-            className="btn-cta btn-sheen absolute bottom-6 right-6 z-10 flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold text-white shadow-lg max-lg:bottom-[168px]"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Báo nhanh
-          </button>
+              dien thoai nut xep tren nut vung hay ngap (290px = tam
+              chan duoi thu gon ~204px + nut vung hay ngap 216px + khoang
+              cach), tranh bi tam chan che mat va tranh de len nut kia;
+              ghi chu vung hay ngap an tren dien thoai de nut nay khong
+              phai doi cho theo chieu cao the (xem probe 11/12/2026).
+              (11/12/2026) Vi tri dat tren div boc ngoai: class
+              .btn-sheen tren nut tu dat position: relative nen de
+              thang len nut se de mat class absolute cua Tailwind,
+              khien nut roi ve cuoi luong trong main va bi cat o mep
+              duoi — nut ben trong chi giu hieu ung vet sang. */}
+          <div className="absolute bottom-6 right-6 z-10 max-lg:bottom-[290px]">
+            <button
+              onClick={() => setQuickOpen(true)}
+              className="btn-cta btn-sheen flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold text-white shadow-lg"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Báo nhanh
+            </button>
+          </div>
         </main>
       </div>
 

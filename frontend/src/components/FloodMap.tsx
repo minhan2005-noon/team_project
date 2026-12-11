@@ -575,34 +575,40 @@ export default function FloodMap({
         </button>
       </div>
 
-      {/* Vung hay ngap (05/12/2026): the kinh goc duoi trai ban do — icon
-          song cam + ten + cong tac bat/tat (gradient ngoc luc bat) +
-          2 dong giai thich. Vung chi tu bao cao that, khong phai dang
-          ngap luc nay. */}
+      {/* Vung hay ngap (11/12/2026): chi con 1 nut bat/tat gon o goc
+          duoi trai ban do — icon song cam + ten + cong tac. Tat thi
+          the ghi chu bien mat va lop vung tren ban do cung an; bat thi
+          lop vung hien lai kem 1 dong ghi chu ngan (tren desktop;
+          tren dien thoai ghi chu an di de nut Bao nhanh xep tren nut
+          nay khong phai doi cho theo chieu cao the). Vung chi tu bao
+          cao that, khong phai dang ngap luc nay. Tren dien thoai nut
+          nang len 216px (tam chan duoi thu gon cao ~204px, so 168px
+          cu bi tam chan che mat nut — xem probe 11/12/2026). */}
       {onToggleZones ? (
-        <div className="glass absolute bottom-10 left-3 z-[450] w-[380px] max-w-[calc(100%-24px)] rounded-[22px] px-4 py-3.5 max-lg:bottom-[168px]">
-          <div className="flex items-center gap-2.5">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <div className="glass absolute bottom-10 left-3 z-[450] max-w-[calc(100%-24px)] rounded-full px-3 py-2 max-lg:bottom-[216px]">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showZones}
+            aria-label="Bật hoặc tắt lớp vùng hay ngập"
+            onClick={onToggleZones}
+            className="flex items-center gap-2"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M2 7q3-4 6 0t6 0 8 0M2 13q3-4 6 0t6 0 8 0M2 19q3-4 6 0t6 0 8 0" />
             </svg>
-            <span className="text-base font-semibold text-ink">
+            <span className="whitespace-nowrap text-sm font-semibold text-ink">
               Vùng hay ngập{zones.length ? ` (${zones.length})` : ""}
             </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showZones}
-              aria-label="Bật hoặc tắt lớp vùng hay ngập"
-              onClick={onToggleZones}
-              className="zone-switch ml-auto"
-            >
+            <span className="zone-switch" data-on={showZones} aria-hidden="true">
               <span className="zone-switch-knob" />
-            </button>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#587286]">
-            Vùng từng ngập nhiều lần, từ báo cáo đã có.
-          </p>
-          <p className="text-xs leading-relaxed text-[#587286]">Không phải ngập lúc này.</p>
+            </span>
+          </button>
+          {showZones ? (
+            <p className="mt-1.5 px-1 text-[11px] leading-relaxed text-[#587286] max-lg:hidden">
+              Vùng từng ngập nhiều lần — không phải ngập lúc này.
+            </p>
+          ) : null}
         </div>
       ) : null}
       <MapContainer

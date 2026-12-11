@@ -1860,7 +1860,8 @@ body {
   transition: background 0.2s ease;
   cursor: pointer;
 }
-.zone-switch[aria-checked="true"] {
+.zone-switch[aria-checked="true"],
+.zone-switch[data-on="true"] {
   background: linear-gradient(135deg, #82d5c4, #247f75);
 }
 .zone-switch-knob {
@@ -1874,7 +1875,8 @@ body {
   box-shadow: 0 1px 4px rgba(11, 36, 71, 0.25);
   transition: transform 0.2s ease;
 }
-.zone-switch[aria-checked="true"] .zone-switch-knob {
+.zone-switch[aria-checked="true"] .zone-switch-knob,
+.zone-switch[data-on="true"] .zone-switch-knob {
   transform: translateX(19px);
 }
 
