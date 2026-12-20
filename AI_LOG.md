@@ -19,3 +19,17 @@ Lượt ghép kiểm tra đầu tiên chạy test PostgreSQL trước khi Docker
 - Nhận xét của reviewer và thay đổi đã thực hiện sau review.
 
 Lịch sử công việc trước M3 nằm trong NHAT_KY_TIEN_DO.md. Số lượng mẫu huấn luyện tổng hợp và điểm test AI cần được trình bày cùng nguồn dữ liệu và giới hạn, tránh dùng để suy ra độ chính xác ngoài thực địa.
+
+## Khai báo cá nhân — Hoàng Minh Ân (23137001)
+
+Tôi là Hoàng Minh Ân, MSSV 23137001, phụ trách frontend và điều hành nhóm trong đồ án Bản đồ điểm ngập. Tôi khai báo trung thực việc sử dụng AI trong phần việc của mình như sau.
+
+Tôi sử dụng AI ở mức hỗ trợ toàn phần có kiểm soát. AI tham gia viết và sửa mã frontend, gồm giao diện bản đồ, lớp proxy phía server, luồng báo ngập, tìm kiếm và tìm đường, chatbot, trang quản trị và giao diện mobile. AI cũng hỗ trợ soạn báo cáo, slide, tài liệu kỹ thuật, bản dịch tiếng Anh và video demo dự phòng. Tôi không tự viết toàn bộ mã nguồn frontend bằng tay.
+
+Phần tôi trực tiếp làm và chịu trách nhiệm: xác định yêu cầu và phạm vi tính năng, quyết định giữ hay bỏ từng hướng phát triển, kiểm tra sản phẩm trên bản live và trên điện thoại thật, phát hiện lỗi qua thao tác thực tế, yêu cầu sửa đúng trường hợp lỗi, duyệt kết quả trước khi merge và nộp bài. Mọi quyết định về tính năng, giao diện và nội dung nộp đều do tôi chốt.
+
+Cách tôi kiểm soát AI: chia việc thành từng hạng mục nhỏ, mỗi hạng mục một nhánh và một pull request riêng, chỉ merge khi kiểm tra tự động xanh, sau merge kiểm tra lại trên production bằng đúng thao tác đã từng lỗi. Ví dụ lỗi AI gây ra mà tôi phát hiện qua kiểm tra thực tế: nút báo nhanh bị cắt hiển thị trên mobile do xung đột thuộc tính vị trí, và tọa độ xác nhận tại chỗ từng bị lưu trái với thiết kế, sau đó đã sửa và loại bỏ cột lưu tọa độ.
+
+Tôi không đưa mật khẩu, khóa bí mật hay dữ liệu cá nhân của người dùng vào AI để nộp bài. Các thông tin đăng nhập demo được nộp riêng theo yêu cầu môn học, không ghi trong mã nguồn.
+
+Tôi hiểu và giải thích được phần frontend mình phụ trách, gồm luồng yêu cầu từ trình duyệt qua router và proxy tới backend và cơ sở dữ liệu, cơ chế phân quyền, và các giới hạn hiện tại của hệ thống. Tôi chịu trách nhiệm về tính đúng đắn của phần việc mang tên mình.
