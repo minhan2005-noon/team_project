@@ -45,6 +45,8 @@ Ngày 21/12/2026, AI hỗ trợ tăng animation bản 9 trên nhánh feature/gia
 
 Ngày 21/12/2026, AI hỗ trợ tạo 6 mẫu icon tên miền cho tôi xem trước; tôi chọn mẫu 5 "thành phố ngập" và yêu cầu đẩy lên thay icon quả cầu mặc định trên tab trình duyệt. AI đưa đúng ảnh mẫu tôi chọn vào `frontend/src/app/icon.svg` + `frontend/public/icon.svg` và khai báo metadata icons trong layout trên nhánh feature/favicon-thanh-pho-ngap, không đổi logic/giao diện/tính năng.
 
+Ngày 21/12/2026, sau khi tôi mở web vẫn không thấy icon trên tab, AI hỗ trợ bổ sung favicon nhị phân thật cùng mẫu 5 tại /favicon.ico, /icon.png và /apple-icon.png (nhúng base64 trong code text + route handler trả file, vì connector GitHub không đẩy được file nhị phân), khai báo đủ metadata icons và manifest trên nhánh feature/favicon-ico-png. Không đổi logic/giao diện/tính năng.
+
 Cách tôi kiểm soát AI: chia việc thành từng hạng mục nhỏ, mỗi hạng mục một nhánh và một pull request riêng, chỉ merge khi kiểm tra tự động xanh, sau merge kiểm tra lại trên production bằng đúng thao tác đã từng lỗi. Ví dụ lỗi AI gây ra mà tôi phát hiện qua kiểm tra thực tế: nút báo nhanh bị cắt hiển thị trên mobile do xung đột thuộc tính vị trí, và tọa độ xác nhận tại chỗ từng bị lưu trái với thiết kế, sau đó đã sửa và loại bỏ cột lưu tọa độ.
 
 Tôi không đưa mật khẩu, khóa bí mật hay dữ liệu cá nhân của người dùng vào AI để nộp bài. Các thông tin đăng nhập demo được nộp riêng theo yêu cầu môn học, không ghi trong mã nguồn.
