@@ -5459,3 +5459,113 @@ body {
     transform: none !important; translate: none !important; rotate: none !important;
   }
 }
+
+/* ===== Quản trị dễ di chuột + chống bôi đen (21/12/2026) =====
+   Giữ radar tối/aurora/hạt nền/ghim sóng đẹp, nhưng mọi thứ admin
+   bấm vào phải đứng yên: không nghiêng/xoay/nhấc/trượt khi hover,
+   nút không hút chuột (JS đã tắt), hover chỉ sáng viền/bóng nhẹ.
+   Chống bôi đen chữ giao diện khi di/kéo chuột; ô nhập và nội dung
+   báo cáo (.ui-admin-copyable: địa chỉ, người báo/SĐT, lý do) vẫn
+   chọn/copy được. */
+.ui-v4-admin, .ui-v4-admin * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.ui-v4-admin input, .ui-v4-admin textarea, .ui-v4-admin select,
+.ui-v4-admin [contenteditable="true"], .ui-v4-admin .ui-admin-copyable {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ui-v4-admin .card, .ui-v4-admin .ui-v4-stat, .ui-v4-admin .ui-v4-queue-card,
+.ui-v4-admin .ui-v4-map-card, .ui-v4-admin .ui-v4-chart-card,
+.ui-v4-admin .ui-v3-statgrid > div, .ui-v4-admin main li {
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+}
+.ui-v4-admin .card:hover, .ui-v4-admin .ui-v4-stat:hover,
+.ui-v4-admin .ui-v4-queue-card:hover, .ui-v4-admin .ui-v4-map-card:hover,
+.ui-v4-admin .ui-v4-chart-card:hover, .ui-v4-admin main li:hover {
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  border-color: rgba(56, 189, 248, .55);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, .25), 0 10px 30px rgba(2, 12, 27, .35);
+}
+.ui-v4-admin .ui-v4-stat, .ui-v4-admin .ui-v4-stat::after { animation: none !important; }
+.ui-v4-admin .ui-v4-stat b, .ui-v4-admin .ui-v4-stat strong {
+  animation-duration: 3.2s;
+  text-shadow: 0 0 14px rgba(56, 189, 248, .45);
+}
+.ui-v4-admin .ui-v4-queue-card:hover::before { animation: none !important; opacity: .55; }
+.ui-v4-admin button, .ui-v4-admin a, .ui-v4-admin .ui-v4-nav a,
+.ui-v4-admin .ui-v4-ghost-btn {
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  transition: background-color .18s ease, border-color .18s ease,
+    box-shadow .18s ease, color .18s ease, opacity .18s ease;
+}
+.ui-v4-admin button:hover, .ui-v4-admin a:hover,
+.ui-v4-admin .ui-v4-nav a:hover, .ui-v4-admin .ui-v4-ghost-btn:hover {
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  filter: brightness(1.12);
+}
+.ui-v4-admin button:active { transform: scale(.98) !important; }
+.ui-v4-admin .ui-v4-nav a::before { transition: opacity .18s ease; }
+.ui-v4-admin input, .ui-v4-admin textarea, .ui-v4-admin select {
+  transform: none !important;
+  translate: none !important;
+}
+.ui-v4-admin input:focus, .ui-v4-admin textarea:focus, .ui-v4-admin select:focus {
+  transform: none !important;
+  translate: none !important;
+  outline: 2px solid rgba(56, 189, 248, .65);
+  outline-offset: 1px;
+}
+.ui-v4-admin .ui-v4-side-mascot, .ui-v4-admin .ui-v4-guide-mascot,
+.ui-v4-admin .ui-v4-speech {
+  animation: none !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+}
+.ui-v4-admin .ui-v4-aurora i, .ui-v4-admin .ui-v9-ambient i {
+  animation-duration: 26s !important;
+  opacity: .5;
+}
+.ui-v4-admin .ui-v9-particles span { opacity: .45; }
+.ui-v4-admin .ui-v4-radar-sweep { animation-duration: 5.5s !important; }
+.ui-v4-admin .ui-v4-radar-wrap::before { animation-duration: 4.5s; }
+.ui-v4-admin .card, .ui-v4-admin .ui-v4-queue-card, .ui-v4-admin main li,
+.ui-v4-admin .ui-v4-chart-card, .ui-v4-admin .ui-v4-map-card {
+  animation: none !important;
+}
+/* Icon quản trị nằm yên một chỗ, luôn hiện rõ (21/12/2026):
+   Giọt Nhỏ/huy hiệu/SVG trong admin không nảy, xoay, mờ, thu nhỏ
+   hay trôi khi hover/bấm/chuyển mục; chỉ nền/viền mục chọn đổi nhẹ.
+   Không đụng SVG của Leaflet (lớp bản đồ radar). */
+.ui-v4-admin .animate-mascot-bob, .ui-v4-admin .mascot-wave-arm,
+.ui-v4-admin .mascot-halo::before, .ui-v4-admin .ui-v4-nav a b,
+.ui-v4-admin .ui-v4-side-mascot::before, .ui-v4-admin .ui-v4-guide-mascot::before {
+  animation: none !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  opacity: 1 !important;
+}
+.ui-v4-admin svg:not(.leaflet-zoom-animated) {
+  animation: none !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.ui-v4-admin button svg, .ui-v4-admin a svg, .ui-v4-admin .ui-v4-nav svg {
+  flex-shrink: 0;
+  pointer-events: none;
+}

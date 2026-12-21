@@ -409,13 +409,13 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       <span className="ui-v4-queue-depth">{r.waterLevelCm}<small>cm</small></span>
                     )}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{displayAddress(r)}</span>
-                      <span className="mt-0.5 block text-xs text-muted">
+                      <span className="ui-admin-copyable block truncate font-semibold">{displayAddress(r)}</span>
+                      <span className="ui-admin-copyable mt-0.5 block text-xs text-muted">
                         {r.waterLevelCm} cm - {r.authorName}
                         <TimeAgo date={r.createdAt} prefix=" - " />
                       </span>
                       {r.reporterName || r.reporterPhone ? (
-                        <span className="mt-0.5 block text-xs text-muted">
+                        <span className="ui-admin-copyable mt-0.5 block text-xs text-muted">
                           Người báo: {r.reporterName || "—"}
                           {r.reporterPhone ? ` · SĐT: ${r.reporterPhone}` : ""}
                         </span>
@@ -460,19 +460,19 @@ export default function AdminPanel({ userName }: { userName: string }) {
                     className="lift flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{displayAddress(r)}</span>
-                      <span className="mt-0.5 block text-xs text-muted">
+                      <span className="ui-admin-copyable block truncate font-semibold">{displayAddress(r)}</span>
+                      <span className="ui-admin-copyable mt-0.5 block text-xs text-muted">
                         {r.waterLevelCm} cm - {r.authorName}
                         <TimeAgo date={r.createdAt} prefix=" - " />
                       </span>
                       {r.reporterName || r.reporterPhone ? (
-                        <span className="mt-0.5 block text-xs text-muted">
+                        <span className="ui-admin-copyable mt-0.5 block text-xs text-muted">
                           Người báo: {r.reporterName || "—"}
                           {r.reporterPhone ? ` · SĐT: ${r.reporterPhone}` : ""}
                         </span>
                       ) : null}
                       {r.rejectReason ? (
-                        <span className="mt-0.5 block text-xs font-medium text-red-600">
+                        <span className="ui-admin-copyable mt-0.5 block text-xs font-medium text-red-600">
                           Lý do: {r.rejectReason}
                         </span>
                       ) : null}
