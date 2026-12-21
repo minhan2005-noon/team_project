@@ -3944,3 +3944,772 @@ body {
   .ui-v4-queue-card > span:nth-of-type(2) { flex: 1 1 calc(100% - 76px); min-width: 0; }
   .ui-v4-queue-card > button { flex: 1 1 42%; }
 }
+
+/* ==========================================================================
+   ANIMATION BAN 6 (21/12/2026) — user chot: giu nguyen bo cuc/mau/phong
+   cach ban 3 (Apple Maps sheet + Giot Nho + bento) va quan tri ban 4
+   (radar toi aurora kinh + so lieu Stripe + ban do trung tam), chi TANG
+   MANH animation cho thay khac ro o moi trang. Lop nay nam cuoi file,
+   chi ghi de animation/hieu ung tuong tac, khong doi bo cuc/mau/logic/
+   du lieu. Uu tien transform/opacity, khong gan animation len lop tile
+   ban do, prefers-reduced-motion tat duoc o cuoi muc.
+   ========================================================================== */
+
+@keyframes ui-v6-in-up {
+  0% { opacity: 0; transform: perspective(1000px) rotateX(30deg) translateY(58px) scale(0.93); }
+  62% { opacity: 1; transform: perspective(1000px) rotateX(-4deg) translateY(-7px) scale(1.012); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-in-left {
+  0% { opacity: 0; transform: perspective(1000px) rotateY(30deg) translateX(-76px) scale(0.96); }
+  62% { opacity: 1; transform: perspective(1000px) rotateY(-4deg) translateX(8px) scale(1.008); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-in-right {
+  0% { opacity: 0; transform: perspective(1000px) rotateY(-30deg) translateX(72px) scale(0.96); }
+  62% { opacity: 1; transform: perspective(1000px) rotateY(4deg) translateX(-7px) scale(1.008); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-in-top {
+  0% { opacity: 0; transform: perspective(1000px) rotateX(-34deg) translateY(-46px) scale(0.95); }
+  62% { opacity: 1; transform: perspective(1000px) rotateX(4deg) translateY(6px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-sheet-in {
+  0% { opacity: 0; transform: perspective(1100px) rotateY(20deg) translateX(-92px) scale(0.97); }
+  60% { opacity: 1; transform: perspective(1100px) rotateY(-3deg) translateX(10px) scale(1.005); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-tile-flip {
+  0% { opacity: 0; transform: perspective(800px) rotateX(-58deg) translateY(-26px) scale(0.88); }
+  62% { opacity: 1; transform: perspective(800px) rotateX(7deg) translateY(4px) scale(1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-card-in {
+  0% { opacity: 0; transform: perspective(900px) rotateX(24deg) translateY(40px) scale(0.93); }
+  62% { opacity: 1; transform: perspective(900px) rotateX(-3deg) translateY(-5px) scale(1.012); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-pop-in {
+  0% { opacity: 0; transform: perspective(950px) rotateX(20deg) translateY(44px) scale(0.94); }
+  62% { opacity: 1; transform: perspective(950px) rotateX(-3deg) translateY(-6px) scale(1.012); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-dock-in {
+  0% { opacity: 0; transform: perspective(900px) rotateX(38deg) translateY(64px) scale(0.94); }
+  62% { opacity: 1; transform: perspective(900px) rotateX(-5deg) translateY(-8px) scale(1.015); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-mascot-float {
+  0%, 100% { transform: translateY(2px) translateX(-3px) rotateY(-22deg) rotateZ(-4deg) scale(1); }
+  50% { transform: translateY(-13px) translateX(3px) rotateY(24deg) rotateZ(4deg) scale(1.05); }
+}
+@keyframes ui-v6-bob {
+  0%, 100% { transform: translateY(1px) rotateY(-16deg) rotateZ(-3deg); }
+  50% { transform: translateY(-10px) rotateY(18deg) rotateZ(3deg) scale(1.04); }
+}
+@keyframes ui-v6-pin-drop {
+  0% { opacity: 0; transform: translateY(-30px) scale(0.55); }
+  55% { opacity: 1; transform: translateY(3px) scale(1.16); }
+  76% { transform: translateY(-6px) scale(1.05); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ui-v6-pin-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-13px) scale(1.2); }
+}
+@keyframes ui-v6-pin-wave {
+  0% { transform: scale(0.42); opacity: 0.85; }
+  72% { transform: scale(1.85); opacity: 0.06; }
+  100% { transform: scale(1.95); opacity: 0; }
+}
+@keyframes ui-v6-halo-spin {
+  from { transform: rotate(0deg) scale(1.12); }
+  to { transform: rotate(360deg) scale(1.12); }
+}
+@keyframes ui-v6-bubble-in {
+  0% { opacity: 0; transform: translateY(22px) scale(0.82); }
+  62% { opacity: 1; transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-chat-spring {
+  0% { opacity: 0; transform: perspective(900px) rotateX(16deg) translateY(56px) scale(0.86); }
+  62% { opacity: 1; transform: perspective(900px) rotateX(-3deg) translateY(-7px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-modal-lid {
+  0% { opacity: 0; transform: perspective(1000px) rotateX(26deg) translateY(58px) scale(0.9); }
+  60% { opacity: 1; transform: perspective(1000px) rotateX(-4deg) translateY(-6px) scale(1.018); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-popup-flip {
+  0% { opacity: 0; transform: perspective(800px) rotateX(-46deg) translateY(22px) scale(0.84); }
+  64% { opacity: 1; transform: perspective(800px) rotateX(5deg) translateY(-3px) scale(1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-toast-spring {
+  0% { opacity: 0; transform: translateY(52px) scale(0.86) rotate(-2deg); }
+  55% { opacity: 1; transform: translateY(-9px) scale(1.05) rotate(1deg); }
+  78% { transform: translateY(4px) scale(0.99); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-search-drop {
+  0% { opacity: 0; transform: perspective(800px) rotateX(-32deg) translateY(-14px) scale(0.96); }
+  64% { opacity: 1; transform: perspective(800px) rotateX(4deg) translateY(3px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-step-slide {
+  0% { opacity: 0; transform: perspective(900px) rotateY(-9deg) translateX(56px) scale(0.97); }
+  64% { opacity: 1; transform: perspective(900px) rotateY(2deg) translateX(-5px) scale(1.005); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-shake {
+  0% { opacity: 0; transform: translateY(-8px); }
+  18% { opacity: 1; transform: translateX(-9px); }
+  36% { transform: translateX(8px); }
+  54% { transform: translateX(-6px); }
+  72% { transform: translateX(4px); }
+  88% { transform: translateX(-2px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-success-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.9); }
+  62% { opacity: 1; transform: translateY(-3px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-tab-pop {
+  0% { transform: scale(0.88); }
+  62% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+@keyframes ui-v6-ripple {
+  from { transform: scale(0); opacity: 0.55; }
+  to { transform: scale(1); opacity: 0; }
+}
+@keyframes ui-v6-focus-glow {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22), 0 10px 26px rgba(2, 132, 199, 0.16); }
+  50% { box-shadow: 0 0 0 7px rgba(56, 189, 248, 0.34), 0 14px 34px rgba(2, 132, 199, 0.26); }
+}
+@keyframes ui-v6-focus-glow-dark {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.3), 0 0 22px rgba(56, 189, 248, 0.28); }
+  50% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.42), 0 0 38px rgba(56, 189, 248, 0.45); }
+}
+@keyframes ui-v6-bar-grow {
+  0% { transform: scaleX(0); filter: brightness(1.7); }
+  70% { transform: scaleX(1.04); filter: brightness(1.35); }
+  100% { transform: scaleX(1); filter: brightness(1); }
+}
+@keyframes ui-v6-shimmer {
+  from { background-position: 130% 0; }
+  to { background-position: -130% 0; }
+}
+@keyframes ui-v6-loading-pulse {
+  0%, 100% { opacity: 0.55; transform: translateY(0) scale(0.99); }
+  50% { opacity: 1; transform: translateY(-2px) scale(1.015); }
+}
+@keyframes ui-v6-pulse-strong {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.72; transform: scale(1.12); }
+}
+@keyframes ui-v6-count-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+@keyframes ui-v6-stat-glow {
+  0%, 100% { text-shadow: 0 0 22px var(--tone, rgba(56, 189, 248, 0.6)); }
+  50% { text-shadow: 0 0 44px var(--tone, rgba(56, 189, 248, 0.9)), 0 0 12px rgba(255, 255, 255, 0.55); }
+}
+@keyframes ui-v6-fab-ring {
+  0% { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes ui-v6-fab-breathe {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50% { transform: scale(1.09) rotate(2deg); }
+}
+@keyframes ui-v6-particle-rise {
+  0% { transform: translateY(12dvh) translateX(0) scale(0.55); opacity: 0; }
+  12% { opacity: 0.95; }
+  55% { opacity: 0.75; }
+  88% { opacity: 0.45; }
+  100% { transform: translateY(-106dvh) translateX(var(--drift, 4vw)) scale(1.3); opacity: 0; }
+}
+@keyframes ui-v6-aurora-drift {
+  from { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  to { transform: translate3d(9vw, 6vh, 0) scale(1.22) rotate(14deg); }
+}
+@keyframes ui-v6-speech-bounce {
+  0% { opacity: 0; transform: translateY(16px) scale(0.86) rotate(-2deg); }
+  62% { opacity: 1; transform: translateY(-4px) scale(1.05) rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v6-shield-glow {
+  0%, 100% { box-shadow: 0 0 26px rgba(45, 212, 191, 0.22); }
+  50% { box-shadow: 0 0 52px rgba(45, 212, 191, 0.42); }
+}
+
+/* --- Hien so le khi cuon toi (UiMotion gan lop, chi phan tu duoi man) --- */
+.ui-v6-reveal {
+  opacity: 0;
+  transform: perspective(950px) rotateX(16deg) translateY(48px) scale(0.95) !important;
+  animation: none !important;
+  transition: opacity 0.65s ease var(--v6d, 0ms),
+    transform 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) var(--v6d, 0ms);
+}
+.ui-v6-reveal.is-in { opacity: 1; transform: none !important; }
+.ui-v6-done { animation: none !important; }
+.ui-v6-count-done { display: inline-block; animation: ui-v6-count-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+/* --- Hat sang moi trang: day hon, troi lech theo --drift --- */
+.ui-v6-particles span { animation-name: ui-v6-particle-rise; }
+.ui-v3-auth, .ui-v3-intro { position: relative; overflow-x: clip; }
+.ui-v3-auth .ui-v6-particles, .ui-v3-intro .ui-v6-particles { z-index: 0; }
+.ui-v3-auth .auth-card { position: relative; z-index: 1; }
+.ui-v3-auth-back { z-index: 2; }
+.ui-v3-intro main { position: relative; z-index: 1; }
+.ui-v4-admin .ui-v6-particles { z-index: 0; }
+@media (max-width: 1023.5px) {
+  .ui-v6-particles span:nth-child(n + 17) { display: none; }
+}
+
+/* --- Nut moi noi: nen lo xo, song lan, vet sang quet khi re chuot --- */
+.btn-cta, .btn-neon, .ui-v2-chat, .ui-v3-admin-link, .ui-v4-ghost-btn,
+.ui-v2-tabs button, .ui-v2-segment button, .ui-v3-seg button,
+.ui-v2-filters button, .ui-v2-controls button, .ui-v4-nav a,
+.ui-v3-admin main li button, .ui-v4-admin main li button, .modal-pop button {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s ease, filter 0.18s ease, background-color 0.18s ease;
+}
+.btn-cta:hover, .btn-neon:hover { transform: translateY(-3px) scale(1.035); filter: brightness(1.08); }
+.btn-cta:active, .btn-neon:active, .ui-v2-chat:active, .chat-fab:active,
+.ui-v3-admin-link:active, .ui-v4-ghost-btn:active,
+.ui-v2-tabs button:active, .ui-v2-segment button:active, .ui-v3-seg button:active,
+.ui-v2-filters button:active, .ui-v4-nav a:active,
+.ui-v3-admin main li button:active, .ui-v4-admin main li button:active,
+.modal-pop button:active { transform: scale(0.9); }
+.ui-v2-tabs button:hover, .ui-v2-segment button:hover, .ui-v3-seg button:hover,
+.ui-v2-filters button:hover, .modal-pop button:hover { transform: translateY(-2px) scale(1.06); }
+.ui-v2-controls button:hover { transform: scale(1.18) rotate(-7deg); }
+.ui-v2-controls button:active { transform: scale(0.86) rotate(3deg); }
+.ui-v4-nav a { position: relative; overflow: hidden; }
+.ui-v4-nav a:hover { transform: translateX(6px) scale(1.02); }
+.ui-v4-ghost-btn { position: relative; overflow: hidden; }
+.ui-v4-ghost-btn:hover { transform: translateY(-3px) scale(1.04); }
+.ui-v3-admin main li button, .ui-v4-admin main li button { position: relative; overflow: hidden; }
+.ui-v3-admin main li button:hover, .ui-v4-admin main li button:hover {
+  transform: translateY(-3px) scale(1.07); filter: brightness(1.1);
+}
+.btn-neon { position: relative; overflow: hidden; }
+.btn-neon:not(.btn-sheen)::after, .btn-cta:not(.btn-sheen)::after,
+.ui-v4-nav a::after, .ui-v4-ghost-btn::after,
+.ui-v3-admin main li button::after, .ui-v4-admin main li button::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  transition: transform 0.55s ease; pointer-events: none;
+}
+.btn-neon:not(.btn-sheen):hover::after, .btn-cta:not(.btn-sheen):hover::after,
+.ui-v4-nav a:hover::after, .ui-v4-ghost-btn:hover::after,
+.ui-v3-admin main li button:hover::after, .ui-v4-admin main li button:hover::after {
+  transform: translateX(320%) skewX(-20deg);
+}
+.btn-sheen::after { animation-duration: 2.1s; }
+.btn-sheen:hover::after { animation-duration: 0.95s; }
+.ui-v6-ripple-host { position: relative; overflow: hidden; }
+.ui-v6-ripple {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.75), rgba(56, 189, 248, 0.45) 62%, transparent 72%);
+  animation: ui-v6-ripple 0.7s ease-out forwards;
+}
+
+/* Tab/chip dang chon: bat nay + vet sang truot lien tuc */
+.ui-v2-tabs .tab-active, .ui-v2-segment button.bg-white, .ui-v3-seg button.bg-white {
+  position: relative; overflow: hidden;
+  animation: ui-v6-tab-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
+    ui-v2-gradient-run 4s ease-in-out infinite;
+}
+.ui-v2-tabs .tab-active::before { animation-duration: 1.5s; }
+.ui-v2-segment button.bg-white::after, .ui-v3-seg button.bg-white::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(56, 189, 248, 0.35), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  animation: ui-v2-shine-sweep 2s ease-in-out infinite; pointer-events: none;
+}
+
+/* --- The nghieng 3D bien do lon + phong to + bong dich theo chuot --- */
+.report-card, .row-selected, .stat-card, .intro-team-card, .intro-stat-chip,
+.card, .ui-v2-detail, .ui-v3-bento-tile, .auth-welcome-feature,
+.ui-v4-stat, .ui-v4-queue-card, .ui-v3-statgrid > div {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.2s cubic-bezier(0.22, 1.2, 0.36, 1), box-shadow 0.24s ease,
+    border-color 0.2s ease, background-color 0.2s ease;
+}
+.report-card:hover, .stat-card:hover, .intro-team-card:hover, .intro-stat-chip:hover,
+.ui-v3-bento-tile:hover, .auth-welcome-feature:hover, .ui-v4-stat:hover,
+.ui-v3-statgrid > div:hover {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translateZ(30px) scale(1.04);
+}
+/* The lon (muc quan tri, hang duyet): giam goc nghieng de khong meo chu */
+.ui-v3-admin .card, .ui-v4-admin .card {
+  transform: perspective(1100px) rotateX(calc(var(--rx, 0deg) * 0.42))
+    rotateY(calc(var(--ry, 0deg) * 0.42));
+}
+.ui-v3-admin .card:hover, .ui-v4-admin .card:hover {
+  transform: perspective(1100px) rotateX(calc(var(--rx, 0deg) * 0.42))
+    rotateY(calc(var(--ry, 0deg) * 0.42)) translateZ(16px) scale(1.008);
+}
+.ui-v4-queue-card {
+  transform: perspective(900px) rotateX(calc(var(--rx, 0deg) * 0.55))
+    rotateY(calc(var(--ry, 0deg) * 0.55));
+}
+.ui-v4-queue-card:hover {
+  transform: perspective(900px) rotateX(calc(var(--rx, 0deg) * 0.55))
+    rotateY(calc(var(--ry, 0deg) * 0.55)) translateZ(20px) scale(1.015);
+}
+.ui-v3-bento-tile:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    var(--shx, 0px) var(--shy, 30px) 54px rgba(2, 84, 130, 0.34);
+}
+.ui-v2 .report-card:hover {
+  box-shadow: var(--shx, 0px) var(--shy, 30px) 54px rgba(2, 84, 130, 0.32),
+    0 6px 16px rgba(14, 165, 233, 0.2);
+}
+.ui-v4-stat:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    var(--shx, 0px) var(--shy, 30px) 58px rgba(0, 0, 0, 0.55),
+    0 0 34px rgba(56, 189, 248, 0.3);
+}
+.ui-v4-stat::after, .intro-team-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: radial-gradient(300px circle at var(--mxp, 50%) var(--myp, 50%),
+    rgba(56, 189, 248, 0.34), transparent 64%);
+  opacity: 0; transition: opacity 0.22s ease; pointer-events: none;
+}
+.ui-v4-stat:hover::after, .intro-team-card:hover::after { opacity: 1; }
+.intro-team-card { position: relative; overflow: hidden; }
+.ui-v2 .row-selected {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translateZ(38px) scale(1.035);
+}
+
+/* O nhap focus: vien phat sang chay + nhac nhe */
+.auth-input:focus, .input-pretty:focus {
+  animation: ui-v6-focus-glow 1.5s ease-in-out infinite;
+  transform: translateY(-1px) scale(1.012);
+}
+.ui-v4-admin .input-pretty:focus { animation-name: ui-v6-focus-glow-dark; }
+.auth-field:focus-within .auth-field-icon { animation: ui-v6-bob 1.1s ease-in-out infinite; }
+.range-pretty::-webkit-slider-thumb:hover { transform: scale(1.28); }
+.range-pretty::-webkit-slider-thumb:active { transform: scale(1.12); }
+
+/* Loading/skeleton: vet sang chay ro */
+.ui-v4-radar-loading {
+  background: linear-gradient(110deg, rgba(8, 38, 66, 0.6) 32%,
+    rgba(56, 189, 248, 0.3) 50%, rgba(8, 38, 66, 0.6) 68%);
+  background-size: 220% 100%;
+  animation: ui-v6-shimmer 1.35s linear infinite, ui-v6-loading-pulse 1.2s ease-in-out infinite;
+}
+.ui-v3-insights > p, .ui-v4-chart-empty { animation: ui-v6-loading-pulse 1.2s ease-in-out infinite; }
+.animate-pulse { animation: ui-v6-pulse-strong 1s ease-in-out infinite; }
+
+/* ================= BAN DO BAN 6 ================= */
+/* Vao trang so le manh: thuong hieu tu tren, tam kinh tu trai, tung khoi
+   trong tam bay vao theo thu tu, o bento lat mo nap, tim kiem/cum nut/
+   vien vung/Bao nhanh tu nhieu huong. Fill backwards de sau khi vao xong
+   the nghieng theo chuot duoc (fill forwards se khoa transform). */
+.ui-v3 .ui-v3-brand { animation: ui-v6-in-top 0.8s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3 .ui-v3-sheet { animation: ui-v6-sheet-in 0.95s cubic-bezier(0.22, 1.3, 0.36, 1) backwards !important; }
+.ui-v3 .ui-v3-sheet > * { animation: ui-v6-in-left 0.72s cubic-bezier(0.22, 1.3, 0.36, 1) backwards !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(1) { animation-delay: 0.16s !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(2) { animation-delay: 0.26s !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(3) { animation-delay: 0.36s !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(4) { animation-delay: 0.46s !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(5) { animation-delay: 0.56s !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(6) { animation-delay: 0.66s !important; }
+.ui-v3 .ui-v3-sheet > *:nth-child(7) { animation-delay: 0.76s !important; }
+.ui-v3-bento-tile { animation: ui-v6-tile-flip 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) backwards; }
+.ui-v3 .ui-v2-search { animation: ui-v6-in-top 0.8s cubic-bezier(0.22, 1.3, 0.36, 1) 0.22s backwards; }
+.ui-v3 .ui-v2-controls > * { animation: ui-v6-in-right 0.72s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3 .ui-v2-controls > *:nth-child(1) { animation-delay: 0.4s; }
+.ui-v3 .ui-v2-controls > *:nth-child(2) { animation-delay: 0.52s; }
+.ui-v3 .ui-v2-controls > *:nth-child(3) { animation-delay: 0.64s; }
+.ui-v3 .ui-v2-zone { animation: ui-v6-in-bottom-spring 0.8s cubic-bezier(0.22, 1.35, 0.36, 1) 0.6s backwards; }
+.ui-v3 .quick-report-wrap { animation: ui-v6-in-bottom-spring 0.8s cubic-bezier(0.22, 1.35, 0.36, 1) 0.72s backwards; }
+@keyframes ui-v6-in-bottom-spring {
+  0% { opacity: 0; transform: perspective(950px) rotateX(32deg) translateY(60px) scale(0.92); }
+  62% { opacity: 1; transform: perspective(950px) rotateX(-5deg) translateY(-8px) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@media (min-width: 1280px) {
+  .ui-v3 .ui-v3-sheet > .ui-v3-dock {
+    animation: ui-v6-dock-in 0.9s cubic-bezier(0.22, 1.35, 0.36, 1) 0.5s backwards !important;
+  }
+}
+@media (max-width: 1023.5px) {
+  .ui-v3 .ui-v3-sheet { animation-name: ui-v6-in-bottom-spring !important; }
+  .ui-v3 .ui-v3-sheet > * { animation-name: ui-v6-in-bottom-spring !important; }
+}
+
+/* Giot Nho bồng bềnh quỹ đạo rõ hơn + parallax theo chuột */
+.ui-v2-mascot {
+  animation: ui-v6-mascot-float 3s ease-in-out infinite;
+  translate: calc(var(--par-x, 0) * 7px) calc(var(--par-y, 0) * 5px);
+  transition: translate 0.45s ease-out;
+}
+.ui-v2-mascot::before { animation-duration: 3.6s; }
+.ui-v2-mascot::after { animation-duration: 5.6s; }
+.ui-v2 .animate-mascot-bob { animation: ui-v6-bob 2.2s ease-in-out infinite; }
+.ui-v3-bento { translate: calc(var(--par-x, 0) * 10px) calc(var(--par-y, 0) * 5px); }
+.ui-v3 .ui-v2-search { translate: calc(var(--par-x, 0) * 13px) calc(var(--par-y, 0) * 7px); }
+.ui-v3 .ui-v2-controls { translate: calc(var(--par-x, 0) * 17px) calc(var(--par-y, 0) * 9px); }
+.ui-v3 .ui-v2-zone { translate: calc(var(--par-x, 0) * 14px) calc(var(--par-y, 0) * 7px); }
+.ui-v3 .quick-report-wrap { translate: calc(var(--par-x, 0) * 18px) calc(var(--par-y, 0) * 9px); }
+@media (max-width: 1023.5px) {
+  .ui-v3-bento, .ui-v3 .ui-v2-search, .ui-v3 .ui-v2-controls,
+  .ui-v3 .ui-v2-zone, .ui-v3 .quick-report-wrap { translate: none; }
+}
+
+/* Ban tin + du bao mua: vao so le, vet sang chay, o gio nay so le */
+.ui-v3 .flood-scroll > .glass:first-child,
+.ui-v3 .flood-scroll > div:nth-child(2) {
+  position: relative; overflow: hidden;
+  animation: ui-v6-card-in 0.75s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+}
+.ui-v3 .flood-scroll > .glass:first-child { animation-delay: 0.55s; }
+.ui-v3 .flood-scroll > div:nth-child(2) { animation-delay: 0.68s; }
+.ui-v3 .flood-scroll > .glass:first-child::after,
+.ui-v3 .flood-scroll > div:nth-child(2)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: translateX(-170%) skewX(-18deg);
+  animation: ui-v2-shine-sweep 4.6s ease-in-out infinite; pointer-events: none;
+}
+.ui-v3 .flood-scroll > div:nth-child(2)::after { animation-delay: 2.3s; }
+.ui-v3 .flood-scroll > .glass:first-child:hover,
+.ui-v3 .flood-scroll > div:nth-child(2):hover {
+  transform: perspective(800px) rotateX(6deg) translateY(-5px) scale(1.015);
+}
+.ui-v3 .flood-scroll > div:nth-child(2) > div:nth-child(2) > div {
+  animation: ui-v6-tile-flip 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) backwards;
+}
+.ui-v3 .flood-scroll > div:nth-child(2) > div:nth-child(2) > div:nth-child(2) { animation-delay: 0.08s; }
+.ui-v3 .flood-scroll > div:nth-child(2) > div:nth-child(2) > div:nth-child(3) { animation-delay: 0.16s; }
+.ui-v3 .flood-scroll > div:nth-child(2) > div:nth-child(2) > div:nth-child(4) { animation-delay: 0.24s; }
+.ui-v3 .flood-scroll > div:nth-child(2) > div:nth-child(2) > div:nth-child(5) { animation-delay: 0.32s; }
+.ui-v3 .flood-scroll > div:nth-child(2) > div:nth-child(2) > div:nth-child(6) { animation-delay: 0.4s; }
+
+/* Hang danh sach vao so le manh hon, hover noi ro */
+.ui-v2 .animate-slide-up {
+  animation: ui-v6-card-in 0.72s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+.ui-v2-detail { animation: ui-v6-pop-in 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) backwards; }
+.animate-fade-up { animation: ui-v6-in-up 0.6s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+
+/* Dock: nut tho/nay, gradient chay nhanh hon */
+.ui-v3 .ui-v3-dock .btn-cta {
+  animation: ui-cta-breathe 2s ease-in-out infinite, ui-v2-gradient-run 4.5s ease-in-out infinite;
+}
+.ui-v3 .ui-v2-chat { animation: ui-v2-gradient-run 4.5s ease-in-out infinite; }
+.ui-v3 .ui-v2-chat:hover { transform: translateY(-4px) scale(1.05) rotate(-1deg); filter: brightness(1.1); }
+.ui-v3 .ui-v2-chat svg { animation: ui-v6-bob 1.9s ease-in-out infinite; }
+.ui-v3 .quick-report-wrap .btn-cta {
+  animation: ui-cta-breathe 1.9s ease-in-out infinite, ui-v2-gradient-run 4.5s ease-in-out infinite;
+}
+.ui-v3 .quick-report-wrap .btn-cta:hover { transform: translateY(-4px) scale(1.05); }
+.ui-v3-admin-link { animation: ui-v2-gradient-run 4s ease-in-out infinite; }
+.ui-v3-admin-link:hover { transform: translateY(-3px) scale(1.06); }
+
+/* Goi y tim kiem truot xuong + tung dong so le */
+.ui-v3 .ui-v2-search > div:nth-child(2) {
+  animation: ui-v6-search-drop 0.5s cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
+  transform-origin: 50% 0;
+}
+.ui-v3 .ui-v2-search > div:nth-child(2) > * {
+  animation: ui-v6-in-left 0.45s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+}
+.ui-v3 .ui-v2-search > div:nth-child(2) > *:nth-child(2) { animation-delay: 0.06s; }
+.ui-v3 .ui-v2-search > div:nth-child(2) > *:nth-child(3) { animation-delay: 0.12s; }
+.ui-v3 .ui-v2-search > div:nth-child(2) > *:nth-child(4) { animation-delay: 0.18s; }
+.ui-v3 .ui-v2-search > div:nth-child(2) > *:nth-child(5) { animation-delay: 0.24s; }
+.ui-v3 .ui-v2-route { animation: ui-v6-in-top 0.65s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+
+/* Ghim ngap: roi nay khi hien, nay cao lien tuc, song lan 2 lop ro,
+   ghim chon hao quang xoay + phong to. Chi phan tu trong ghim. */
+.flood-pin-dot {
+  animation: ui-v6-pin-drop 0.7s cubic-bezier(0.34, 1.45, 0.64, 1) backwards,
+    ui-v6-pin-bob 1.7s ease-in-out 0.7s infinite;
+}
+.flood-pin::before, .flood-pin::after { animation: ui-v6-pin-wave 1.8s ease-out infinite; }
+.flood-pin::after { animation-delay: 0.6s; }
+.flood-pin-halo { animation: ui-v6-pin-wave 1.8s ease-out 0.3s infinite; }
+.flood-pin-sel .flood-pin-dot {
+  animation: ui-v6-pin-drop 0.55s cubic-bezier(0.34, 1.45, 0.64, 1) backwards,
+    ui-v6-pin-bob 0.85s ease-in-out 0.55s infinite;
+}
+.flood-pin-sel::before {
+  border-style: dashed; opacity: 1;
+  animation: ui-v6-halo-spin 2.2s linear infinite;
+}
+.flood-pin-sel::after { animation-duration: 1s; }
+
+/* Popup lat 3D, modal lat mo nap, toast truot nay */
+.map-dark .leaflet-popup-content-wrapper {
+  animation: ui-v6-popup-flip 0.52s cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+  transform-origin: 50% 100%;
+}
+.modal-pop {
+  animation: ui-v6-modal-lid 0.62s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  transform-origin: 50% 100%;
+}
+.toast-glow { animation: ui-v6-toast-spring 0.72s cubic-bezier(0.34, 1.45, 0.64, 1) backwards; }
+.toast-glow svg { animation: ui-v6-bob 1.6s ease-in-out infinite; }
+
+/* Chatbot: mo phong lo xo, bong bong tin so le, nut noi tho */
+.chat-fab { animation: ui-v6-fab-breathe 2.4s ease-in-out infinite; }
+.chat-fab::after { animation: ui-v6-fab-ring 1.7s ease-out infinite; }
+.chat-fab:hover { animation-play-state: paused; transform: translateY(-4px) scale(1.12) rotate(-4deg); }
+.modal-pop:has(.bubble-bot), .modal-pop:has(.bubble-user) {
+  animation: ui-v6-chat-spring 0.58s cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+  transform-origin: 92% 100%;
+}
+.modal-pop .space-y-3 > div { animation: ui-v6-bubble-in 0.5s cubic-bezier(0.34, 1.5, 0.64, 1) backwards; }
+.modal-pop .space-y-3 > div:nth-child(2) { animation-delay: 0.07s; }
+.modal-pop .space-y-3 > div:nth-child(3) { animation-delay: 0.14s; }
+.modal-pop .space-y-3 > div:nth-child(4) { animation-delay: 0.21s; }
+.modal-pop .space-y-3 > div:nth-child(5) { animation-delay: 0.28s; }
+.modal-pop .space-y-3 > div:nth-child(6) { animation-delay: 0.35s; }
+.modal-pop .space-y-3 > div:nth-child(7) { animation-delay: 0.42s; }
+.modal-pop .space-y-3 > div:nth-child(8) { animation-delay: 0.49s; }
+.bubble-user { transform-origin: 100% 100%; }
+.bubble-bot { transform-origin: 0 100%; }
+
+/* ================= DANG NHAP / QUEN MAT KHAU BAN 6 ================= */
+/* The form bay vao 3D lo xo, cot trai + form so le tung phan */
+.auth-card-entering { animation: ui-v6-pop-in 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) backwards; }
+.is-first-load .auth-card { animation: ui-v6-pop-in 0.9s cubic-bezier(0.22, 1.35, 0.36, 1) 0.08s backwards; }
+.ui-v3-welcome > * { animation: ui-v6-in-left 0.75s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-welcome > *:nth-child(2) { animation-delay: 0.14s; }
+.ui-v3-welcome > *:nth-child(3) { animation-delay: 0.28s; }
+.ui-v3-welcome > *:nth-child(4) { animation-delay: 0.42s; }
+.ui-v3-welcome { animation: ui-v2-gradient-run 8s ease-in-out infinite; }
+.ui-v3-welcome::before { animation-duration: 15s; }
+.ui-v3-welcome::after { animation-duration: 10s; }
+.ui-v3-welcome .intro-hero-mascot {
+  animation: ui-v6-mascot-float 3.1s ease-in-out infinite;
+  translate: calc(var(--par-x, 0) * 9px) calc(var(--par-y, 0) * 6px);
+  transition: translate 0.45s ease-out;
+}
+.ui-v3-welcome .intro-hero-mascot::before { animation-duration: 3.8s; }
+.ui-v3-welcome .intro-hero-mascot::after { animation-duration: 6s; }
+.ui-v3-welcome .auth-welcome-feature {
+  animation: ui-v6-tile-flip 0.8s cubic-bezier(0.22, 1.35, 0.36, 1) backwards;
+}
+.ui-v3-welcome .auth-welcome-feature:nth-child(1) { animation-delay: 0.34s; }
+.ui-v3-welcome .auth-welcome-feature:nth-child(2) { animation-delay: 0.47s; }
+.ui-v3-welcome .auth-welcome-feature:nth-child(3) { animation-delay: 0.6s; }
+.ui-v3-auth-form > * { animation: ui-v6-in-right 0.72s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-auth-form > *:nth-child(2) { animation-delay: 0.12s; }
+.ui-v3-auth-form > *:nth-child(3) { animation-delay: 0.24s; }
+.ui-v3-auth-form > *:nth-child(4) { animation-delay: 0.36s; }
+/* Chuyen buoc OTP truot ngang 3D, tung o trong form so le */
+.auth-card form { animation: ui-v6-step-slide 0.55s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-auth-form form > * { animation: ui-v6-in-up 0.62s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-auth-form form > *:nth-child(2) { animation-delay: 0.08s; }
+.ui-v3-auth-form form > *:nth-child(3) { animation-delay: 0.16s; }
+.ui-v3-auth-form form > *:nth-child(4) { animation-delay: 0.24s; }
+.ui-v3-auth-form form > *:nth-child(5) { animation-delay: 0.32s; }
+.ui-v3-auth-form form > *:nth-child(6) { animation-delay: 0.4s; }
+.ui-v3-auth-form form > *:nth-child(7) { animation-delay: 0.48s; }
+.ui-v3-auth-form form > *:nth-child(8) { animation-delay: 0.56s; }
+.auth-step-pill { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; }
+.auth-step-current { animation: step-pulse 1.15s ease-in-out infinite, ui-v6-tab-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.auth-step-done { animation: ui-v6-success-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.ui-v3-auth .btn-neon { animation: ui-v2-gradient-run 4s ease-in-out infinite; }
+.ui-v3-auth .btn-neon:hover { transform: translateY(-3px) scale(1.03); }
+.ui-v3-auth .auth-card .text-danger { animation: ui-v6-shake 0.55s ease-out backwards; }
+.ui-v3-auth .bg-emerald-50 { animation: ui-v6-success-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.ui-v3-auth-back { animation: ui-v6-in-top 0.7s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-auth-back:hover { transform: translateY(-3px) scale(1.04); }
+
+/* ================= QUAN TRI BAN 6 ================= */
+/* Aurora troi manh hon, cot trai + dieu huong so le, so lieu lat mo nap
+   + phat sang, radar quet ro hon, bieu do ve dan tung hang, the duyet
+   so le khi cuon (UiMotion) + nghieng/phat sang vien khi re chuot. */
+.ui-v4-aurora i { opacity: 0.62; }
+.ui-v4-aurora i:nth-child(1) { animation: ui-v6-aurora-drift 11s ease-in-out infinite alternate; }
+.ui-v4-aurora i:nth-child(2) { animation: ui-v6-aurora-drift 14s ease-in-out infinite alternate-reverse; }
+.ui-v4-aurora i:nth-child(3) { animation: ui-v6-aurora-drift 17s ease-in-out infinite alternate; }
+.ui-v4-side { animation: ui-v6-in-left 0.85s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v4-side-brand, .ui-v4-mascot-guide, .ui-v4-side-actions {
+  animation: ui-v6-in-left 0.7s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+}
+.ui-v4-mascot-guide { animation-delay: 0.3s; }
+.ui-v4-side-actions { animation-delay: 0.42s; }
+.ui-v4-nav a { animation: ui-v6-in-left 0.62s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v4-nav a:nth-child(2) { animation-delay: 0.08s; }
+.ui-v4-nav a:nth-child(3) { animation-delay: 0.16s; }
+.ui-v4-nav a:nth-child(4) { animation-delay: 0.24s; }
+.ui-v4-nav a:nth-child(5) { animation-delay: 0.32s; }
+.ui-v4-nav a:nth-child(6) { animation-delay: 0.4s; }
+.ui-v4-nav a:nth-child(7) { animation-delay: 0.48s; }
+.ui-v4-nav a:nth-child(8) { animation-delay: 0.56s; }
+.ui-v4-nav a b { animation: ui-v6-pulse-strong 1.15s ease-in-out infinite; }
+.ui-v4-side-mascot, .ui-v4-guide-mascot { animation: ui-v6-mascot-float 3.1s ease-in-out infinite; }
+.ui-v4-side-mascot::before, .ui-v4-guide-mascot::before { animation-duration: 4s; }
+.ui-v4-speech { animation: ui-v6-speech-bounce 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.ui-v4-stat { animation: ui-v6-tile-flip 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) backwards; }
+.ui-v4-stat strong { animation: ui-v6-stat-glow 2.2s ease-in-out infinite; }
+.ui-v4-map-card { animation: ui-v6-pop-in 0.85s cubic-bezier(0.22, 1.3, 0.36, 1) 0.18s backwards; }
+.ui-v4-chart-card { animation: ui-v6-pop-in 0.85s cubic-bezier(0.22, 1.3, 0.36, 1) 0.3s backwards; }
+.ui-v4-charts .ui-v4-chart-card:nth-child(2) { animation-delay: 0.42s; }
+.ui-v4-radar-sweep {
+  background: conic-gradient(from 0deg, rgba(45, 212, 191, 0.34) 0deg,
+    rgba(45, 212, 191, 0.12) 46deg, transparent 86deg);
+  animation-duration: 4.2s;
+}
+.ui-v4-radar-wrap::after {
+  content: ""; position: absolute; inset: -40%; pointer-events: none; z-index: 500;
+  border-radius: 50%;
+  background: conic-gradient(from 180deg, rgba(56, 189, 248, 0.2) 0deg,
+    rgba(56, 189, 248, 0.05) 40deg, transparent 78deg);
+  animation: ui-v4-sweep 7.5s linear infinite reverse; mix-blend-mode: screen;
+}
+.ui-v4-radar-legend span { animation: ui-v6-bubble-in 0.55s cubic-bezier(0.34, 1.5, 0.64, 1) backwards; }
+.ui-v4-radar-legend span:nth-child(2) { animation-delay: 0.1s; }
+.ui-v4-radar-legend span:nth-child(3) { animation-delay: 0.2s; }
+.ui-v4-live i { animation: ui-v6-pulse-strong 1.1s ease-in-out infinite; }
+.ui-v4-pin i { animation: ui-v6-pin-wave 1.55s ease-out infinite; }
+.ui-v4-pin b { position: relative; }
+.ui-v4-pin b::after {
+  content: ""; position: absolute; inset: -9px; border-radius: 50%;
+  border: 2px solid var(--pin); opacity: 0;
+  animation: ui-v6-pin-wave 1.55s ease-out 0.55s infinite; pointer-events: none;
+}
+.ui-v4-pin.is-pending b { animation: ui-v6-pin-bob 1.05s ease-in-out infinite; }
+.ui-v4-pin.is-selected b { transform: scale(1.38); }
+.ui-v4-pin.is-selected b::before {
+  content: ""; position: absolute; inset: -13px; border-radius: 50%;
+  border: 2.5px dashed var(--pin); opacity: 0.95;
+  animation: ui-v6-halo-spin 2.2s linear infinite; pointer-events: none;
+}
+.ui-v4-bar-row { animation: ui-v6-in-left 0.6s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v4-bar-row:nth-child(2) { animation-delay: 0.09s; }
+.ui-v4-bar-row:nth-child(3) { animation-delay: 0.18s; }
+.ui-v4-bar-row:nth-child(4) { animation-delay: 0.27s; }
+.ui-v4-bar-row:nth-child(5) { animation-delay: 0.36s; }
+.ui-v4-bar-row:nth-child(6) { animation-delay: 0.45s; }
+.ui-v4-bar-row:nth-child(7) { animation-delay: 0.54s; }
+.ui-v4-bar-track i {
+  position: relative; overflow: hidden;
+  animation: ui-v6-bar-grow 1.25s cubic-bezier(0.22, 1.25, 0.36, 1) backwards;
+}
+.ui-v4-bar-row:nth-child(2) .ui-v4-bar-track i { animation-delay: 0.12s; }
+.ui-v4-bar-row:nth-child(3) .ui-v4-bar-track i { animation-delay: 0.24s; }
+.ui-v4-bar-row:nth-child(4) .ui-v4-bar-track i { animation-delay: 0.36s; }
+.ui-v4-bar-row:nth-child(5) .ui-v4-bar-track i { animation-delay: 0.48s; }
+.ui-v4-bar-row:nth-child(6) .ui-v4-bar-track i { animation-delay: 0.6s; }
+.ui-v4-bar-row:nth-child(7) .ui-v4-bar-track i { animation-delay: 0.72s; }
+.ui-v3-admin .card, .ui-v4-admin .card {
+  animation: ui-v6-pop-in 0.8s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+}
+.ui-v4-admin main li:hover {
+  border-color: rgba(125, 211, 252, 0.75) !important;
+  box-shadow: var(--shx, 0px) var(--shy, 24px) 48px rgba(0, 0, 0, 0.52),
+    0 0 36px rgba(56, 189, 248, 0.34);
+}
+.ui-v4-queue-depth { animation: ui-v6-bob 2.4s ease-in-out infinite; }
+.ui-v4-admin .btn-neon, .ui-v3-admin .btn-neon { animation: ui-v2-gradient-run 4s ease-in-out infinite; }
+.ui-v4-admin [role="status"] { animation: ui-v6-success-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.ui-v4-admin form > * { animation: ui-v6-in-up 0.62s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v4-admin form > *:nth-child(2) { animation-delay: 0.08s; }
+.ui-v4-admin form > *:nth-child(3) { animation-delay: 0.16s; }
+.ui-v4-admin form > *:nth-child(4) { animation-delay: 0.24s; }
+.ui-v4-admin form > *:nth-child(5) { animation-delay: 0.32s; }
+.ui-v4-admin form > *:nth-child(6) { animation-delay: 0.4s; }
+.ui-v4-admin form > *:nth-child(7) { animation-delay: 0.48s; }
+.ui-v4-admin form > *:nth-child(8) { animation-delay: 0.56s; }
+.ui-v3-statgrid > div { animation: ui-v6-tile-flip 0.75s cubic-bezier(0.22, 1.35, 0.36, 1) backwards; }
+.ui-v3-statgrid > div:nth-child(2) { animation-delay: 0.1s; }
+.ui-v3-statgrid > div:nth-child(3) { animation-delay: 0.2s; }
+.ui-v3-statgrid > div:nth-child(4) { animation-delay: 0.3s; }
+.ui-v3-shield { animation: ui-v6-shield-glow 2.6s ease-in-out infinite; }
+.ui-v3-insights .space-y-3 > div { animation: ui-v6-card-in 0.65s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-insights .space-y-3 > div:nth-child(2) { animation-delay: 0.1s; }
+.ui-v3-insights .space-y-3 > div:nth-child(3) { animation-delay: 0.2s; }
+.ui-v3-insights .space-y-3 > div:nth-child(4) { animation-delay: 0.3s; }
+
+/* ================= GIOI THIEU BAN 6 ================= */
+/* Hero so le, Giot Nho quy dao + parallax, cuon toi dau the hien so le
+   toi do (lop .reveal san co cua trang + animation tung the), so dem
+   tang qua UiMotion, the nghieng 3D theo chuot. */
+.ui-v3-intro-head { animation: ui-v6-in-top 0.8s cubic-bezier(0.22, 1.3, 0.36, 1) backwards; }
+.ui-v3-intro .intro-hero-mascot {
+  animation: ui-v6-mascot-float 3.1s ease-in-out infinite;
+  translate: calc(var(--par-x, 0) * 11px) calc(var(--par-y, 0) * 7px);
+  transition: translate 0.45s ease-out;
+}
+.ui-v3-intro .intro-hero-mascot::before { animation-duration: 3.8s; }
+.ui-v3-intro .intro-hero-mascot::after { animation-duration: 6s; }
+.intro-hero-bg > *:not(.intro-hero-mascot):not(.intro-ring-scene) {
+  animation: ui-v6-in-up 0.78s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+}
+.intro-hero-bg > *:nth-child(3) { animation-delay: 0.14s; }
+.intro-hero-bg > *:nth-child(4) { animation-delay: 0.26s; }
+.intro-hero-bg > *:nth-child(5) { animation-delay: 0.38s; }
+.intro-hero-bg > *:nth-child(6) { animation-delay: 0.5s; }
+.intro-ring-scene { animation: ui-v6-pop-in 0.9s cubic-bezier(0.22, 1.3, 0.36, 1) 0.45s backwards; }
+.intro-stat-chip { animation: ui-v6-tile-flip 0.75s cubic-bezier(0.22, 1.35, 0.36, 1) 0.5s backwards; }
+.intro-hero-bg .intro-stat-chip:nth-child(2) { animation-delay: 0.62s; }
+.intro-hero-bg .intro-stat-chip:nth-child(3) { animation-delay: 0.74s; }
+.reveal {
+  transform: perspective(1000px) rotateX(10deg) translateY(52px) scale(0.96);
+  transition: opacity 0.8s ease, transform 0.95s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+.reveal.is-visible { transform: none; }
+.reveal:not(.is-visible) .card, .reveal:not(.is-visible) .intro-team-card { opacity: 0; }
+.reveal.is-visible .card, .reveal.is-visible .intro-team-card {
+  animation: ui-v6-card-in 0.78s cubic-bezier(0.22, 1.3, 0.36, 1) backwards;
+}
+.reveal.is-visible .grid > *:nth-child(2) .card,
+.reveal.is-visible .flex > .intro-team-card:nth-child(2) { animation-delay: 0.1s; }
+.reveal.is-visible .grid > *:nth-child(3) .card,
+.reveal.is-visible .flex > .intro-team-card:nth-child(3) { animation-delay: 0.2s; }
+.reveal.is-visible .grid > *:nth-child(4) .card,
+.reveal.is-visible .flex > .intro-team-card:nth-child(4) { animation-delay: 0.3s; }
+.reveal.is-visible .flex > .intro-team-card:nth-child(5) { animation-delay: 0.4s; }
+.ui-v3-intro .intro-cta-band { animation: ui-v2-gradient-run 7s ease-in-out infinite; }
+.ui-v3-intro .btn-neon { animation: ui-v2-gradient-run 4s ease-in-out infinite; }
+.intro-scroll-hint { animation: ui-v6-bob 1.5s ease-in-out infinite; }
+
+/* --- Giam chuyen dong: tat toan bo lop ban 6 --- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-v2 *, .ui-v2 *::before, .ui-v2 *::after,
+  .ui-v3 *, .ui-v3 *::before, .ui-v3 *::after,
+  .ui-v3-auth *, .ui-v3-auth *::before, .ui-v3-auth *::after,
+  .ui-v3-admin *, .ui-v3-admin *::before, .ui-v3-admin *::after,
+  .ui-v4-admin *, .ui-v4-admin *::before, .ui-v4-admin *::after,
+  .ui-v3-intro *, .ui-v3-intro *::before, .ui-v3-intro *::after,
+  .flood-pin::before, .flood-pin::after, .flood-pin-dot, .flood-pin-halo,
+  .modal-pop, .toast-glow, .chat-fab, .chat-fab::after, .btn-sheen::after,
+  .auth-card form, .auth-card-entering, .is-first-load .auth-card {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ui-v6-particles { display: none !important; }
+  .ui-v6-reveal, .reveal, .reveal .card, .reveal .intro-team-card {
+    opacity: 1 !important; transform: none !important;
+  }
+  .report-card, .row-selected, .stat-card, .intro-team-card, .intro-stat-chip,
+  .card, .ui-v2-detail, .ui-v3-bento-tile, .auth-welcome-feature,
+  .ui-v4-stat, .ui-v4-queue-card, .ui-v3-statgrid > div,
+  .btn-cta:hover, .btn-neon:hover, .ui-v4-nav a:hover {
+    transform: none !important;
+  }
+  .ui-v2-mascot, .ui-v3-bento, .ui-v3 .ui-v2-search, .ui-v3 .ui-v2-controls,
+  .ui-v3 .ui-v2-zone, .ui-v3 .quick-report-wrap,
+  .ui-v3-welcome .intro-hero-mascot, .ui-v3-intro .intro-hero-mascot {
+    translate: none !important;
+  }
+}
