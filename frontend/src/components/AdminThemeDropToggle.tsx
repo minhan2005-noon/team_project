@@ -14,10 +14,10 @@ type Particle = {
 };
 type Ripple = { px: number; r: number; max: number; life: number; warm: boolean };
 
-const TRACK_W = 156;
-const TRACK_H = 52;
-const KNOB = 38;
-const PAD = 7;
+const TRACK_W = 160;
+const TRACK_H = 54;
+const KNOB = 34;
+const PAD = 9;
 const MAX_X = TRACK_W - KNOB - PAD * 2;
 
 const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -288,14 +288,14 @@ export default function AdminThemeDropToggle({
       }
       if (shadowRef.current) {
         shadowRef.current.style.left =
-          `${clamp(px + 1 - dir * Math.min(15, speed * 16), 3, TRACK_W - 44)}px`;
-        shadowRef.current.style.transform = `scaleX(${1 + Math.min(0.8, speed * 0.85)})`;
+          `${clamp(px - 1 - dir * Math.min(10, speed * 11), 6, TRACK_W - 42)}px`;
+        shadowRef.current.style.transform = `scaleX(${1 + Math.min(0.3, speed * 0.32)})`;
         shadowRef.current.style.opacity = String(0.62 - Math.min(1, speed * 0.55) * 0.18);
       }
       if (causticRef.current) {
         causticRef.current.style.left =
-          `${clamp(px + 3 + dir * Math.min(7, speed * 8), 3, TRACK_W - 38)}px`;
-        causticRef.current.style.transform = `scaleX(${1 + Math.min(0.7, speed * 0.75)})`;
+          `${clamp(px + 2 + dir * Math.min(5, speed * 6), 6, TRACK_W - 38)}px`;
+        causticRef.current.style.transform = `scaleX(${1 + Math.min(0.3, speed * 0.32)})`;
         causticRef.current.style.opacity = String(0.6 + Math.min(1, speed * 0.55) * 0.36);
       }
       drawDrops();
