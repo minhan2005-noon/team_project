@@ -979,7 +979,7 @@ export default function FloodApp() {
   return (
     <div
       className={
-        "map-dark map-page-bg ui-v2 ui-v3 flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
+        "map-dark map-page-bg ui-v2 ui-v3 ui-fragma-map flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
         (pageEntering ? " page-entering" : "")
       }
     >

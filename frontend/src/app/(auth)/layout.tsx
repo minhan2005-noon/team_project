@@ -21,7 +21,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={
-        (firstLoad ? "auth-shell auth-bg-cosmic ui-v3-auth is-first-load" : "auth-shell auth-bg-cosmic ui-v3-auth") +
+        (firstLoad ? "auth-shell auth-bg-cosmic ui-v3-auth ui-fragma-auth is-first-load" : "auth-shell auth-bg-cosmic ui-v3-auth ui-fragma-auth") +
         blastClass +
         hitClass +
         exitClass +
