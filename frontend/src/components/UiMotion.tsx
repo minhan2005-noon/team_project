@@ -2,11 +2,11 @@
 
 import { useEffect } from "react";
 
-/* Lớp chuyển động giao diện bản 7 (21/12/2026): user chốt giữ nguyên
-   bố cục/màu bản 3 + quản trị bản 4, bản 6 vẫn "chưa đã" nên tăng
+/* Lớp chuyển động giao diện bản 8 (21/12/2026): user chốt giữ nguyên
+   bố cục/màu bản 3 + quản trị bản 4, bản 7 vẫn "chưa đã" nên tăng
    animation mạnh hơn nữa. Phần JS ở đây: vòng sáng + vệt hạt theo
    con trỏ (chỉ chuột thật), nút chính hút theo chuột, thẻ nghiêng 3D
-   hệ số 24deg -> 36deg kèm lớp trong thẻ lệch parallax (--tx/--ty),
+   hệ số 36deg -> 48deg kèm lớp trong thẻ lệch parallax (--tx/--ty),
    màn chuyển cảnh giọt nước khi tải trang, tiêu đề chính tách từ
    dựng dậy, thanh tiến trình cuộn ở trang dài, hạt bắn khi bấm nút
    chính, ô mã xác minh nảy khi nhập, pháo giọt nước khi có thông
@@ -31,7 +31,7 @@ export default function UiMotion() {
        Lớp phủ sóng lan ngắn rồi tự gỡ, không chặn thao tác (pointer
        events tắt) và không trì hoãn điều hướng. */
     const splash = document.createElement("div");
-    splash.className = "ui-v7-splash";
+    splash.className = "ui-v7-splash ui-v8-splash";
     splash.setAttribute("aria-hidden", "true");
     splash.innerHTML = "<span></span><span></span><span></span><i></i>";
     document.body.appendChild(splash);
@@ -44,7 +44,7 @@ export default function UiMotion() {
       document.querySelector(".ui-v3-intro")
     ) {
       progress = document.createElement("div");
-      progress.className = "ui-v7-scroll-progress";
+      progress.className = "ui-v7-scroll-progress ui-v8-scroll-progress";
       progress.setAttribute("aria-hidden", "true");
       document.body.appendChild(progress);
     }
@@ -78,12 +78,19 @@ export default function UiMotion() {
         title.dataset.v7Split = "1";
         title.setAttribute("aria-label", text);
         title.textContent = "";
-        text.split(/\s+/).forEach((word, i) => {
-          const span = document.createElement("span");
-          span.className = "ui-v7-word";
-          span.style.animationDelay = `${0.12 + i * 0.09}s`;
-          span.textContent = word;
-          title.appendChild(span);
+        let charIndex = 0;
+        text.split(/\s+/).forEach((word) => {
+          const wordSpan = document.createElement("span");
+          wordSpan.className = "ui-v8-word";
+          word.split("").forEach((ch) => {
+            const span = document.createElement("span");
+            span.className = "ui-v8-char";
+            span.style.animationDelay = `${0.1 + charIndex * 0.045}s`;
+            span.textContent = ch;
+            wordSpan.appendChild(span);
+            charIndex += 1;
+          });
+          title.appendChild(wordSpan);
           title.appendChild(document.createTextNode(" "));
         });
       });
@@ -96,27 +103,30 @@ export default function UiMotion() {
     let lastTrail = 0;
     if (finePointer.matches) {
       cursorRing = document.createElement("div");
-      cursorRing.className = "ui-v7-cursor-ring";
+      cursorRing.className = "ui-v7-cursor-ring ui-v8-cursor-ring";
       cursorRing.setAttribute("aria-hidden", "true");
       document.body.appendChild(cursorRing);
     }
     function trailDot(x: number, y: number) {
       const now = performance.now();
-      if (now - lastTrail < 42) return;
+      if (now - lastTrail < 26) return;
       lastTrail = now;
       const dot = document.createElement("span");
-      dot.className = "ui-v7-trail-dot";
+      dot.className = "ui-v7-trail-dot ui-v8-trail-dot";
       dot.style.left = `${x}px`;
       dot.style.top = `${y}px`;
       document.body.appendChild(dot);
-      timers.push(window.setTimeout(() => dot.remove(), 720));
+      timers.push(window.setTimeout(() => dot.remove(), 1050));
     }
     function moveRing() {
       ringRaf = 0;
       if (!cursorRing || !lastEvent) return;
-      ringX += (lastEvent.clientX - ringX) * 0.32;
-      ringY += (lastEvent.clientY - ringY) * 0.32;
-      cursorRing.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%, -50%)`;
+      const gapX = lastEvent.clientX - ringX;
+      const gapY = lastEvent.clientY - ringY;
+      ringX += gapX * 0.38;
+      ringY += gapY * 0.38;
+      const speed = Math.min(1, Math.hypot(gapX, gapY) / 220);
+      cursorRing.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%, -50%) scale(${(1 + speed * 0.85).toFixed(3)}) rotate(${(speed * 40).toFixed(1)}deg)`;
       if (
         Math.abs(lastEvent.clientX - ringX) > 1 ||
         Math.abs(lastEvent.clientY - ringY) > 1
@@ -135,9 +145,9 @@ export default function UiMotion() {
       document.querySelector<HTMLElement>(".ui-v3-intro");
     if (host) {
       const particles = document.createElement("div");
-      particles.className = "ui-particles ui-v6-particles";
+      particles.className = "ui-particles ui-v6-particles ui-v8-particles";
       particles.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < 42; i += 1) {
+      for (let i = 0; i < 64; i += 1) {
         const dot = document.createElement("span");
         dot.style.left = `${(i * 37 + 11) % 100}%`;
         dot.style.animationDelay = `${-(i % 17) * 1.1}s`;
@@ -193,7 +203,7 @@ export default function UiMotion() {
       const rect = target.getBoundingClientRect();
       const dx = event.clientX - (rect.left + rect.width / 2);
       const dy = event.clientY - (rect.top + rect.height / 2);
-      target.style.translate = `${(dx * 0.22).toFixed(1)}px ${(dy * 0.3).toFixed(1)}px`;
+      target.style.translate = `${(dx * 0.34).toFixed(1)}px ${(dy * 0.44).toFixed(1)}px`;
     }
 
     function applyMove() {
@@ -233,17 +243,17 @@ export default function UiMotion() {
       if (rect.width === 0 || rect.height === 0) return;
       const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
       const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
-      /* Bản 7: hệ số nghiêng 24deg -> 36deg (mép thẻ khoảng 18deg),
+      /* Bản 8: hệ số nghiêng 36deg -> 48deg (mép thẻ khoảng 24deg),
          bóng dịch mạnh hơn, thêm --tx/--ty để lớp trong thẻ (tiêu
          đề/số/icon) lệch parallax theo độ sâu qua CSS. */
-      target.style.setProperty("--ry", `${((px - 0.5) * 36).toFixed(2)}deg`);
-      target.style.setProperty("--rx", `${((0.5 - py) * 36).toFixed(2)}deg`);
+      target.style.setProperty("--ry", `${((px - 0.5) * 48).toFixed(2)}deg`);
+      target.style.setProperty("--rx", `${((0.5 - py) * 48).toFixed(2)}deg`);
       target.style.setProperty("--mxp", `${(px * 100).toFixed(1)}%`);
       target.style.setProperty("--myp", `${(py * 100).toFixed(1)}%`);
-      target.style.setProperty("--shx", `${((0.5 - px) * 64).toFixed(1)}px`);
+      target.style.setProperty("--shx", `${((0.5 - px) * 92).toFixed(1)}px`);
       target.style.setProperty("--shy", `${(34 + (0.5 - py) * 30).toFixed(1)}px`);
-      target.style.setProperty("--tx", `${((px - 0.5) * 14).toFixed(1)}px`);
-      target.style.setProperty("--ty", `${((py - 0.5) * 10).toFixed(1)}px`);
+      target.style.setProperty("--tx", `${((px - 0.5) * 22).toFixed(1)}px`);
+      target.style.setProperty("--ty", `${((py - 0.5) * 16).toFixed(1)}px`);
     }
 
     function onPointerMove(event: PointerEvent) {
@@ -257,8 +267,21 @@ export default function UiMotion() {
       const button = (event.target as HTMLElement | null)?.closest?.(
         "button, a.btn-neon, a.btn-cta, .ui-v3-admin-link, .ui-v4-nav a, .ui-v4-ghost-btn, [role='button']",
       ) as HTMLElement | null;
+      if (!button) {
+        /* Bản 8: bấm nền trống có sóng lan giọt nước (không chặn
+           thao tác, không gắn lên bản đồ để kéo/zoom không bị che). */
+        const t = event.target as HTMLElement | null;
+        if (t && !t.closest(".leaflet-container") && !t.closest("input, textarea, select, a")) {
+          const wave = document.createElement("span");
+          wave.className = "ui-v8-click-wave";
+          wave.style.left = `${event.clientX}px`;
+          wave.style.top = `${event.clientY}px`;
+          document.body.appendChild(wave);
+          timers.push(window.setTimeout(() => wave.remove(), 900));
+        }
+        return;
+      }
       if (
-        !button ||
         button.hasAttribute("disabled") ||
         button.closest(".leaflet-container") ||
         button.classList.contains("chat-fab")
@@ -280,7 +303,7 @@ export default function UiMotion() {
       window.setTimeout(() => ripple.remove(), 800);
       /* Bản 7: hạt giọt nước bắn ra khi bấm nút chính. */
       if (button.matches(".btn-cta, .btn-neon, .ui-v2-chat")) {
-        burst(event.clientX || rect.left + rect.width / 2, event.clientY || rect.top + rect.height / 2, 10);
+        burst(event.clientX || rect.left + rect.width / 2, event.clientY || rect.top + rect.height / 2, 18);
       }
     }
 
@@ -289,7 +312,7 @@ export default function UiMotion() {
         const drop = document.createElement("span");
         drop.className = "ui-v7-burst-drop";
         const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.35;
-        const dist = 46 + (i % 4) * 18;
+        const dist = 62 + (i % 5) * 24;
         drop.style.left = `${x}px`;
         drop.style.top = `${y}px`;
         drop.style.setProperty("--bx", `${(Math.cos(angle) * dist).toFixed(0)}px`);
@@ -434,7 +457,7 @@ export default function UiMotion() {
           successSeen.add(el);
           const rect = el.getBoundingClientRect();
           if (rect.width > 0) {
-            burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 16);
+            burst(rect.left + rect.width / 2, rect.top + rect.height / 2, 28);
           }
         });
     }
@@ -473,7 +496,7 @@ export default function UiMotion() {
       progress?.remove();
       splash.remove();
       document
-        .querySelectorAll(".ui-v7-trail-dot, .ui-v7-burst-drop")
+        .querySelectorAll(".ui-v7-trail-dot, .ui-v7-burst-drop, .ui-v8-click-wave")
         .forEach((el) => el.remove());
       resetMagnet();
       particleHosts.forEach((p) => p.remove());
