@@ -4713,3 +4713,322 @@ body {
     translate: none !important;
   }
 }
+
+/* ==========================================================================
+   ANIMATION BAN 7 (21/12/2026) — user phan ban 6 "chua da, tang nua",
+   giu nguyen bo cuc/mau/phong cach, chi tang animation manh hon ro ret:
+   vong sang + vet hat theo con tro, nut hut chuot, the nghieng 36deg
+   kem lop trong lech parallax, chuyen canh giot nuoc, tieu de tach tu,
+   thanh tien trinh cuon, ghim song lan 3 lop, radar quet tia sang,
+   phao giot nuoc khi thanh cong. Chi transform/opacity, khong gan len
+   lop tile ban do, prefers-reduced-motion tat o cuoi muc.
+   ========================================================================== */
+
+@keyframes ui-v7-splash-ring {
+  0% { transform: translate(-50%, -50%) scale(0.08); opacity: 0.95; }
+  70% { opacity: 0.35; }
+  100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+@keyframes ui-v7-splash-drop {
+  0% { transform: translate(-50%, -130%) scale(0.4) rotate(-8deg); opacity: 0; }
+  38% { opacity: 1; }
+  58% { transform: translate(-50%, -50%) scale(1.18, 0.82) rotate(3deg); opacity: 1; }
+  78% { transform: translate(-50%, -62%) scale(0.94, 1.1) rotate(-2deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+}
+.ui-v7-splash {
+  position: fixed; inset: 0; z-index: 200; pointer-events: none; overflow: hidden;
+}
+.ui-v7-splash span {
+  position: absolute; left: 50%; top: 50%; width: 46vmax; height: 46vmax;
+  border-radius: 50%; border: 3px solid rgba(14, 165, 233, 0.55);
+  box-shadow: 0 0 60px rgba(14, 165, 233, 0.35), inset 0 0 60px rgba(45, 212, 191, 0.25);
+  animation: ui-v7-splash-ring 1.05s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+.ui-v7-splash span:nth-child(2) { animation-delay: 0.13s; border-color: rgba(45, 212, 191, 0.6); }
+.ui-v7-splash span:nth-child(3) { animation-delay: 0.26s; border-color: rgba(249, 115, 22, 0.45); }
+.ui-v7-splash i {
+  position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
+  border-radius: 0 50% 50% 50%; transform: rotate(45deg);
+  background: linear-gradient(135deg, #38bdf8, #0d9488);
+  box-shadow: 0 18px 44px rgba(2, 132, 199, 0.5);
+  animation: ui-v7-splash-drop 1.05s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+.ui-v7-scroll-progress {
+  position: fixed; left: 0; top: 0; z-index: 190; width: 100%; height: 4px;
+  transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, #0ea5e9, #2dd4bf, #f97316, #0ea5e9);
+  background-size: 200% 100%;
+  animation: ui-v2-gradient-run 2.4s linear infinite;
+  pointer-events: none;
+}
+@keyframes ui-v7-word-rise {
+  0% { opacity: 0; transform: perspective(700px) rotateX(-72deg) translateY(0.65em) scale(0.86); }
+  62% { opacity: 1; transform: perspective(700px) rotateX(9deg) translateY(-0.06em) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+.ui-v7-word {
+  display: inline-block;
+  animation: ui-v7-word-rise 0.82s cubic-bezier(0.22, 1.45, 0.36, 1) backwards;
+}
+.ui-v7-cursor-ring {
+  position: fixed; left: 0; top: 0; z-index: 180; width: 38px; height: 38px;
+  border-radius: 50%; border: 2px solid rgba(14, 165, 233, 0.75);
+  box-shadow: 0 0 22px rgba(14, 165, 233, 0.45), inset 0 0 14px rgba(45, 212, 191, 0.4);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s ease, width 0.2s ease, height 0.2s ease;
+  will-change: transform;
+}
+.ui-v7-cursor-ring.is-on { opacity: 1; }
+@keyframes ui-v7-trail-fade {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -160%) scale(0.2); }
+}
+.ui-v7-trail-dot {
+  position: fixed; z-index: 179; width: 9px; height: 9px; border-radius: 0 50% 50% 50%;
+  background: radial-gradient(circle at 35% 35%, #bae6fd, #0ea5e9 65%, #0d9488);
+  pointer-events: none;
+  animation: ui-v7-trail-fade 0.7s ease-out both;
+}
+@keyframes ui-v7-burst-fly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(45deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--bx, 0px)), calc(-50% + var(--by, 0px))) scale(0.25) rotate(200deg); }
+}
+.ui-v7-burst-drop {
+  position: fixed; z-index: 185; width: 11px; height: 11px;
+  border-radius: 0 50% 50% 50%; pointer-events: none;
+  background: linear-gradient(135deg, #7dd3fc, #0284c7 60%, #14b8a6);
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.55);
+  animation: ui-v7-burst-fly 0.95s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+@keyframes ui-v7-otp-pop {
+  0% { transform: scale(1); }
+  42% { transform: scale(1.22) rotate(-2deg); }
+  72% { transform: scale(0.96) rotate(1deg); }
+  100% { transform: scale(1); }
+}
+.ui-v7-otp-pop { animation: ui-v7-otp-pop 0.42s cubic-bezier(0.22, 1.6, 0.36, 1) both; }
+
+/* --- The nghieng sau hon + lop trong lech parallax theo do sau --- */
+.report-card, .row-selected, .stat-card, .intro-team-card, .intro-stat-chip,
+.card, .ui-v2-detail, .ui-v3-bento-tile, .auth-welcome-feature,
+.ui-v4-stat, .ui-v4-queue-card, .ui-v3-statgrid > div {
+  transform-style: preserve-3d;
+  transition: transform 0.34s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.34s ease;
+}
+.report-card:hover, .stat-card:hover, .intro-team-card:hover, .intro-stat-chip:hover,
+.ui-v3-bento-tile:hover, .auth-welcome-feature:hover, .ui-v4-stat:hover,
+.ui-v3-statgrid > div:hover {
+  transform: perspective(760px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-9px) scale(1.045);
+}
+.ui-v4-queue-card:hover, .ui-v3-admin .card:hover, .ui-v4-admin .card:hover {
+  transform: perspective(820px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-7px) scale(1.028);
+}
+.ui-v3-bento-value, .ui-v4-stat b, .ui-v4-stat strong, .intro-stat-chip b {
+  display: inline-block;
+  translate: calc(var(--tx, 0px) * 0.9) calc(var(--ty, 0px) * 0.9);
+  transition: translate 0.3s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+.ui-v3-bento-label, .ui-v4-stat small, .auth-welcome-feature-icon {
+  translate: calc(var(--tx, 0px) * -0.55) calc(var(--ty, 0px) * -0.55);
+  transition: translate 0.3s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+.auth-welcome-feature:hover { transform: perspective(760px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateX(7px) scale(1.05); }
+.ui-v2 .report-card:hover { transform: perspective(820px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateX(9px) scale(1.03); }
+
+/* --- Nut: hut chuot (translate tu JS) + nen lo xo sau hon --- */
+.btn-cta, .btn-neon, .ui-v2-chat, .quick-report-wrap button, .ui-v4-queue-card button {
+  transition: transform 0.28s cubic-bezier(0.22, 1.55, 0.36, 1), translate 0.32s cubic-bezier(0.22, 1.45, 0.36, 1), filter 0.2s ease, box-shadow 0.28s ease;
+}
+.btn-cta:hover, .btn-neon:hover { transform: translateY(-4px) scale(1.055) rotate(-0.6deg); filter: brightness(1.12) saturate(1.12); }
+.btn-cta:active, .btn-neon:active, .ui-v2-chat:active, .chat-fab:active { transform: scale(0.86) rotate(1.4deg); }
+.ui-v2-controls button:hover { transform: scale(1.3) rotate(-11deg); }
+.ui-v2-controls button:active { transform: scale(0.8) rotate(5deg); }
+.ui-v4-nav a:hover { transform: translateX(10px) scale(1.04); }
+.ui-v4-nav a::before {
+  content: ""; position: absolute; left: 0; top: 12%; bottom: 12%; width: 4px;
+  border-radius: 99px; background: linear-gradient(180deg, #38bdf8, #2dd4bf);
+  transform: scaleY(0); transition: transform 0.34s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+.ui-v4-nav a:hover::before { transform: scaleY(1); }
+
+/* --- Vao trang: bay xoay 3D manh hon ban 6 --- */
+@keyframes ui-v7-in-up {
+  0% { opacity: 0; transform: perspective(950px) rotateX(46deg) translateY(88px) scale(0.88); }
+  58% { opacity: 1; transform: perspective(950px) rotateX(-7deg) translateY(-12px) scale(1.025); }
+  80% { transform: perspective(950px) rotateX(3deg) translateY(4px) scale(0.995); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v7-in-left {
+  0% { opacity: 0; transform: perspective(950px) rotateY(46deg) translateX(-110px) scale(0.92); }
+  58% { opacity: 1; transform: perspective(950px) rotateY(-7deg) translateX(13px) scale(1.018); }
+  80% { transform: perspective(950px) rotateY(3deg) translateX(-5px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes ui-v7-tile-flip {
+  0% { opacity: 0; transform: perspective(760px) rotateX(-82deg) translateY(-38px) scale(0.8); }
+  58% { opacity: 1; transform: perspective(760px) rotateX(12deg) translateY(7px) scale(1.06); }
+  82% { transform: perspective(760px) rotateX(-5deg) translateY(-3px) scale(0.99); }
+  100% { opacity: 1; transform: none; }
+}
+.ui-v3 .ui-v3-sheet { animation: ui-v7-in-left 1.05s cubic-bezier(0.22, 1.35, 0.36, 1) backwards !important; }
+.ui-v3 .ui-v3-sheet > * { animation: ui-v7-in-left 0.85s cubic-bezier(0.22, 1.35, 0.36, 1) backwards !important; }
+.ui-v3-bento-tile { animation: ui-v7-tile-flip 0.98s cubic-bezier(0.22, 1.4, 0.36, 1) backwards; }
+.ui-v4-stat { animation: ui-v7-tile-flip 0.98s cubic-bezier(0.22, 1.4, 0.36, 1) backwards; }
+.auth-card { animation: ui-v7-in-up 1s cubic-bezier(0.22, 1.35, 0.36, 1) backwards; }
+.ui-v6-reveal { transform: perspective(950px) rotateX(26deg) translateY(76px) scale(0.9) !important; }
+.ui-v6-reveal.is-in { transition: opacity 0.7s ease, transform 1s cubic-bezier(0.22, 1.4, 0.36, 1) !important; }
+
+/* --- Ban do: ghim song lan 3 lop + nay cao + tia sang khi chon --- */
+@keyframes ui-v7-pin-wave {
+  0% { transform: scale(0.36); opacity: 0.95; }
+  72% { transform: scale(2.25); opacity: 0.08; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+@keyframes ui-v7-pin-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-19px) scale(1.3); }
+}
+.flood-pin::before, .flood-pin::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--pin, #0ea5e9); pointer-events: none;
+  animation: ui-v7-pin-wave 1.9s ease-out infinite;
+}
+.flood-pin::after { animation-delay: 0.63s; }
+.flood-pin-halo { animation: ui-v7-pin-wave 1.9s ease-out 1.26s infinite !important; }
+.flood-pin-dot { animation: ui-v7-pin-bob 1.7s ease-in-out infinite !important; }
+.flood-pin:hover .flood-pin-dot { animation-duration: 0.62s !important; }
+.flood-pin-sel .flood-pin-dot {
+  animation-duration: 0.95s !important;
+  box-shadow: 0 0 0 5px rgba(255,255,255,0.75), 0 0 34px var(--pin, #0ea5e9), 0 16px 30px rgba(2, 84, 130, 0.4) !important;
+}
+.ui-v4-pin::before, .ui-v4-pin::after {
+  content: ""; position: absolute; inset: 2px; border-radius: 50%;
+  border: 2px solid var(--pin); pointer-events: none;
+  animation: ui-v7-pin-wave 1.8s ease-out infinite;
+}
+.ui-v4-pin::after { animation-delay: 0.6s; }
+.ui-v4-pin i { animation: ui-v7-pin-wave 1.8s ease-out 1.2s infinite !important; }
+.ui-v4-pin b { animation: ui-v7-pin-bob 1.6s ease-in-out infinite; }
+.ui-v4-pin.is-pending b { animation-duration: 0.95s; }
+.ui-v4-pin.is-selected b { box-shadow: 0 0 42px var(--pin), 0 0 0 5px rgba(255,255,255,0.45) !important; }
+
+/* --- Radar quan tri: tia quet sang + vong nguoc ro hon --- */
+@keyframes ui-v7-radar-beam {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.ui-v4-radar-sweep {
+  background: conic-gradient(from 0deg, rgba(45, 212, 191, 0.34), rgba(56, 189, 248, 0.14) 18%, transparent 32%, transparent 52%, rgba(249, 115, 22, 0.2) 64%, transparent 78%) !important;
+  animation: ui-v7-radar-beam 5.2s linear infinite !important;
+}
+.ui-v4-admin::before { animation-duration: 9s !important; }
+.ui-v4-stat b, .ui-v4-stat strong { animation: ui-v6-stat-glow 1.9s ease-in-out infinite; }
+.ui-v4-bar-fill, .ui-v4-chart-bar { position: relative; overflow: hidden; }
+.ui-v4-bar-fill::after, .ui-v4-chart-bar::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.75) 50%, transparent 80%);
+  transform: translateX(-110%);
+  animation: ui-v7-bar-shine 2.1s ease-in-out infinite;
+}
+@keyframes ui-v7-bar-shine {
+  0% { transform: translateX(-110%); }
+  55%, 100% { transform: translateX(110%); }
+}
+.ui-v4-queue-card { position: relative; }
+.ui-v4-queue-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px;
+  background: conic-gradient(from var(--v7a, 0deg), transparent 0 68%, rgba(56,189,248,0.95) 82%, rgba(45,212,191,0.95) 92%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.ui-v4-queue-card:hover::before { opacity: 1; animation: ui-v7-border-run 1.6s linear infinite; }
+@property --v7a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes ui-v7-border-run { to { --v7a: 360deg; } }
+
+/* --- Chatbot + toast + popup bung manh hon --- */
+@keyframes ui-v7-chat-spring {
+  0% { opacity: 0; transform: perspective(880px) rotateX(24deg) translateY(84px) scale(0.78); }
+  56% { opacity: 1; transform: perspective(880px) rotateX(-5deg) translateY(-11px) scale(1.035); }
+  80% { transform: perspective(880px) rotateX(2deg) translateY(4px) scale(0.995); }
+  100% { opacity: 1; transform: none; }
+}
+.modal-pop { animation: ui-v7-chat-spring 0.78s cubic-bezier(0.22, 1.4, 0.36, 1) backwards; }
+@keyframes ui-v7-toast-in {
+  0% { opacity: 0; transform: translateX(-70px) translateY(34px) scale(0.8) rotate(-4deg); }
+  56% { opacity: 1; transform: translateX(9px) translateY(-7px) scale(1.06) rotate(1.4deg); }
+  80% { transform: translateX(-3px) translateY(3px) scale(0.99); }
+  100% { opacity: 1; transform: none; }
+}
+.toast-glow { animation: ui-v7-toast-in 0.82s cubic-bezier(0.22, 1.45, 0.36, 1) backwards; overflow: hidden; }
+.toast-glow::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+  background: linear-gradient(90deg, #38bdf8, #2dd4bf, #f97316);
+  transform-origin: 0 50%;
+  animation: ui-v7-toast-bar 4.2s linear forwards;
+}
+@keyframes ui-v7-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.leaflet-popup-content-wrapper { animation: ui-v7-chat-spring 0.62s cubic-bezier(0.22, 1.45, 0.36, 1) backwards; }
+
+/* --- Auth: o nhap phong + vien sang chay vong, nut hat ban tu JS --- */
+.auth-input:focus, .input-pretty:focus { transform: scale(1.025); }
+.auth-input, .input-pretty { transition: transform 0.3s cubic-bezier(0.22, 1.5, 0.36, 1), box-shadow 0.3s ease, border-color 0.25s ease; }
+@keyframes ui-v7-shake {
+  0%, 100% { transform: translateX(0); }
+  14% { transform: translateX(-11px) rotate(-0.7deg); }
+  30% { transform: translateX(10px) rotate(0.7deg); }
+  46% { transform: translateX(-8px); }
+  62% { transform: translateX(7px); }
+  78% { transform: translateX(-4px); }
+}
+[class*="error"], .auth-error { animation: ui-v7-shake 0.62s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+/* --- Mascot + dock nay so le lien tuc nhe --- */
+@keyframes ui-v7-mascot-orbit {
+  0%, 100% { transform: translateY(3px) translateX(-6px) rotateY(-30deg) rotateZ(-6deg) scale(1); }
+  33% { transform: translateY(-17px) translateX(4px) rotateY(16deg) rotateZ(3deg) scale(1.08); }
+  66% { transform: translateY(-8px) translateX(7px) rotateY(32deg) rotateZ(6deg) scale(1.04); }
+}
+.ui-v2-mascot, .intro-hero-mascot, .ui-v4-guide-mascot, .ui-v4-side-mascot { display: inline-block; animation: ui-v7-mascot-orbit 3.4s ease-in-out infinite; }
+.ui-v4-speech { animation: ui-v6-speech-bounce 2.6s ease-in-out infinite; }
+@keyframes ui-v7-dock-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.ui-v3 .ui-v2-dock > *, .ui-v3-dock > * { animation: ui-v7-dock-bob 2.3s ease-in-out infinite; }
+.ui-v3 .ui-v2-dock > *:nth-child(2), .ui-v3-dock > *:nth-child(2) { animation-delay: 0.28s; }
+.ui-v3 .ui-v2-dock > *:nth-child(3), .ui-v3-dock > *:nth-child(3) { animation-delay: 0.56s; }
+.ui-v6-particles span { animation-duration: 6.5s !important; }
+
+/* --- Gioi thieu: parallax sau hon --- */
+.ui-v3-intro .intro-hero-mascot { translate: calc(var(--par-x, 0) * 26px) calc(var(--par-y, 0) * 15px); }
+.ui-v3-intro .intro-stat-chip { translate: calc(var(--par-x, 0) * 15px) calc(var(--par-y, 0) * 9px); }
+.intro-team-card:hover { transform: perspective(760px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-11px) scale(1.05); }
+
+/* --- Dien thoai: giam hat/vet, giu nay/lo xo --- */
+@media (max-width: 860px) {
+  .ui-v7-cursor-ring, .ui-v7-trail-dot { display: none !important; }
+  .ui-v6-particles span:nth-child(n+19) { display: none; }
+  .flood-pin-dot, .ui-v4-pin b { animation-duration: 2.1s !important; }
+}
+
+/* --- Giam chuyen dong: tat toan bo lop ban 7 --- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-v7-splash, .ui-v7-cursor-ring, .ui-v7-trail-dot, .ui-v7-burst-drop,
+  .ui-v7-scroll-progress { display: none !important; }
+  .ui-v7-word, .flood-pin::before, .flood-pin::after, .ui-v4-pin::before,
+  .ui-v4-pin::after, .ui-v4-queue-card::before, .toast-glow::after,
+  .ui-v4-bar-fill::after, .ui-v4-chart-bar::after {
+    animation: none !important; transition: none !important;
+  }
+  .ui-v2 *, .ui-v3 *, .ui-v3-auth *, .ui-v4-admin *, .ui-v3-intro *,
+  .flood-pin-dot, .flood-pin-halo, .modal-pop, .toast-glow {
+    animation: none !important; transition: none !important;
+  }
+  .report-card:hover, .ui-v3-bento-tile:hover, .ui-v4-stat:hover,
+  .ui-v4-queue-card:hover, .intro-team-card:hover, .btn-cta:hover, .btn-neon:hover {
+    transform: none !important; translate: none !important;
+  }
+}
