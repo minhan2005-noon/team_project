@@ -26,6 +26,10 @@ export default function UiMotion() {
 
     const doc = document.documentElement;
     const timers: number[] = [];
+    /* Quản trị dễ di chuột (21/12/2026): giữ animation nền/radar,
+       nhưng tắt vòng sáng/vệt con trỏ, hút chuột, nghiêng thẻ và
+       parallax trong admin để nút/thẻ đứng yên khi thao tác. */
+    const isAdminPage = window.location.pathname.startsWith("/admin") || window.location.pathname === "/" || window.location.pathname.startsWith("/login");
 
     /* --- Bản 7: màn chuyển cảnh giọt nước khi tải trang ---
        Lớp phủ sóng lan ngắn rồi tự gỡ, không chặn thao tác (pointer
@@ -101,7 +105,7 @@ export default function UiMotion() {
     let ringY = -100;
     let ringRaf = 0;
     let lastTrail = 0;
-    if (finePointer.matches) {
+    if (finePointer.matches && !isAdminPage) {
       cursorRing = document.createElement("div");
       cursorRing.className = "ui-v7-cursor-ring ui-v8-cursor-ring ui-v9-cursor-ring";
       cursorRing.setAttribute("aria-hidden", "true");
@@ -147,7 +151,7 @@ export default function UiMotion() {
       const particles = document.createElement("div");
       particles.className = "ui-particles ui-v6-particles ui-v8-particles ui-v9-particles";
       particles.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < 96; i += 1) {
+      for (let i = 0; i < (isAdminPage ? 28 : 96); i += 1) {
         const dot = document.createElement("span");
         dot.style.left = `${(i * 37 + 11) % 100}%`;
         dot.style.animationDelay = `${-(i % 17) * 1.1}s`;
@@ -199,6 +203,7 @@ export default function UiMotion() {
       magnet = null;
     }
     function applyMagnet(event: PointerEvent) {
+      if (isAdminPage) { resetMagnet(); return; }
       const target = (event.target as HTMLElement | null)?.closest?.(
         MAGNET_SELECTOR,
       ) as HTMLElement | null;
@@ -223,8 +228,8 @@ export default function UiMotion() {
          từng lớp theo độ sâu ở mọi trang (dùng thuộc tính translate
          riêng, không đè transform của animation vào trang, không
          đụng lớp tile bản đồ). */
-      const parX = (event.clientX / window.innerWidth - 0.5) * 2;
-      const parY = (event.clientY / window.innerHeight - 0.5) * 2;
+      const parX = isAdminPage ? 0 : (event.clientX / window.innerWidth - 0.5) * 2;
+      const parY = isAdminPage ? 0 : (event.clientY / window.innerHeight - 0.5) * 2;
       doc.style.setProperty("--par-x", parX.toFixed(3));
       doc.style.setProperty("--par-y", parY.toFixed(3));
       if (cursorRing) {
@@ -243,7 +248,7 @@ export default function UiMotion() {
       ) as HTMLElement | null;
       /* Thẻ bento/chi tiết nằm trong khung bản đồ vẫn nghiêng được;
          chỉ ghim/nút điều khiển bản đồ không thuộc TILT_SELECTOR. */
-      if (!target) {
+      if (!target || isAdminPage || target.closest(".ui-v4-admin")) {
         resetTilt();
         return;
       }
@@ -281,7 +286,7 @@ export default function UiMotion() {
         /* Bản 8: bấm nền trống có sóng lan giọt nước (không chặn
            thao tác, không gắn lên bản đồ để kéo/zoom không bị che). */
         const t = event.target as HTMLElement | null;
-        if (t && !t.closest(".leaflet-container") && !t.closest("input, textarea, select, a")) {
+        if (t && !isAdminPage && !t.closest(".leaflet-container") && !t.closest("input, textarea, select, a")) {
           const wave = document.createElement("span");
           wave.className = "ui-v8-click-wave ui-v9-click-wave";
           wave.style.left = `${event.clientX}px`;
@@ -313,7 +318,7 @@ export default function UiMotion() {
       button.appendChild(ripple);
       window.setTimeout(() => ripple.remove(), 800);
       /* Bản 7: hạt giọt nước bắn ra khi bấm nút chính. */
-      if (button.matches(".btn-cta, .btn-neon, .ui-v2-chat")) {
+      if (!isAdminPage && button.matches(".btn-cta, .btn-neon, .ui-v2-chat")) {
         burst(event.clientX || rect.left + rect.width / 2, event.clientY || rect.top + rect.height / 2, 26);
       }
     }
