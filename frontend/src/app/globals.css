@@ -5789,3 +5789,101 @@ body {
 .ui-fragma-map .ui-v3-sheet .glass, .ui-fragma-map .ui-v3-sheet .bg-bg {
   background: rgba(10,38,36,.94) !important; color: #f0fdfa !important; border-color: var(--fragma-line) !important;
 }
+
+/* Chu bot choi: trang nga/xam sang diu, nhan lime/cyan/cam mem hon,
+   bo phat sang quanh chu. Giu tuong phan du doc, tuong tac dung yen. */
+.ui-fragma-admin, .ui-fragma-map, .ui-fragma-auth {
+  --fragma-lime: #a9c98a;
+  --fragma-cyan: #82c7bd;
+  --fragma-orange: #dfa06f;
+  --fragma-line: rgba(130,199,189,.20);
+  --soft-text: #e3ebe8;
+  --soft-heading: #edf2ef;
+  --soft-muted: #aebfba;
+  --soft-faint: #93a8a2;
+  color: var(--soft-text);
+}
+.ui-fragma-admin *, .ui-fragma-map *, .ui-fragma-auth * { text-shadow: none !important; }
+.ui-fragma-admin h1, .ui-fragma-admin h2, .ui-fragma-admin h3,
+.ui-fragma-map h1, .ui-fragma-map h2, .ui-fragma-map h3,
+.ui-fragma-auth h1, .ui-fragma-auth h2, .ui-fragma-auth h3,
+.ui-fragma-topbar strong, .ui-fragma-map .text-ink,
+.ui-fragma-map .ui-v3-sheet h2, .ui-fragma-map .ui-v3-sheet h3 {
+  color: var(--soft-heading) !important;
+}
+.ui-fragma-admin .ui-v4-side-brand h1, .ui-fragma-admin .ui-v4-speech,
+.ui-fragma-admin .card, .ui-fragma-admin main li,
+.ui-fragma-map .glass, .ui-fragma-map .ui-v3-sheet, .ui-fragma-map .ui-v2-panel,
+.ui-fragma-map .ui-v3-bento-tile, .ui-fragma-map .ui-v2-detail,
+.ui-fragma-auth .ui-v3-auth-card, .ui-fragma-auth .ui-v3-auth-form,
+.ui-fragma-auth .auth-welcome { color: var(--soft-text) !important; }
+.ui-fragma-admin .ui-v4-side-brand p, .ui-fragma-admin .ui-v4-stat span,
+.ui-fragma-map .ui-v3-bento-label { color: #9fc6ba !important; }
+.ui-fragma-admin .ui-v4-stat small, .ui-fragma-admin .text-muted,
+.ui-fragma-map .ui-v3-bento-sub, .ui-fragma-map .text-muted,
+.ui-fragma-auth .text-muted { color: var(--soft-muted) !important; }
+.ui-fragma-admin .ui-v4-stat strong, .ui-fragma-map .ui-v3-bento-value {
+  color: var(--soft-heading) !important; font-weight: 800 !important;
+}
+.ui-fragma-admin .ui-v4-stat.tone-orange strong { color: #e3ac7d !important; }
+.ui-fragma-admin .ui-v4-stat.tone-sky strong { color: #93ccc2 !important; }
+.ui-fragma-admin .ui-v4-stat.tone-teal strong,
+.ui-fragma-admin .ui-v4-stat.tone-mint strong { color: #b3cf98 !important; }
+.ui-fragma-kicker { color: #b3cf98 !important; }
+.ui-fragma-live, .ui-fragma-map .ui-v2-live {
+  color: #c9dcb4 !important; border-color: rgba(169,201,138,.38) !important;
+  background: rgba(120,150,90,.14) !important;
+}
+.ui-fragma-live i { background: #a9c98a; box-shadow: none; }
+.ui-fragma-rail a, .ui-fragma-admin .ui-v4-ghost-btn,
+.ui-fragma-map .ui-v2-tabs button, .ui-fragma-map .ui-v2-segment button,
+.ui-fragma-auth .ui-v3-auth-back { color: #cfddd8 !important; }
+.ui-fragma-nav-icon, .ui-fragma-auth .auth-welcome-feature-icon { color: #b3cf98; }
+.ui-fragma-auth .auth-field-icon { color: #93ccc2; }
+.ui-fragma-pending-dot { background: #dfa06f; box-shadow: none; }
+.ui-fragma-approve { background: linear-gradient(90deg, #7d9b5e, #4f8a72) !important; border-color: rgba(169,201,138,.45); color: #f2f6ee !important; }
+.ui-fragma-approve:hover { filter: brightness(1.06); }
+.ui-fragma-reject { color: #e8c4c4 !important; border-color: rgba(216,140,140,.5); }
+.ui-fragma-admin input, .ui-fragma-admin textarea, .ui-fragma-admin select,
+.ui-fragma-map input, .ui-fragma-map textarea, .ui-fragma-map select,
+.ui-fragma-auth .auth-input { color: var(--soft-text) !important; }
+.ui-fragma-admin input::placeholder, .ui-fragma-admin textarea::placeholder,
+.ui-fragma-map input::placeholder, .ui-fragma-auth .auth-input::placeholder { color: var(--soft-faint); }
+.ui-fragma-auth .auth-input:focus { border-color: rgba(169,201,138,.65) !important; box-shadow: 0 0 0 3px rgba(169,201,138,.16); }
+.ui-fragma-auth .btn-neon { background: linear-gradient(90deg, #7d9b5e, #4f8a72) !important; color: #f2f6ee !important; }
+.ui-fragma-auth .auth-welcome-feature { color: #d5e2dd !important; }
+.ui-fragma-admin .ui-v4-bar-row { color: #d5e2dd; }
+.ui-fragma-admin .ui-v4-bar-track i { background: linear-gradient(90deg, #6fae9f, #a9c98a) !important; }
+.ui-fragma-admin .ui-v4-bar-track.is-rain i { background: linear-gradient(90deg, #7aa7bd, #82c7bd) !important; }
+/* The du bao mua va the sang trong panel ban do: chu dam ro, khong nhat */
+.ui-fragma-map .ui-v3-sheet .bg-white, .ui-fragma-map .ui-v3-sheet [class*="bg-[#"],
+.ui-fragma-map .ui-v2-route .bg-white, .ui-fragma-map .ui-v3-sheet .glass,
+.ui-fragma-map .ui-v3-sheet .bg-bg { color: var(--soft-text) !important; }
+.ui-fragma-map .ui-v3-sheet p, .ui-fragma-map .ui-v3-sheet span,
+.ui-fragma-map .ui-v3-sheet li { color: #c3d2cc; }
+.ui-fragma-map .ui-v3-sheet .text-muted, .ui-fragma-map .ui-v3-sheet [class*="text-slate"],
+.ui-fragma-map .ui-v3-sheet [class*="text-gray"] { color: var(--soft-muted) !important; }
+/* Tieu de dang nhap hien tron, khong cat chu cuoi o man rong */
+.ui-fragma-auth .auth-welcome h2 {
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  padding-right: 6px;
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.18;
+  letter-spacing: -.01em;
+}
+.ui-fragma-auth .auth-welcome .ui-v8-word { display: inline-block; white-space: nowrap; }
+/* Sua not: tieu de dang nhap trang nga (thang rule #fff cu),
+   the du bao mua trong panel ban do nen toi chu ro. */
+.ui-fragma-auth .auth-welcome h2, .ui-fragma-auth .ui-v3-auth-form h1 {
+  color: var(--soft-heading) !important;
+}
+.ui-fragma-map .flood-scroll > div {
+  background: rgba(10,38,36,.94) !important;
+  color: var(--soft-text) !important;
+  border-color: var(--fragma-line) !important;
+}
+.ui-fragma-map .flood-scroll p { color: #c3d2cc; }
+.ui-fragma-map .flood-scroll .text-muted { color: var(--soft-muted) !important; }
+.ui-fragma-map .flood-scroll .font-bold { color: var(--soft-heading); }
