@@ -979,7 +979,7 @@ export default function FloodApp() {
   return (
     <div
       className={
-        "map-dark map-page-bg ui-v2 flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
+        "map-dark map-page-bg ui-v2 ui-v3 flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
         (pageEntering ? " page-entering" : "")
       }
     >
@@ -987,12 +987,43 @@ export default function FloodApp() {
         user={session?.user ? { name: session.user.name, email: session.user.email } : null}
         isAdmin={isAdmin}
       />
+      {/* Ban 3 (21/12/2026): hang bento dieu hanh o thanh tren — so THAT
+          tu bao cao trong khung ban do dang xem (reports + inMapBounds),
+          khong bia so. Chi trinh bay, khong doi logic/du lieu. */}
+      {(() => {
+        const inView = reports.filter((r) => inMapBounds(r, mapBounds, mapCenter));
+        const activeInView = inView.filter((r) => !r.hidden && (r.status ?? "ACTIVE") === "ACTIVE");
+        const resolvedInView = inView.filter((r) => r.status === "RESOLVED");
+        const deepestCm = activeInView.length ? Math.max(...activeInView.map((r) => r.waterLevelCm)) : null;
+        const tiles = [
+          { label: "Đang ngập", value: String(activeInView.length), sub: "điểm trong khung xem", tone: "tone-sky" },
+          { label: "Sâu nhất", value: deepestCm === null ? "—" : deepestCm + " cm", sub: "mức nước dân báo", tone: "tone-orange" },
+          { label: "Đã rút", value: String(resolvedInView.length), sub: "điểm trong khung xem", tone: "tone-teal" },
+          {
+            label: "Cập nhật",
+            value: lastSync ? new Date(lastSync).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "—",
+            sub: !liveOn ? "đã tạm dừng" : loadError ? "mất kết nối" : lastSync ? "trực tiếp" : "đang tải",
+            tone: "tone-violet",
+          },
+        ];
+        return (
+          <div className="ui-v3-bento" role="group" aria-label="Số liệu ngập trong khung bản đồ đang xem">
+            {tiles.map((t) => (
+              <div key={t.label} className={"ui-v3-bento-tile " + t.tone}>
+                <span className="ui-v3-bento-label">{t.label}</span>
+                <span className="ui-v3-bento-value">{t.value}</span>
+                <span className="ui-v3-bento-sub">{t.sub}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       <div className="ui-v2-stage flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-5">
         {/* Tam chan duoi tren dien thoai (08/12/2026): duoi lg thi aside
             noi co dinh day man hinh (z-40: tren ban do, duoi khung
             modal z-50), mac dinh thu gon chi hien tay cam + tab + nut
             bao; mo rong toi da 80dvh. Tren desktop giu sidebar nhu cu. */}
-        <aside className="glass ui-v2-panel order-2 flex min-h-0 w-full flex-none flex-col overflow-hidden rounded-[26px] max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[80dvh] max-lg:rounded-b-none lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
+        <aside className="glass ui-v2-panel ui-v3-sheet order-2 flex min-h-0 w-full flex-none flex-col overflow-hidden rounded-[26px] max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[80dvh] max-lg:rounded-b-none lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
           <button
             type="button"
             aria-label={sheetExpanded ? "Thu gọn bảng" : "Mở rộng bảng"}
@@ -1027,15 +1058,14 @@ export default function FloodApp() {
                   loc danh sach + bo dem — khong lien quan o tim dia
                   diem tren ban do, go o tren khong lam mat ghimm. */}
               <div className="mt-3 flex items-center gap-2 rounded-[14px] border border-line bg-white px-3 py-2">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.65" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="10" cy="10" r="6" />
-                  <path d="m15 15 6 6" />
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5Z" />
                 </svg>
                 <input
                   value={listQuery}
                   onChange={(e) => setListQuery(e.target.value)}
-                  placeholder="Tìm trong danh sách điểm ngập…"
-                  aria-label="Tìm trong danh sách điểm ngập"
+                  placeholder="Lọc danh sách điểm ngập…"
+                  aria-label="Lọc danh sách điểm ngập"
                   autoComplete="off"
                   className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-[#587286]"
                 />
@@ -1043,7 +1073,7 @@ export default function FloodApp() {
                   <button
                     type="button"
                     onClick={() => setListQuery("")}
-                    aria-label="Xóa tìm kiếm trong danh sách"
+                    aria-label="Xóa lọc danh sách"
                     className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EDF5F7] text-xs font-bold text-[#587286] hover:text-ink"
                   >
                     ×
@@ -1409,7 +1439,7 @@ export default function FloodApp() {
           </div>
           {/* Chan sidebar (theo mau): nut bao day du cam gradient + muc
               mo khung chat "Hoi Giot Nho". */}
-          <div className="ui-v2-dock shrink-0 px-5 pb-5 pt-3">
+          <div className="ui-v2-dock ui-v3-dock shrink-0 px-5 pb-5 pt-3">
             <button
               type="button"
               onClick={startReport}

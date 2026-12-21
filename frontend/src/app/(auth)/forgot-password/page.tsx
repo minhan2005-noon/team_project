@@ -149,11 +149,11 @@ export default function ForgotPasswordPage() {
 
   return (
     <div
-      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
+      className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card ui-v3-auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
     >
       <div className="grid sm:grid-cols-[1fr_1.15fr]">
         <AuthWelcomePanel />
-        <div className="p-6 sm:p-8">
+        <div className="ui-v3-auth-form p-6 sm:p-8">
           <div className="flex flex-col items-center text-center">
             <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

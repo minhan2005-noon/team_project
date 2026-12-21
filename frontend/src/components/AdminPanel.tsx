@@ -214,9 +214,9 @@ export default function AdminPanel({ userName }: { userName: string }) {
   }
 
   return (
-    <div className="bg-decor min-h-dvh font-sans text-ink">
-      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
-        <DropMascot size={48} />
+    <div className="bg-decor ui-v3-admin min-h-dvh font-sans text-ink">
+      <header className="ui-v3-admin-head mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
+        <span className="ui-v3-admin-mascot"><DropMascot size={48} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="title-gradient text-2xl font-extrabold tracking-tight">Trang quản trị</h1>
           <p className="text-sm text-muted">
@@ -238,7 +238,29 @@ export default function AdminPanel({ userName }: { userName: string }) {
         </button>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
+      <main className="ui-v3-admin-main mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
+        {/* Ban 3: hang bento dieu hanh — so that tu chinh du lieu trang
+            quan tri dang tai (hang doi duyet, bao cao dang ngap, bi tu
+            choi, muc nuoc sau nhat). Chi trinh bay. */}
+        <div className="ui-v3-admin-bento" role="group" aria-label="Số liệu quản trị">
+          {[
+            { label: "Chờ duyệt", value: String(pendingReports.length), sub: "báo cáo trong hàng đợi", tone: "tone-orange" },
+            { label: "Đang ngập", value: String(activeReports.length), sub: "điểm đã duyệt, đang hiện", tone: "tone-sky" },
+            { label: "Bị từ chối", value: String(rejectedReports.length), sub: "xem lại và duyệt lại được", tone: "tone-violet" },
+            {
+              label: "Sâu nhất",
+              value: activeReports.length ? Math.max(...activeReports.map((r) => r.waterLevelCm)) + " cm" : "—",
+              sub: "mức nước dân báo",
+              tone: "tone-teal",
+            },
+          ].map((t) => (
+            <div key={t.label} className={"ui-v3-bento-tile " + t.tone}>
+              <span className="ui-v3-bento-label">{t.label}</span>
+              <span className="ui-v3-bento-value">{t.value}</span>
+              <span className="ui-v3-bento-sub">{t.sub}</span>
+            </div>
+          ))}
+        </div>
         <section className="card overflow-hidden rounded-2xl border border-line bg-white">
           <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Báo cáo đang chờ duyệt ({pendingReports.length})</h2>

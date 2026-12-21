@@ -75,9 +75,9 @@ export default function InsightsPanel({
   const risk = insights ? RISK_STYLE[insights.riskLevel] : null;
 
   return (
-    <div className="flood-scroll min-h-0 flex-1 overflow-y-auto p-4">
+    <div className="flood-scroll ui-v3-insights min-h-0 flex-1 overflow-y-auto p-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex rounded-full border border-line bg-bg p-0.5 text-xs font-bold">
+        <div className="ui-v3-seg flex rounded-full border border-line bg-bg p-0.5 text-xs font-bold">
           <button
             type="button"
             onClick={() => setSection("ai")}
@@ -128,7 +128,7 @@ export default function InsightsPanel({
             <p className="mt-2 text-xs leading-relaxed">{insights.advisory}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="ui-v3-statgrid grid grid-cols-2 gap-2">
             <div className="rounded-xl border border-line bg-bg p-3">
               <p className="text-[11px] font-semibold uppercase text-muted">Đang ngập</p>
               <p className="mt-0.5 text-xl font-extrabold text-sky-600">{insights.totalActive}</p>
@@ -228,7 +228,7 @@ export default function InsightsPanel({
 
       {section === "security" && audit ? (
         <div className="mt-4 space-y-3">
-          <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3.5">
+          <div className="ui-v3-shield rounded-2xl border border-sky-200 bg-sky-50 p-3.5">
             <p className="text-xs font-extrabold text-sky-700">Lá chắn bảo mật đa tầng đang hoạt động</p>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
               {audit.securityControls.ssrfProtection ? (
@@ -247,7 +247,7 @@ export default function InsightsPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="ui-v3-statgrid ui-v3-statgrid-3 grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-line bg-bg p-2.5 text-center">
               <p className="text-[10px] font-semibold uppercase text-muted">Tổng sự kiện</p>
               <p className="mt-0.5 text-lg font-extrabold text-ink">{audit.summary.totalEvents}</p>

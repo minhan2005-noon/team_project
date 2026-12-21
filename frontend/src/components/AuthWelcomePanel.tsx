@@ -60,7 +60,7 @@ function FeatureIcon({ kind }: { kind: string }) {
 
 export default function AuthWelcomePanel() {
   return (
-    <div className="auth-welcome flex flex-col justify-center gap-5 rounded-t-[22px] p-6 sm:rounded-l-[22px] sm:rounded-tr-none sm:p-8">
+    <div className="auth-welcome ui-v3-welcome flex flex-col justify-center gap-5 rounded-t-[22px] p-6 sm:rounded-l-[22px] sm:rounded-tr-none sm:p-8">
       <div className="intro-hero-mascot relative w-max">
         <DropMascot size={88} />
       </div>
@@ -73,7 +73,7 @@ export default function AuthWelcomePanel() {
           Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem.
         </p>
       </div>
-      <ul className="relative hidden space-y-2.5 sm:block">
+      <ul className="ui-v3-welcome-bento relative hidden space-y-2.5 sm:block">
         {FEATURES.map((f) => (
           <li key={f.title} className="auth-welcome-feature">
             <span className="auth-welcome-feature-icon">

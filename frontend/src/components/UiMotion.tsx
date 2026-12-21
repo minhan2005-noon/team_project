@@ -36,7 +36,7 @@ export default function UiMotion() {
     }
 
     const TILT_SELECTOR =
-      ".report-card, .row-selected, .stat-card, .intro-team-card, .card, .ui-v2-detail";
+      ".report-card, .row-selected, .stat-card, .intro-team-card, .card, .ui-v2-detail, .ui-v3-bento-tile, .auth-welcome-feature, .ui-v3-admin .card, .intro-ring-card";
     let tilted: HTMLElement | null = null;
     let raf = 0;
     let lastEvent: PointerEvent | null = null;
@@ -93,7 +93,7 @@ export default function UiMotion() {
 
     function onClick(event: MouseEvent) {
       const button = (event.target as HTMLElement | null)?.closest?.(
-        ".btn-cta, .btn-neon, .chat-fab, .ui-v2-chat, .ui-v2-tabs button, .ui-v2-segment button",
+        ".btn-cta, .btn-neon, .chat-fab, .ui-v2-chat, .ui-v2-tabs button, .ui-v2-segment button, .ui-v3-admin button, .ui-v3-intro a",
       ) as HTMLElement | null;
       if (!button || button.hasAttribute("disabled")) return;
       const rect = button.getBoundingClientRect();
