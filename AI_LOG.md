@@ -63,6 +63,8 @@ Ngày 21/12/2026, sau khi bản sửa trên lên production, kiểm tra live th�
 
 - 21/12/2026: sửa nút giọt kính nước sáng/tối quản trị bị thừa ra ngoài (thanh 156×52, giọt 38px, kẹp tràn, bỏ vệt trắng đáy), chụp ảnh sáng/tối xem trước, chưa merge.
 
+- 21/12/2026: sửa tiếp nút giọt sáng/tối quản trị vẫn thừa ra ngoài cả sáng/tối và viền trắng đứt gãy (thanh 160×54, giọt 34px lề 9–10px, bỏ clip-path, viền liền 2px phủ trên cùng, giảm bóng/vệt đáy), chụp cận cảnh sáng/tối/đang lao xem trước, chưa merge.
+
 Cách tôi kiểm soát AI: chia việc thành từng hạng mục nhỏ, mỗi hạng mục một nhánh và một pull request riêng, chỉ merge khi kiểm tra tự động xanh, sau merge kiểm tra lại trên production bằng đúng thao tác đã từng lỗi. Ví dụ lỗi AI gây ra mà tôi phát hiện qua kiểm tra thực tế: nút báo nhanh bị cắt hiển thị trên mobile do xung đột thuộc tính vị trí, và tọa độ xác nhận tại chỗ từng bị lưu trái với thiết kế, sau đó đã sửa và loại bỏ cột lưu tọa độ.
 
 Tôi không đưa mật khẩu, khóa bí mật hay dữ liệu cá nhân của người dùng vào AI để nộp bài. Các thông tin đăng nhập demo được nộp riêng theo yêu cầu môn học, không ghi trong mã nguồn.

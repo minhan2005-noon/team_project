@@ -393,3 +393,7 @@ Sau khi bản sửa PR #118 lên production, kiểm tra live thật thấy chatb
 ## Sửa nút giọt kính nước bị thừa ra ngoài (21/12/2026, nhánh feature/nut-giot-gon)
 
 Nút chuyển sáng/tối quản trị bị giọt phình vượt chiều cao thanh và vệt trắng lòi phía dưới. Sửa chỉ giao diện nút: thanh cố định 156×52px, giọt 38px nằm trong, kẹp tràn cứng bằng overflow/clip-path/contain, bóng và vệt sáng thu vào trong thanh, bỏ bóng ngoài và vệt trắng đáy, biên độ phình khi lao giảm để giọt không vượt mép, điện thoại giữ cùng kích thước thay vì co thanh lệch tọa độ. Giữ nguyên giọt kính nước, trái sáng phải tối, lao đập tóe một đợt rồi dính đích, mặt trời đi xuống, lựa chọn lưu lại. Chưa merge, chờ xem ảnh trước.
+
+## Sửa nút giọt thừa + viền đứt gãy (21/12/2026, nhánh feature/nut-giot-vien)
+
+Bản gọn trước vẫn bị phản hồi giọt thừa ra ngoài ở cả sáng và tối, viền trắng quanh thanh đứt gãy. Sửa chỉ giao diện nút: thanh 160×54px, giọt thu còn 34px với lề 9–10px mọi phía (kể cả lúc phình khi lao vẫn nằm trong), bỏ clip-path/contain làm gãy viền ở góc cong, viền liền mạch 2px phủ trên cùng toàn bộ chu vi (sáng dùng viền xanh đậm rõ khung, tối dùng viền trắng), giảm bóng ngoài và vệt sáng đáy để không bị cắt thành vệt thừa. Giữ giọt kính nước, trái sáng phải tối, lao đập tóe một đợt rồi dính đích, mặt trời đi xuống, lựa chọn lưu lại, mặc định tối. Chưa merge, chờ xem ảnh cận cảnh trước.
