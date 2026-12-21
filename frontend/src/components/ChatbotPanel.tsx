@@ -126,7 +126,7 @@ export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocu
   }
 
   return (
-    <div className="modal-pop glass fixed bottom-6 right-6 z-50 flex h-[min(70vh,540px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-[24px] text-ink max-lg:bottom-[168px]">
+    <div className="chat-panel modal-pop glass fixed bottom-6 right-6 z-50 flex h-[min(70vh,540px)] w-[min(92vw,380px)] flex-col overflow-hidden rounded-[24px] text-ink max-lg:bottom-[168px]">
       <div className="section-head-grad flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
         <div>
           <p className="text-sm font-bold text-sky-700">Trợ lý bản đồ ngập</p>
@@ -156,7 +156,7 @@ export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocu
       </div>
 
       {!loggedIn ? (
-        <p className="shrink-0 border-b border-line bg-sky-50 px-4 py-2 text-xs leading-relaxed text-sky-700">
+        <p className="chat-guest shrink-0 border-b border-line bg-sky-50 px-4 py-2 text-xs leading-relaxed text-sky-700">
           Bạn đang xem bản rút gọn. <a className="font-bold underline" href="/login">Đăng nhập</a> để hỏi trợ lý mọi câu hỏi.
         </p>
       ) : null}
@@ -198,7 +198,7 @@ export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocu
         ))}
         {busy ? (
           <div className="flex justify-start">
-            <div className="rounded-2xl bg-slate-100 px-3 py-2 text-sm text-muted">Đang trả lời...</div>
+            <div className="chat-busy rounded-2xl bg-slate-100 px-3 py-2 text-sm text-muted">Đang trả lời...</div>
           </div>
         ) : null}
       </div>
@@ -210,7 +210,7 @@ export default function ChatbotPanel({ reports, visibleReports, loggedIn, onFocu
               key={s}
               type="button"
               onClick={() => void send(s)}
-              className="rounded-full border border-sky-300 px-2.5 py-1 text-xs text-sky-700 hover:bg-sky-50"
+              className="chat-suggest rounded-full border border-sky-300 px-2.5 py-1 text-xs text-sky-700 hover:bg-sky-50"
             >
               {s}
             </button>
