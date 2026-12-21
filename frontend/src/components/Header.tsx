@@ -18,8 +18,8 @@ interface HeaderProps {
 export default function Header({ user, isAdmin }: HeaderProps) {
   const firstName = user?.name?.trim().split(/\s+/).pop() ?? "";
   return (
-    <header className="glass flex h-[76px] shrink-0 items-center gap-3 rounded-[24px] px-4">
-      <DropMascot size={54} />
+    <header className="glass ui-v2-topbar flex h-[76px] shrink-0 items-center gap-3 rounded-[24px] px-4">
+      <DropMascot size={54} className="ui-v2-mascot" />
       <div className="min-w-0 leading-tight">
         <h1 className="truncate text-[23px] font-bold leading-none text-ink">Bản đồ ngập</h1>
         <p className="mt-1 truncate text-xs text-[#587286]">Cùng nhau tránh đường ngập</p>

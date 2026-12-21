@@ -979,7 +979,7 @@ export default function FloodApp() {
   return (
     <div
       className={
-        "map-dark map-page-bg flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
+        "map-dark map-page-bg ui-v2 flex h-dvh flex-col gap-4 p-3 font-sans text-ink lg:h-dvh lg:gap-5 lg:p-6" +
         (pageEntering ? " page-entering" : "")
       }
     >
@@ -987,12 +987,12 @@ export default function FloodApp() {
         user={session?.user ? { name: session.user.name, email: session.user.email } : null}
         isAdmin={isAdmin}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-5">
+      <div className="ui-v2-stage flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-5">
         {/* Tam chan duoi tren dien thoai (08/12/2026): duoi lg thi aside
             noi co dinh day man hinh (z-40: tren ban do, duoi khung
             modal z-50), mac dinh thu gon chi hien tay cam + tab + nut
             bao; mo rong toi da 80dvh. Tren desktop giu sidebar nhu cu. */}
-        <aside className="glass order-2 flex min-h-0 w-full flex-none flex-col overflow-hidden rounded-[26px] max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[80dvh] max-lg:rounded-b-none lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
+        <aside className="glass ui-v2-panel order-2 flex min-h-0 w-full flex-none flex-col overflow-hidden rounded-[26px] max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[80dvh] max-lg:rounded-b-none lg:order-1 lg:w-[378px] lg:flex-none lg:shrink-0">
           <button
             type="button"
             aria-label={sheetExpanded ? "Thu gọn bảng" : "Mở rộng bảng"}
@@ -1020,7 +1020,7 @@ export default function FloodApp() {
             </a>
           ) : null}
           {sidebarTab === "list" ? (
-            <div className={"shrink-0 px-5 pb-1 pt-5" + (sheetExpanded ? "" : " max-lg:hidden")}>
+            <div className={"ui-v2-hero shrink-0 px-5 pb-1 pt-5" + (sheetExpanded ? "" : " max-lg:hidden")}>
               <h2 className="text-[22px] font-bold leading-tight text-ink">Quanh bạn lúc này</h2>
               <p className="mt-1 text-sm text-[#587286]">{locationLabel}</p>
               {/* Tim trong danh sach diem ngap (08/12/2026): o rieng, chi
@@ -1052,7 +1052,7 @@ export default function FloodApp() {
               </div>
             </div>
           ) : null}
-          <div className="flex shrink-0 items-end gap-4 px-5 pt-3">
+          <div className="ui-v2-tabs flex shrink-0 items-end gap-4 px-5 pt-3">
             <button
               type="button"
               onClick={() => selectTab("list")}
@@ -1104,7 +1104,7 @@ export default function FloodApp() {
               khien test e2e mobile khong thay chu "Truc tiep". Chi co 1 ban
               duy nhat cua dong nay tren trang (khong nhan doi) de Playwright
               getByText exact khong bi strict-mode violation. */}
-          <div className="mx-5 mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#E7EFF2] bg-white px-3 py-2">
+          <div className="ui-v2-live mx-5 mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-[#E7EFF2] bg-white px-3 py-2">
             <span className="relative flex h-2.5 w-2.5">
               {liveOn && !loadError && lastSync ? (
                 <>
@@ -1136,13 +1136,13 @@ export default function FloodApp() {
           </div>}
           {/* Noi dung tab (08/12/2026): tren dien thoai thi an khi tam chan
               thu gon, chi hien khi mo tam chan; tren desktop luon hien. */}
-          <div className={sheetExpanded ? "flex min-h-0 flex-1 flex-col" : "max-lg:hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"}>
+          <div className={"ui-v2-body " + (sheetExpanded ? "flex min-h-0 flex-1 flex-col" : "max-lg:hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}>
           {sidebarTab === "list" ? (
             <>
               {/* Chip loc trang thai (theo mau): 1 cum nen #EDF5F7 — Tat ca /
                   Dang ngap / Da rut. Chip dang chon thi chu dam mau ink. */}
-              <div className="shrink-0 px-5 pt-4">
-                <div className="flex items-center justify-between rounded-[14px] bg-[#EDF5F7] px-2 py-1">
+              <div className="ui-v2-filters shrink-0 px-5 pt-4">
+                <div className="ui-v2-segment flex items-center justify-between rounded-[14px] bg-[#EDF5F7] px-2 py-1">
                   {([
                     { key: "ALL", label: "Tất cả" },
                     { key: "ACTIVE", label: "Đang ngập" },
@@ -1225,7 +1225,7 @@ export default function FloodApp() {
               </div>
 
           {selected ? (
-            <div className="glass animate-fade-up mx-5 mt-4 rounded-[20px] p-4">
+            <div className="glass ui-v2-detail animate-fade-up mx-5 mt-4 rounded-[20px] p-4">
               {selected.photoUrl ? (
                 <img
                   src={selected.photoUrl}
@@ -1409,7 +1409,7 @@ export default function FloodApp() {
           </div>
           {/* Chan sidebar (theo mau): nut bao day du cam gradient + muc
               mo khung chat "Hoi Giot Nho". */}
-          <div className="shrink-0 px-5 pb-5 pt-3">
+          <div className="ui-v2-dock shrink-0 px-5 pb-5 pt-3">
             <button
               type="button"
               onClick={startReport}
@@ -1424,8 +1424,7 @@ export default function FloodApp() {
               type="button"
               onClick={() => setChatOpen(true)}
               className={
-                "mt-4 flex w-full items-center justify-between rounded-[16px] px-1 py-1 text-left transition hover:bg-[#F2FAF8]" +
-                (sheetExpanded ? "" : " max-lg:hidden")
+                "ui-v2-chat mt-4 flex w-full items-center justify-between rounded-[16px] px-1 py-1 text-left transition hover:bg-[#F2FAF8]"
               }
             >
               <span className="text-sm font-semibold text-ink">Hỏi Giọt Nhỏ</span>
@@ -1438,7 +1437,7 @@ export default function FloodApp() {
             (flex-1 trong khung con lai sau header, toi thieu 320px),
             tam chan duoi noi chong len phan duoi ban do thay vi chen
             ban do lai nhu truoc (44dvh). Tren desktop giu nguyen. */}
-        <main className="relative isolate order-1 min-h-0 min-w-0 flex-1 overflow-hidden rounded-[26px] max-lg:min-h-[320px] lg:order-2 lg:h-auto lg:flex-1">
+        <main className="ui-v2-map relative isolate order-1 min-h-0 min-w-0 flex-1 overflow-hidden rounded-[26px] max-lg:min-h-[320px] lg:order-2 lg:h-auto lg:flex-1">
           <FloodMap
             reports={filtered.filter((r) => !r.hidden)}
             query={query}
@@ -1499,7 +1498,7 @@ export default function FloodApp() {
               duoi ban do. Logic tuyen OSRM + xep hang tranh ngap giu
               nguyen — chi doi cach bo tri. */}
           {sidebarTab === "route" ? (
-            <div className="absolute left-3 right-3 top-3 z-[460] lg:left-3 lg:right-auto lg:w-[440px]">
+            <div className="ui-v2-route absolute left-3 right-3 top-3 z-[460] lg:left-3 lg:right-auto lg:w-[440px]">
               <div className="glass max-h-[52dvh] overflow-y-auto rounded-[22px] p-4 lg:max-h-[calc(100dvh-240px)]">
                 <div className="mb-1 flex items-center justify-between">
                   <h2 className="text-base font-bold text-ink">Tìm đường</h2>

@@ -438,7 +438,7 @@ export default function FloodMap({
       {suggestOpen && !routeOpen ? (
         <div className="fixed inset-0 z-[440]" aria-hidden="true" onClick={closeSuggestions} />
       ) : null}
-      <div className={"absolute left-3 right-3 top-3 z-[450] lg:left-3 lg:right-auto lg:w-[440px]" + (routeOpen ? " hidden" : "")}>
+      <div className={"ui-v2-search absolute left-3 right-3 top-3 z-[450] lg:left-3 lg:right-auto lg:w-[440px]" + (routeOpen ? " hidden" : "")}>
         <div className="glass flex h-[58px] items-center gap-2.5 rounded-[19px] px-4">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#587286" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="10" cy="10" r="6" />
@@ -527,7 +527,7 @@ export default function FloodMap({
 
       {/* Cum nut phai ban do (05/12/2026, theo mau): doi nen toi/sang
           (bieu tuong trang), phong to/thu nho, vi tri cua toi. */}
-      <div className={"absolute right-3 top-[76px] z-[450] flex flex-col gap-3 lg:top-3" + (routeOpen ? " max-lg:hidden" : "")}>
+      <div className={"ui-v2-controls absolute right-3 top-[76px] z-[450] flex flex-col gap-3 lg:top-3" + (routeOpen ? " max-lg:hidden" : "")}>
         <button
           type="button"
           onClick={() => setTileMode((m) => (m === "dark" ? "osm" : "dark"))}
@@ -585,7 +585,7 @@ export default function FloodMap({
           nang len 216px (tam chan duoi thu gon cao ~204px, so 168px
           cu bi tam chan che mat nut — xem probe 11/12/2026). */}
       {onToggleZones ? (
-        <div className="glass absolute bottom-10 left-3 z-[450] max-w-[calc(100%-24px)] rounded-full px-3 py-2 max-lg:bottom-[216px]">
+        <div className="glass ui-v2-zone absolute bottom-10 left-3 z-[450] max-w-[calc(100%-24px)] rounded-full px-3 py-2 max-lg:bottom-[216px]">
           <button
             type="button"
             role="switch"
