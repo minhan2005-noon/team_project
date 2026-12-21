@@ -6194,3 +6194,64 @@ body {
 .ui-fragma-admin.admin-theme-light .ui-fragma-live i { background: #65a30d; }
 .ui-fragma-admin.admin-theme-light .ui-fragma-nav-icon { color: #0f766e; }
 .ui-fragma-admin.admin-theme-light .ui-v4-bar-row { color: #17423d; }
+/* Sua chu chatbot + the sang tang hinh: nen toi Radar Command thi moi
+   be mat sang cu (dau hop chat, bong bong trang, dropdown bg-white,
+   modal .card) phai doi nen toi/chu sang nga ro, khong de chu sang
+   ke thua nam tren nen trang. Chu diu, khong phat sang. */
+.ui-fragma-map .chat-panel {
+  background: rgba(6, 26, 24, .97) !important;
+  border: 1px solid rgba(130, 199, 189, .28) !important;
+  color: var(--soft-text) !important;
+}
+.ui-fragma-map .chat-panel .section-head-grad {
+  background: linear-gradient(90deg, rgba(16, 54, 50, .95), rgba(10, 38, 36, .95)) !important;
+  border-color: rgba(130, 199, 189, .22) !important;
+}
+.ui-fragma-map .chat-panel .section-head-grad p:first-child { color: var(--soft-heading) !important; }
+.ui-fragma-map .chat-panel .text-muted { color: var(--soft-muted) !important; }
+.ui-fragma-map .chat-panel .section-head-grad button {
+  color: #cfddd8 !important; opacity: 1 !important; transform: none !important;
+}
+.ui-fragma-map .chat-panel .section-head-grad button:hover { background: rgba(45, 212, 191, .14) !important; color: var(--soft-heading) !important; }
+.ui-fragma-map .chat-panel .chat-guest {
+  background: rgba(20, 60, 56, .55) !important;
+  border-color: rgba(130, 199, 189, .22) !important;
+  color: #d5e2dd !important;
+}
+.ui-fragma-map .chat-panel .chat-guest a { color: #a9d6c9 !important; }
+.ui-fragma-map .chat-panel .bubble-bot {
+  background: rgba(13, 42, 39, .95) !important;
+  border: 1px solid rgba(130, 199, 189, .25) !important;
+  color: #e6efec !important;
+  box-shadow: none;
+  -webkit-user-select: text; user-select: text;
+}
+.ui-fragma-map .chat-panel .bubble-user {
+  background: linear-gradient(135deg, #2b7ea6, #1f6f8b) !important;
+  color: #f2f7f5 !important;
+  box-shadow: none;
+  -webkit-user-select: text; user-select: text;
+}
+.ui-fragma-map .chat-panel .bubble-bot button {
+  background: rgba(20, 80, 72, .60) !important;
+  color: #bfe3d8 !important;
+  transform: none !important; opacity: 1 !important;
+}
+.ui-fragma-map .chat-panel .bubble-bot button:hover { background: rgba(28, 96, 86, .70) !important; }
+.ui-fragma-map .chat-panel .chat-busy {
+  background: rgba(13, 42, 39, .95) !important;
+  color: var(--soft-muted) !important;
+}
+.ui-fragma-map .chat-panel .chat-suggest {
+  background: rgba(10, 38, 36, .60) !important;
+  border-color: rgba(130, 199, 189, .45) !important;
+  color: #b9dcd2 !important;
+  transform: none !important; opacity: 1 !important;
+}
+.ui-fragma-map .chat-panel .chat-suggest:hover {
+  background: rgba(20, 80, 72, .55) !important;
+  color: var(--soft-heading) !important;
+}
+.ui-fragma-map .chat-panel input::placeholder { color: #9db8b1 !important; }
+.ui-fragma-map .chat-panel button[type="submit"] { color: #f4f8f6 !important; transform: none !important; }
+.ui-fragma-map .chat-panel button[type="submit"]:active { transform: scale(.98) !important; }
