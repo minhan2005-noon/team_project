@@ -55,6 +55,8 @@ Ngày 21/12/2026, tôi gửi một trang tham chiếu giao diện và yêu cầu
 
 Sau đó tôi mở rộng phạm vi: không chỉ quản trị mà còn bản đồ trang chủ và đăng nhập cùng hướng Radar Command Center. AI áp panel điều khiển gọn, số liệu trực tiếp rõ, dock/tab pill đứng yên cho bản đồ và thẻ form Command Deck cho đăng nhập, giữ chuột dễ bấm, chống bôi đen khung, icon cố định, không đổi logic/API/auth/dữ liệu, chưa merge chờ tôi xem ảnh trước.
 
+Ngày 21/12/2026, tôi phản hồi chữ trên giao diện Radar Command Center bị chói. AI hỗ trợ chỉnh chỉ chữ/màu ở bản đồ, đăng nhập và quản trị trên nhánh feature/chu-bot-choi: chữ chính trắng ngà/xám sáng dịu, chữ phụ xám xanh đủ đọc, điểm nhấn lime/cyan/cam mềm hơn, bỏ phát sáng quanh chữ, số liệu lớn bớt neon, thẻ dự báo mưa chữ đậm rõ lại, sửa tiêu đề đăng nhập bị cắt chữ cuối ở màn rộng. Giữ chuột dễ bấm, chống bôi đen khung, icon cố định, không đổi logic/API/auth/dữ liệu, chưa merge chờ tôi xem ảnh trước.
+
 Cách tôi kiểm soát AI: chia việc thành từng hạng mục nhỏ, mỗi hạng mục một nhánh và một pull request riêng, chỉ merge khi kiểm tra tự động xanh, sau merge kiểm tra lại trên production bằng đúng thao tác đã từng lỗi. Ví dụ lỗi AI gây ra mà tôi phát hiện qua kiểm tra thực tế: nút báo nhanh bị cắt hiển thị trên mobile do xung đột thuộc tính vị trí, và tọa độ xác nhận tại chỗ từng bị lưu trái với thiết kế, sau đó đã sửa và loại bỏ cột lưu tọa độ.
 
 Tôi không đưa mật khẩu, khóa bí mật hay dữ liệu cá nhân của người dùng vào AI để nộp bài. Các thông tin đăng nhập demo được nộp riêng theo yêu cầu môn học, không ghi trong mã nguồn.
