@@ -7,6 +7,7 @@ Mức AI của dự án được nhóm khai báo là Mức 4 trong PHAN_CONG.md.
 | 26/11/2026 | Codex | Rà M3 và bổ sung chất lượng | Đối chiếu yêu cầu, rà CI, Lighthouse, test và lập báo cáo | Cấu hình lint, Vitest, Playwright, CI, hồ sơ M3 và báo cáo PDF | Chạy trên Docker QA riêng, so sánh GitHub Actions và đo Lighthouse | Nhánh codex/m3-quality, chờ commit/PR |
 | 26/11/2026 | Codex | Sửa lỗi audit log | Tìm nguyên nhân test PostgreSQL xóa user thất bại | actorUserId là định danh lịch sử, bỏ FK SET NULL xung đột trigger bất biến | Test xóa tài khoản giữ nguyên log, sửa/xóa log bị từ chối; test tích hợp dùng PostgreSQL thật | Chờ commit/PR |
 | 26/11/2026 | Codex | Khả năng tiếp cận | Kiểm tra nhãn input và nút lọc trên màn hình nhỏ | Liên kết nhãn auth, autocomplete, main, cảnh báo lỗi; đổi màu chữ nút lọc đang chọn | Playwright bàn phím/desktop/mobile và báo cáo Lighthouse HTML/JSON | Chờ commit/PR |
+| 21/12/2026 | Muse (Ân AI) | Làm lại chỉ giao diện web bản đồ theo hướng animation + 3D | Giữ nguyên 100% tính năng/logic/API/auth/dữ liệu, chỉ đổi giao diện/bố cục/animation, nhánh riêng từ dev, PR vào dev, không tự merge bản chính | CSS giao diện trong globals.css + component UiMotion gắn hiệu ứng nghiêng thẻ/sóng lan nút + ghi README/AI_LOG | Chạy test + build frontend, xem bằng mắt desktop + điện thoại, kiểm tra diff chỉ gồm file giao diện/README/AI_LOG | Nhánh feature/giao-dien-3d-animation, PR vào dev (số PR ghi trong PR) |
 
 ## Ví dụ AI sai và cách phát hiện
 

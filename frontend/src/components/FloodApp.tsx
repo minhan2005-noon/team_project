@@ -1553,7 +1553,7 @@ export default function FloodApp() {
               thang len nut se de mat class absolute cua Tailwind,
               khien nut roi ve cuoi luong trong main va bi cat o mep
               duoi — nut ben trong chi giu hieu ung vet sang. */}
-          <div className="absolute bottom-6 right-6 z-10 max-lg:bottom-[290px]">
+          <div className="quick-report-wrap absolute bottom-6 right-6 z-10 max-lg:bottom-[290px]">
             <button
               onClick={() => setQuickOpen(true)}
               className="btn-cta btn-sheen flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold text-white shadow-lg"
