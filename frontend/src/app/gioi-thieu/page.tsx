@@ -301,7 +301,7 @@ export default function GioiThieuPage() {
   return (
     <div
       className={
-        "intro-page" +
+        "intro-page ui-v3-intro" +
         (pageLeaving ? " page-leaving" : "") +
         (pageEntering ? " page-entering" : "")
       }
@@ -309,7 +309,7 @@ export default function GioiThieuPage() {
       <div ref={cursorRef} className="liquid-cursor" aria-hidden="true" />
       <div ref={trailRef} className="liquid-cursor-trail" aria-hidden="true" />
 
-      <header className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 pt-5">
+      <header className="ui-v3-intro-head mx-auto flex w-full max-w-6xl items-center gap-3 px-4 pt-5">
         <Link href="/" onClick={goToMap} className="flex items-center gap-2">
           <span className="logo-mark flex h-9 w-9 items-center justify-center rounded-xl text-white">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

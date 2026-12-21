@@ -91,7 +91,7 @@ export default function LoginPage() {
       <Link
         href="/"
         onClick={go("/")}
-        className="fixed left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-line bg-white/85 px-4 py-2.5 text-sm font-semibold text-ink shadow-sm backdrop-blur-md transition hover:bg-white"
+        className="ui-v3-auth-back fixed left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-line bg-white/85 px-4 py-2.5 text-sm font-semibold text-ink shadow-sm backdrop-blur-md transition hover:bg-white"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M19 12H5" />
@@ -100,11 +100,11 @@ export default function LoginPage() {
         Quay lại bản đồ
       </Link>
       <div
-        className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
+        className={`${leaving ? "auth-card-leaving" : "auth-card-entering"} auth-card ui-v3-auth-card relative w-full max-w-3xl overflow-hidden rounded-3xl`}
       >
         <div className="grid sm:grid-cols-[1fr_1.15fr]">
-        <AuthWelcomePanel />
-        <div className="p-6 sm:p-8">
+        <AuthWelcomePanel showIntro={false} />
+        <div className="ui-v3-auth-form p-6 sm:p-8">
           <div className="flex flex-col items-center text-center">
             <span className="logo-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-sky-600 text-white">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
