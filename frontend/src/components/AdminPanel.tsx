@@ -264,7 +264,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
   }
 
   return (
-    <div className="bg-decor ui-v3-admin ui-v4-admin min-h-dvh font-sans text-ink">
+    <div className="bg-decor ui-v3-admin ui-v4-admin ui-fragma-admin min-h-dvh font-sans text-ink">
       <div className="ui-v4-aurora" aria-hidden="true"><i /><i /><i /></div>
       <div className="ui-v4-shell">
         <aside className="ui-v4-side">
@@ -275,12 +275,12 @@ export default function AdminPanel({ userName }: { userName: string }) {
               <p>Xin chào, {userName}</p>
             </div>
           </div>
-          <nav className="ui-v4-nav" aria-label="Mục quản trị">
-            <a href="#tong-quan">Tổng quan</a>
-            <a href="#cho-duyet">Chờ duyệt{pendingReports.length > 0 ? <b>{pendingReports.length}</b> : null}</a>
-            <a href="#diem-ngap">Điểm ngập</a>
-            <a href="#tai-khoan">Tài khoản</a>
-            <a href="#bao-mat">Bảo mật</a>
+          <nav className="ui-v4-nav ui-fragma-rail" aria-label="Mục quản trị">
+            <a href="#tong-quan"><span className="ui-fragma-nav-icon" aria-hidden="true">◎</span><span>Tổng quan</span></a>
+            <a href="#cho-duyet"><span className="ui-fragma-nav-icon" aria-hidden="true">▤</span><span>Chờ duyệt</span>{pendingReports.length > 0 ? <b>{pendingReports.length}</b> : null}</a>
+            <a href="#diem-ngap"><span className="ui-fragma-nav-icon" aria-hidden="true">⌖</span><span>Điểm ngập</span></a>
+            <a href="#tai-khoan"><span className="ui-fragma-nav-icon" aria-hidden="true">◉</span><span>Tài khoản</span></a>
+            <a href="#bao-mat"><span className="ui-fragma-nav-icon" aria-hidden="true">⬡</span><span>Bảo mật</span></a>
           </nav>
           <div className="ui-v4-mascot-guide">
             <span className="ui-v4-guide-mascot"><DropMascot size={86} variant="wave" /></span>
@@ -295,6 +295,13 @@ export default function AdminPanel({ userName }: { userName: string }) {
         </aside>
 
         <main className="ui-v3-admin-main ui-v4-main">
+          <div className="ui-fragma-topbar">
+            <div>
+              <span className="ui-fragma-kicker">Trung tâm điều phối ngập</span>
+              <strong>Quản trị điểm ngập</strong>
+            </div>
+            <span className="ui-fragma-live"><i aria-hidden="true" />Đang trực tiếp · {pendingReports.length} chờ duyệt</span>
+          </div>
           <section id="tong-quan" className="ui-v4-hero">
             <div className="ui-v4-stats" role="group" aria-label="Số liệu quản trị">
               <div className="ui-v4-stat tone-orange">
@@ -400,8 +407,9 @@ export default function AdminPanel({ userName }: { userName: string }) {
                   <li
                     key={r.id}
                     onClick={() => setSelectedId(r.id)}
-                    className={"lift ui-v4-queue-card flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm" + (selectedId === r.id ? " is-selected" : "")}
+                    className={"lift ui-v4-queue-card ui-fragma-dispatch flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm" + (selectedId === r.id ? " is-selected" : "")}
                   >
+                    <span className="ui-fragma-pending-dot" aria-hidden="true" />
                     {r.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={r.photoUrl} alt="" className="ui-v4-queue-photo" />
@@ -425,7 +433,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleQueue(r.id, "ACTIVE")}
-                      className="rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-emerald-500/30 transition hover:-translate-y-px disabled:opacity-60"
+                      className="ui-fragma-approve rounded-full px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
                     >
                       Duyệt
                     </button>
@@ -433,7 +441,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleQueue(r.id, "REJECTED")}
-                      className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink hover:bg-bg disabled:opacity-60"
+                      className="ui-fragma-reject rounded-full px-4 py-2 text-xs font-bold disabled:opacity-60"
                     >
                       Từ chối
                     </button>
@@ -481,7 +489,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
                       type="button"
                       disabled={saving}
                       onClick={() => void handleQueue(r.id, "ACTIVE")}
-                      className="rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-md shadow-emerald-500/30 transition hover:-translate-y-px disabled:opacity-60"
+                      className="ui-fragma-approve rounded-full px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
                     >
                       Duyệt lại
                     </button>

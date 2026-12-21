@@ -29,7 +29,7 @@ export default function UiMotion() {
     /* Quản trị dễ di chuột (21/12/2026): giữ animation nền/radar,
        nhưng tắt vòng sáng/vệt con trỏ, hút chuột, nghiêng thẻ và
        parallax trong admin để nút/thẻ đứng yên khi thao tác. */
-    const isAdminPage = window.location.pathname.startsWith("/admin");
+    const isAdminPage = window.location.pathname.startsWith("/admin") || window.location.pathname === "/" || window.location.pathname.startsWith("/login");
 
     /* --- Bản 7: màn chuyển cảnh giọt nước khi tải trang ---
        Lớp phủ sóng lan ngắn rồi tự gỡ, không chặn thao tác (pointer
