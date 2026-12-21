@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import UiMotion from "@/components/UiMotion";
 
 export const metadata: Metadata = {
   title: "Bản đồ điểm ngập — Quận 6",
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="vi">
       <body>
         <ServiceWorkerRegister />
+        <UiMotion />
         {children}
       </body>
     </html>

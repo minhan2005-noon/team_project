@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -8,6 +9,29 @@ import { normalizeEmailInput } from "@/lib/auth-email";
 import { fetchRainByDistrict, type DistrictRain } from "@/lib/rainForecast";
 import { useReports } from "@/lib/useReports";
 import DropMascot from "./DropMascot";
+
+/* Ban do radar chi tai o trinh duyet (Leaflet can window). */
+const AdminRadarMap = dynamic(() => import("./AdminRadarMap"), {
+  ssr: false,
+  loading: () => <div className="ui-v4-radar-loading">Đang mở bản đồ radar…</div>,
+});
+
+/* So dem tang dan kieu Stripe khi so lieu thay doi. Chi trinh bay. */
+function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 900);
+      setShown(Math.round(value * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{shown}{suffix}</>;
+}
 import InsightsPanel from "./InsightsPanel";
 import RainForecast from "./RainForecast";
 import TimeAgo from "./TimeAgo";
@@ -73,6 +97,8 @@ export default function AdminPanel({ userName }: { userName: string }) {
   const [formMsg, setFormMsg] = useState("");
   const [formErr, setFormErr] = useState("");
   const [formBusy, setFormBusy] = useState(false);
+  /* Ban 4: ghim/the dang noi bat tren ban do radar (chi trinh bay). */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -113,6 +139,30 @@ export default function AdminPanel({ userName }: { userName: string }) {
   /* Vung nuoc nhieu chi tinh tu bao cao da duyet, khong dem bao cao cho duyet. */
   const activeReports = useMemo(() => reports.filter((r) => r.status === "ACTIVE"), [reports]);
   const highWaterAreas = useMemo(() => groupWaterByDistrict(activeReports, rain), [activeReports, rain]);
+  const resolvedReports = useMemo(() => reports.filter((r) => r.status === "RESOLVED"), [reports]);
+  /* Bieu do phan bo muc nuoc tu bao cao that dang hien + cho duyet. */
+  const levelBuckets = useMemo(() => {
+    const pool = [...activeReports, ...pendingReports];
+    const defs = [
+      { label: "0–15 cm", test: (cm: number) => cm <= 15 },
+      { label: "16–30 cm", test: (cm: number) => cm > 15 && cm <= 30 },
+      { label: "31–50 cm", test: (cm: number) => cm > 30 && cm <= 50 },
+      { label: "Trên 50 cm", test: (cm: number) => cm > 50 },
+    ];
+    return defs.map((d) => ({ label: d.label, count: pool.filter((r) => d.test(r.waterLevelCm)).length }));
+  }, [activeReports, pendingReports]);
+  const levelMax = Math.max(1, ...levelBuckets.map((b) => b.count));
+  /* Bieu do kha nang mua theo quan tu du bao san co (6 gio toi). */
+  const rainChart = useMemo(
+    () => [...(rain ?? [])].sort((a, b) => (b.maxProbability ?? 0) - (a.maxProbability ?? 0)).slice(0, 6),
+    [rain],
+  );
+  const mascotLine =
+    pendingReports.length > 0
+      ? `Có ${pendingReports.length} báo cáo chờ duyệt nè, mình xem trước nhé!`
+      : activeReports.length > 0
+        ? `Hàng chờ trống rồi. Đang có ${activeReports.length} điểm ngập trên bản đồ.`
+        : "Hàng chờ trống, bản đồ đang yên. Mình canh tiếp nhé!";
 
   async function handleQueue(id: string, nextStatus: "ACTIVE" | "REJECTED") {
     setQueueMsg("");
@@ -214,32 +264,123 @@ export default function AdminPanel({ userName }: { userName: string }) {
   }
 
   return (
-    <div className="bg-decor min-h-dvh font-sans text-ink">
-      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 pt-6">
-        <DropMascot size={48} />
-        <div className="min-w-0 flex-1">
-          <h1 className="title-gradient text-2xl font-extrabold tracking-tight">Trang quản trị</h1>
-          <p className="text-sm text-muted">
-            Xin chào, {userName} — theo dõi mưa, điểm ngập và tài khoản.
-          </p>
-        </div>
-        <Link
-          href="/"
-          className="rounded-full border border-line bg-white/80 px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:-translate-y-px hover:bg-white hover:shadow"
-        >
-          Về bản đồ
-        </Link>
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          className="rounded-full border border-line bg-white/80 px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:-translate-y-px hover:bg-white hover:shadow"
-        >
-          Đăng xuất
-        </button>
-      </header>
+    <div className="bg-decor ui-v3-admin ui-v4-admin min-h-dvh font-sans text-ink">
+      <div className="ui-v4-aurora" aria-hidden="true"><i /><i /><i /></div>
+      <div className="ui-v4-shell">
+        <aside className="ui-v4-side">
+          <div className="ui-v4-side-brand">
+            <span className="ui-v4-side-mascot"><DropMascot size={54} variant="wave" /></span>
+            <div>
+              <h1>Trang quản trị</h1>
+              <p>Xin chào, {userName}</p>
+            </div>
+          </div>
+          <nav className="ui-v4-nav" aria-label="Mục quản trị">
+            <a href="#tong-quan">Tổng quan</a>
+            <a href="#cho-duyet">Chờ duyệt{pendingReports.length > 0 ? <b>{pendingReports.length}</b> : null}</a>
+            <a href="#diem-ngap">Điểm ngập</a>
+            <a href="#tai-khoan">Tài khoản</a>
+            <a href="#bao-mat">Bảo mật</a>
+          </nav>
+          <div className="ui-v4-mascot-guide">
+            <span className="ui-v4-guide-mascot"><DropMascot size={86} variant="wave" /></span>
+            <p key={mascotLine} className="ui-v4-speech">{mascotLine}</p>
+          </div>
+          <div className="ui-v4-side-actions">
+            <Link href="/" className="ui-v4-ghost-btn">Về bản đồ</Link>
+            <button type="button" onClick={() => void handleLogout()} className="ui-v4-ghost-btn">
+              Đăng xuất
+            </button>
+          </div>
+        </aside>
 
-      <main className="mx-auto w-full max-w-5xl space-y-4 px-4 py-6">
-        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+        <main className="ui-v3-admin-main ui-v4-main">
+          <section id="tong-quan" className="ui-v4-hero">
+            <div className="ui-v4-stats" role="group" aria-label="Số liệu quản trị">
+              <div className="ui-v4-stat tone-orange">
+                <span>Chờ duyệt</span>
+                <strong><CountUp value={pendingReports.length} /></strong>
+                <small>báo cáo trong hàng đợi</small>
+              </div>
+              <div className="ui-v4-stat tone-sky">
+                <span>Đang ngập</span>
+                <strong><CountUp value={activeReports.length} /></strong>
+                <small>điểm đã duyệt, đang hiện</small>
+              </div>
+              <div className="ui-v4-stat tone-teal">
+                <span>Sâu nhất</span>
+                <strong>{activeReports.length ? <CountUp value={Math.max(...activeReports.map((r) => r.waterLevelCm))} suffix=" cm" /> : "—"}</strong>
+                <small>mức nước dân báo</small>
+              </div>
+              <div className="ui-v4-stat tone-mint">
+                <span>Đã rút</span>
+                <strong><CountUp value={resolvedReports.length} /></strong>
+                <small>điểm đã rút nước</small>
+              </div>
+            </div>
+
+            <div className="ui-v4-stage">
+              <section id="diem-ngap" className="ui-v4-map-card" aria-label="Bản đồ radar điểm ngập">
+                <div className="ui-v4-card-head">
+                  <div>
+                    <h2>Bản đồ radar điểm ngập</h2>
+                    <p>Ghim cam là chờ duyệt, ghim xanh là đang ngập. Bấm ghim để làm nổi bật thẻ.</p>
+                  </div>
+                  <span className="ui-v4-live"><i />Trực tiếp</span>
+                </div>
+                <AdminRadarMap reports={reports} selectedId={selectedId} onSelect={setSelectedId} />
+              </section>
+
+              <div className="ui-v4-charts">
+                <section className="ui-v4-chart-card" aria-label="Phân bố mức nước">
+                  <div className="ui-v4-card-head">
+                    <div>
+                      <h2>Mức nước đang báo</h2>
+                      <p>Điểm đang ngập + chờ duyệt, theo độ sâu</p>
+                    </div>
+                  </div>
+                  <div className="ui-v4-bars">
+                    {levelBuckets.map((b) => (
+                      <div key={b.label} className="ui-v4-bar-row">
+                        <span>{b.label}</span>
+                        <div className="ui-v4-bar-track">
+                          <i style={{ width: `${Math.round((b.count / levelMax) * 100)}%` }} />
+                        </div>
+                        <b>{b.count} điểm</b>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <section className="ui-v4-chart-card" aria-label="Khả năng mưa theo quận">
+                  <div className="ui-v4-card-head">
+                    <div>
+                      <h2>Khả năng mưa 6 giờ tới</h2>
+                      <p>Quận mưa khả năng cao nhất, dự báo sẵn có</p>
+                    </div>
+                  </div>
+                  {!rain ? (
+                    <p className="ui-v4-chart-empty">Đang tải dự báo mưa…</p>
+                  ) : rainChart.length === 0 ? (
+                    <p className="ui-v4-chart-empty">Chưa có dữ liệu dự báo mưa.</p>
+                  ) : (
+                    <div className="ui-v4-bars">
+                      {rainChart.map((d) => (
+                        <div key={d.name} className="ui-v4-bar-row">
+                          <span>{d.name}</span>
+                          <div className="ui-v4-bar-track is-rain">
+                            <i style={{ width: `${Math.min(100, d.maxProbability ?? 0)}%` }} />
+                          </div>
+                          <b>{d.maxProbability ?? "—"}%</b>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            </div>
+          </section>
+
+        <section id="cho-duyet" className="card overflow-hidden rounded-2xl border border-line bg-white">
           <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Báo cáo đang chờ duyệt ({pendingReports.length})</h2>
             <p className="text-xs text-muted">Báo cáo mới gửi về sẽ chờ ở đây. Duyệt thì điểm ngập hiện lên bản đồ cho mọi người xem; từ chối thì điểm đó không hiện.</p>
@@ -258,8 +399,15 @@ export default function AdminPanel({ userName }: { userName: string }) {
                 {pendingReports.map((r) => (
                   <li
                     key={r.id}
-                    className="lift flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm"
+                    onClick={() => setSelectedId(r.id)}
+                    className={"lift ui-v4-queue-card flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3 py-2 text-sm shadow-sm" + (selectedId === r.id ? " is-selected" : "")}
                   >
+                    {r.photoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={r.photoUrl} alt="" className="ui-v4-queue-photo" />
+                    ) : (
+                      <span className="ui-v4-queue-depth">{r.waterLevelCm}<small>cm</small></span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{displayAddress(r)}</span>
                       <span className="mt-0.5 block text-xs text-muted">
@@ -399,7 +547,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
           </section>
         </div>
 
-        <section className="card overflow-hidden rounded-2xl border border-line bg-white">
+        <section id="bao-mat" className="card overflow-hidden rounded-2xl border border-line bg-white">
           <div className="section-head-grad border-b border-line px-4 py-3">
             <h2 className="text-base font-bold">Tổng quan &amp; an toàn</h2>
             <p className="text-xs text-muted">Thống kê điểm ngập, vùng ngập tập trung và nhật ký hoạt động.</p>
@@ -430,7 +578,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
           </div>
         </section>
 
-        <section className="card card-accent overflow-hidden rounded-2xl border border-line bg-white">
+        <section id="tai-khoan" className="card card-accent overflow-hidden rounded-2xl border border-line bg-white">
           <div className="section-head-grad border-b border-line px-4 py-3">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-sky-600 text-white shadow-md shadow-sky-500/30">
@@ -513,7 +661,8 @@ export default function AdminPanel({ userName }: { userName: string }) {
             </div>
           </form>
         </section>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

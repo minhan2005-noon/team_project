@@ -18,20 +18,20 @@ interface HeaderProps {
 export default function Header({ user, isAdmin }: HeaderProps) {
   const firstName = user?.name?.trim().split(/\s+/).pop() ?? "";
   return (
-    <header className="glass flex h-[76px] shrink-0 items-center gap-3 rounded-[24px] px-4">
-      <DropMascot size={54} />
+    <header className="glass ui-v2-topbar ui-v3-brand flex h-[76px] shrink-0 items-center gap-3 rounded-[24px] px-4">
+      <DropMascot size={54} className="ui-v2-mascot" />
       <div className="min-w-0 leading-tight">
         <h1 className="truncate text-[23px] font-bold leading-none text-ink">Bản đồ ngập</h1>
         <p className="mt-1 truncate text-xs text-[#587286]">Cùng nhau tránh đường ngập</p>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-3">
-        <span className="hidden text-sm text-[#587286] md:block">
+        <span className="ui-v3-greeting hidden text-sm text-[#587286] md:block">
           {firstName ? `Chào ${firstName}, đi đường an toàn nhé.` : "Đi đường an toàn nhé."}
         </span>
         {isAdmin || !user ? (
           <Link
             href={isAdmin ? "/admin" : "/login"}
-            className="text-sm font-semibold text-ink transition hover:text-brand-dark"
+            className="ui-v3-admin-link text-sm font-semibold text-ink transition hover:text-brand-dark"
           >
             Quản trị
           </Link>
