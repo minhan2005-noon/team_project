@@ -397,3 +397,7 @@ Nút chuyển sáng/tối quản trị bị giọt phình vượt chiều cao th
 ## Sửa nút giọt thừa + viền đứt gãy (21/12/2026, nhánh feature/nut-giot-vien)
 
 Bản gọn trước vẫn bị phản hồi giọt thừa ra ngoài ở cả sáng và tối, viền trắng quanh thanh đứt gãy. Sửa chỉ giao diện nút: thanh 160×54px, giọt thu còn 34px với lề 9–10px mọi phía (kể cả lúc phình khi lao vẫn nằm trong), bỏ clip-path/contain làm gãy viền ở góc cong, viền liền mạch 2px phủ trên cùng toàn bộ chu vi (sáng dùng viền xanh đậm rõ khung, tối dùng viền trắng), giảm bóng ngoài và vệt sáng đáy để không bị cắt thành vệt thừa. Giữ giọt kính nước, trái sáng phải tối, lao đập tóe một đợt rồi dính đích, mặt trời đi xuống, lựa chọn lưu lại, mặc định tối. Chưa merge, chờ xem ảnh cận cảnh trước.
+
+## Cắt góc cảnh nút giọt theo khung viên thuốc (21/12/2026, nhánh feature/nut-giot-cat-goc)
+
+Ảnh cận cảnh thật cho thấy nền cảnh núi/hồ là hình chữ nhật góc vuông lòi ra ngoài khung viên thuốc bo tròn ở cả sáng và tối. Sửa chỉ giao diện nút: bọc toàn bộ cảnh (trời, núi, hồ, mặt trời, vệt sáng, bóng) vào lớp cảnh riêng tự cắt đúng hình viên thuốc bằng bo tròn + overflow + clip-path, hạt nước trên canvas cũng cắt cùng hình, viền quanh thanh vẫn liền mạch nằm trên cùng, giọt vẫn nằm trong thanh mọi trạng thái. Giữ giọt kính nước, trái sáng phải tối, lao đập tóe một đợt rồi dính đích, mặt trời đi xuống, lựa chọn lưu lại, mặc định tối. Chưa merge, chờ xem ảnh cận cảnh trước.

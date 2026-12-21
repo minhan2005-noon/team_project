@@ -5913,6 +5913,18 @@ body {
 .ui-fragma-admin.admin-theme-light .admin-drop-toggle::after {
   border-color: rgba(10,74,84,.6);
 }
+/* Lop canh rieng tu cat dung hinh vien thuoc: sky/nui/ho/mat troi/vet
+   sang/bong nam trong lop nay, khong goc vuong nao loi ngoai vien ke ca
+   khi trinh duyet pha overflow cua nut vi backdrop-filter/will-change.
+   Vien ::after cua nut nam tren cung (z-index 6) van lien mach. */
+.admin-drop-scene {
+  position: absolute; inset: 0; display: block; border-radius: 999px;
+  overflow: hidden; pointer-events: none;
+  clip-path: inset(0 round 999px);
+  -webkit-clip-path: inset(0 round 999px);
+  transform: translateZ(0);
+}
+.admin-drop-scene > * { border-radius: 999px; }
 .admin-drop-sky { position: absolute; inset: 0; pointer-events: none; }
 .admin-drop-sky-day { background: linear-gradient(180deg,#2ea8e8 0,#7dd3fc 45%,#bae6fd 78%,#fef3c7 100%); }
 .admin-drop-sky-sunset {
@@ -6011,7 +6023,7 @@ body {
   filter: drop-shadow(0 1px 1px rgba(8,47,73,.28)) saturate(1.3);
   transform: translate(calc(var(--hx)*.8),calc(var(--hy)*.8)) scale(1.12);
 }
-.admin-drop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.admin-drop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; border-radius: 999px; clip-path: inset(0 round 999px); -webkit-clip-path: inset(0 round 999px); }
 .ui-fragma-topbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 860px) {
   .admin-drop-toggle { width: 160px; height: 54px; }

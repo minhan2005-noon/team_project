@@ -395,6 +395,7 @@ export default function AdminThemeDropToggle({
       className="admin-drop-toggle"
       onClick={onToggle}
     >
+      <span className="admin-drop-scene" aria-hidden="true">
       <span className="admin-drop-sky admin-drop-sky-day" aria-hidden="true" />
       <span ref={skySunsetRef} className="admin-drop-sky admin-drop-sky-sunset" aria-hidden="true" />
       <span ref={starsRef} className="admin-drop-stars" aria-hidden="true" />
@@ -428,6 +429,7 @@ export default function AdminThemeDropToggle({
       <span ref={trailRef} className="admin-drop-trail" aria-hidden="true" />
       <span ref={shadowRef} className="admin-drop-shadow" aria-hidden="true" />
       <span ref={causticRef} className="admin-drop-caustic" aria-hidden="true" />
+      </span>
       <span ref={knobRef} className="admin-drop-knob" aria-hidden="true">
         <span className="admin-drop-core" />
         <span className="admin-drop-crescent" />
