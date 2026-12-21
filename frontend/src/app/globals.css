@@ -5887,3 +5887,310 @@ body {
 .ui-fragma-map .flood-scroll p { color: #c3d2cc; }
 .ui-fragma-map .flood-scroll .text-muted { color: var(--soft-muted) !important; }
 .ui-fragma-map .flood-scroll .font-bold { color: var(--soft-heading); }
+
+/* ==========================================================================
+   NUT GIOT KINH NUOC SANG/TOI CHO QUAN TRI (21/12/2026)
+   Thanh ngan phong canh nui nhieu lop, giot kinh nuoc trong sau, vat ly
+   lao qua da + hoi ro + toe mot dot (khong vuong mien). Trai = sang,
+   phai = toi. Mac dinh toi (Radar Command), lua chon luu localStorage.
+   Chi giao dien: khong doi logic du lieu/duyet/auth/API.
+   ========================================================================== */
+.admin-drop-toggle {
+  position: relative; flex: none; width: 156px; height: 50px; padding: 0;
+  border-radius: 999px; overflow: hidden; cursor: pointer; isolation: isolate;
+  border: 1px solid rgba(255,255,255,.75);
+  box-shadow: inset 0 3px 9px rgba(15,23,42,.24), inset 0 -2px 4px rgba(255,255,255,.5),
+    0 10px 22px rgba(4,32,52,.32);
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-drop-toggle:focus-visible { outline: 3px solid #38bdf8; outline-offset: 3px; }
+.admin-drop-sky { position: absolute; inset: 0; pointer-events: none; }
+.admin-drop-sky-day { background: linear-gradient(180deg,#2ea8e8 0,#7dd3fc 45%,#bae6fd 78%,#fef3c7 100%); }
+.admin-drop-sky-sunset {
+  background: linear-gradient(180deg,#171233 0,#4c1d95 34%,#9d174d 60%,#ea580c 84%,#f59e0b 100%);
+  opacity: 1;
+}
+.admin-drop-stars {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle,#fff 1px,transparent 1.4px),
+    radial-gradient(circle,#fde68a .9px,transparent 1.3px);
+  background-size: 62px 34px, 44px 40px; background-position: 8px 5px, 24px 3px;
+}
+.admin-drop-sun {
+  position: absolute; left: 57%; top: 5px; width: 19px; height: 19px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%,#fff7cc,#fde047 55%,#facc15);
+  box-shadow: 0 0 14px 5px rgba(253,224,71,.45); pointer-events: none; will-change: transform;
+}
+.admin-drop-sun[data-warm="1"] {
+  background: radial-gradient(circle at 35% 35%,#fff7ed,#fb923c 55%,#ea580c);
+  box-shadow: 0 0 18px 7px rgba(249,115,22,.55);
+}
+.admin-drop-land { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.admin-drop-trail {
+  position: absolute; top: 50%; height: 24px; border-radius: 999px; filter: blur(5px);
+  transform: translateY(-50%); opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg,transparent,rgba(2,132,199,.12));
+}
+.admin-drop-trail[data-dir="l"] { background: linear-gradient(90deg,rgba(2,132,199,.12),transparent); }
+.admin-drop-shadow {
+  position: absolute; bottom: 3px; width: 42px; height: 10px; border-radius: 50%;
+  background: radial-gradient(ellipse at center,rgba(8,47,73,.4),rgba(8,47,73,.13) 55%,transparent 72%);
+  filter: blur(2px); pointer-events: none;
+}
+.admin-drop-caustic {
+  position: absolute; bottom: 2px; width: 35px; height: 9px; border-radius: 50%;
+  background: radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(186,230,253,.65) 45%,transparent 72%);
+  filter: blur(1.5px); pointer-events: none; mix-blend-mode: screen;
+}
+.admin-drop-knob {
+  --hx: 0px; --hy: 0px;
+  position: absolute; top: 5px; left: 5px; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.95); overflow: hidden; display: grid; place-items: center;
+  pointer-events: none; will-change: left, transform, border-radius;
+  backdrop-filter: blur(.6px) saturate(2.2) brightness(1.16) contrast(1.05);
+  -webkit-backdrop-filter: blur(.6px) saturate(2.2) brightness(1.16) contrast(1.05);
+  background:
+    radial-gradient(circle at 30% 22%,rgba(255,255,255,.98),rgba(255,255,255,.14) 22%,transparent 38%),
+    radial-gradient(circle at 74% 84%,rgba(2,132,199,.16),transparent 54%),
+    radial-gradient(circle at 50% 55%,rgba(224,242,254,.09),rgba(125,211,252,.1) 58%,rgba(2,105,161,.18) 100%);
+  box-shadow:
+    0 9px 15px rgba(8,47,73,.32), 0 3px 6px rgba(8,47,73,.22),
+    inset 0 2px 5px rgba(255,255,255,1),
+    inset 6px 8px 12px rgba(255,255,255,.55),
+    inset -7px -9px 13px rgba(2,80,130,.46),
+    inset 0 -12px 15px rgba(2,105,161,.36),
+    inset 0 0 0 1.5px rgba(255,255,255,.55),
+    inset 0 0 13px rgba(255,255,255,.32);
+}
+.admin-drop-knob[data-warm="1"] {
+  background:
+    radial-gradient(circle at 30% 22%,rgba(255,255,255,.98),rgba(255,255,255,.14) 22%,transparent 38%),
+    radial-gradient(circle at 74% 84%,rgba(194,65,12,.16),transparent 54%),
+    radial-gradient(circle at 50% 55%,rgba(254,215,170,.09),rgba(251,146,60,.1) 58%,rgba(194,65,12,.18) 100%);
+}
+.admin-drop-core {
+  position: absolute; inset: 7px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 38% 30%,rgba(255,255,255,.34),rgba(186,230,253,.1) 48%,rgba(2,105,161,.24) 100%);
+  filter: blur(1px); transform: translate(var(--hx),var(--hy));
+}
+.admin-drop-crescent {
+  position: absolute; left: 5px; right: 5px; bottom: 1px; height: 17px; border-radius: 50%;
+  background: radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(186,230,253,.46) 56%,transparent 74%);
+  filter: blur(2px); pointer-events: none;
+}
+.admin-drop-bubble {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.12) 62%);
+  border: 1px solid rgba(255,255,255,.85);
+}
+.admin-drop-bubble.b1 { width: 6px; height: 6px; left: 9px; bottom: 9px; transform: translate(var(--hx),var(--hy)); }
+.admin-drop-bubble.b2 { width: 4px; height: 4px; right: 10px; top: 12px; transform: translate(calc(var(--hx)*-.6),calc(var(--hy)*-.6)); }
+.admin-drop-bubble.b3 { width: 3px; height: 3px; left: 15px; top: 9px; transform: translate(calc(var(--hx)*.8),calc(var(--hy)*.8)); }
+.admin-drop-knob::before {
+  content: ""; position: absolute; left: 6px; top: 3px; width: 17px; height: 10px; border-radius: 50%;
+  background: radial-gradient(ellipse at center,#fff,rgba(255,255,255,.2) 68%,transparent);
+  transform: translate(var(--hx),var(--hy)) rotate(-24deg); filter: blur(.3px); z-index: 3; pointer-events: none;
+}
+.admin-drop-knob::after {
+  content: ""; position: absolute; right: 4px; bottom: 3px; width: 13px; height: 7px; border-radius: 50%;
+  background: radial-gradient(ellipse at center,rgba(255,255,255,.9),transparent 72%);
+  transform: rotate(-24deg); filter: blur(1px); z-index: 3; pointer-events: none;
+}
+.admin-drop-icon {
+  width: 24px; height: 24px; position: relative; z-index: 2; opacity: .8; pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(8,47,73,.28)) saturate(1.3);
+  transform: translate(calc(var(--hx)*.8),calc(var(--hy)*.8)) scale(1.12);
+}
+.admin-drop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.ui-fragma-topbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 860px) {
+  .admin-drop-toggle { width: 148px; height: 48px; }
+  .ui-fragma-topbar-actions { width: 100%; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-drop-trail, .admin-drop-canvas { display: none; }
+}
+
+/* Che do toi: giu Radar Command, chu diu hon, bo phat sang choi. */
+.ui-fragma-admin.admin-theme-dark .ui-v4-stat strong { text-shadow: none; }
+.ui-fragma-admin.admin-theme-dark h2, .ui-fragma-admin.admin-theme-dark .card h2,
+.ui-fragma-admin.admin-theme-dark .ui-fragma-topbar strong { color: #e6f4f1; }
+.ui-fragma-admin.admin-theme-dark .ui-v4-side-brand h1 { color: #e6f4f1; }
+
+/* Che do sang: toan bo quan tri sang, chu dam doc ro, khong choi. */
+.ui-fragma-admin.admin-theme-light {
+  --fragma-panel: rgba(255,255,255,.92);
+  --fragma-panel-2: rgba(241,248,247,.96);
+  --fragma-line: rgba(13,110,100,.22);
+  background:
+    radial-gradient(900px 520px at 85% -10%, rgba(56,189,248,.20), transparent 60%),
+    radial-gradient(760px 480px at -10% 30%, rgba(163,230,53,.16), transparent 60%),
+    linear-gradient(160deg, #eef7f6, #e3f0ee 55%, #eef6f1) !important;
+  color: #12312e;
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-aurora { opacity: .35; }
+.ui-fragma-admin.admin-theme-light .ui-v4-side {
+  background: rgba(255,255,255,.94) !important; border-color: var(--fragma-line);
+  box-shadow: 0 18px 44px rgba(13,60,54,.14);
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-side-brand h1 { color: #0d2f2b; }
+.ui-fragma-admin.admin-theme-light .ui-v4-side-brand p { color: #3f6560; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-rail a { color: #17423d !important; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-rail a:hover,
+.ui-fragma-admin.admin-theme-light .ui-fragma-rail a:focus-visible {
+  background: rgba(20,184,166,.14) !important; border-color: var(--fragma-line);
+}
+.ui-fragma-admin.admin-theme-light .ui-fragma-nav-icon { background: rgba(20,184,166,.16); color: #0f766e; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-topbar {
+  background: var(--fragma-panel); border-color: var(--fragma-line);
+  box-shadow: 0 14px 34px rgba(13,60,54,.10);
+}
+.ui-fragma-admin.admin-theme-light .ui-fragma-topbar strong { color: #0d2f2b; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-kicker { color: #4d7c0f; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-live {
+  color: #3f6212; background: rgba(163,230,53,.18); border-color: rgba(101,163,13,.45);
+}
+.ui-fragma-admin.admin-theme-light .ui-fragma-live i { background: #65a30d; box-shadow: 0 0 8px rgba(101,163,13,.7); }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat,
+.ui-fragma-admin.admin-theme-light .ui-v4-map-card,
+.ui-fragma-admin.admin-theme-light .ui-v4-chart-card,
+.ui-fragma-admin.admin-theme-light .card {
+  background: var(--fragma-panel) !important; border-color: var(--fragma-line) !important;
+  color: #12312e; box-shadow: 0 16px 38px rgba(13,60,54,.12);
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-stat span { color: #3f6560; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat strong { color: #0d2f2b; text-shadow: none; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-orange strong { color: #c2410c; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-sky strong { color: #0369a1; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-teal strong,
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-mint strong { color: #15803d; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat small,
+.ui-fragma-admin.admin-theme-light .text-muted { color: #44655f !important; }
+.ui-fragma-admin.admin-theme-light h2,
+.ui-fragma-admin.admin-theme-light h3,
+.ui-fragma-admin.admin-theme-light .card h2,
+.ui-fragma-admin.admin-theme-light .ui-v4-card-head h2 { color: #0d2f2b; }
+.ui-fragma-admin.admin-theme-light .ui-v4-card-head p { color: #44655f; }
+.ui-fragma-admin.admin-theme-light .text-ink { color: #12312e !important; }
+.ui-fragma-admin.admin-theme-light .section-head-grad {
+  background: linear-gradient(90deg, rgba(20,184,166,.14), rgba(163,230,53,.10)) !important;
+  border-color: var(--fragma-line) !important;
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-bar-track { background: rgba(13,110,100,.14); box-shadow: inset 0 1px 4px rgba(13,60,54,.18); }
+.ui-fragma-admin.admin-theme-light .ui-v4-bar-row { color: #17423d; }
+.ui-fragma-admin.admin-theme-light .ui-v4-bar-row b { color: #0d2f2b; }
+.ui-fragma-admin.admin-theme-light .ui-v4-chart-empty { color: #44655f; }
+.ui-fragma-admin.admin-theme-light .ui-v4-live {
+  background: rgba(20,184,166,.14); border-color: rgba(13,148,136,.5); color: #0f766e;
+}
+.ui-fragma-admin.admin-theme-light main li,
+.ui-fragma-admin.admin-theme-light .ui-fragma-dispatch {
+  background: var(--fragma-panel-2) !important; border-color: var(--fragma-line) !important;
+  color: #12312e; box-shadow: 0 8px 20px rgba(13,60,54,.08);
+}
+.ui-fragma-admin.admin-theme-light .ui-fragma-dispatch:hover {
+  border-color: rgba(234,88,12,.6) !important; background: #ffffff !important;
+}
+.ui-fragma-admin.admin-theme-light .bg-white,
+.ui-fragma-admin.admin-theme-light .bg-bg { background: rgba(241,248,247,.96) !important; }
+.ui-fragma-admin.admin-theme-light .border-line { border-color: var(--fragma-line) !important; }
+.ui-fragma-admin.admin-theme-light input,
+.ui-fragma-admin.admin-theme-light textarea,
+.ui-fragma-admin.admin-theme-light select,
+.ui-fragma-admin.admin-theme-light .input-pretty {
+  background: #ffffff !important; color: #12312e !important;
+  border-color: rgba(13,110,100,.35) !important;
+}
+.ui-fragma-admin.admin-theme-light input::placeholder,
+.ui-fragma-admin.admin-theme-light textarea::placeholder,
+.ui-fragma-admin.admin-theme-light .input-pretty::placeholder { color: #6b8a85 !important; }
+.ui-fragma-admin.admin-theme-light .input-pretty:focus {
+  background: #ffffff !important; border-color: #0d9488 !important;
+  box-shadow: 0 0 0 4px rgba(20,184,166,.22) !important;
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-ghost-btn {
+  color: #17423d !important; border-color: var(--fragma-line); background: rgba(20,184,166,.08);
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-ghost-btn:hover { background: rgba(20,184,166,.18) !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-mascot-guide {
+  background: rgba(255,255,255,.8); border-color: var(--fragma-line);
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-speech {
+  background: #ffffff !important; color: #12312e !important; border: 1px solid var(--fragma-line);
+  box-shadow: 0 12px 26px rgba(13,60,54,.12);
+}
+.ui-fragma-admin.admin-theme-light .ui-v3-seg { background: rgba(13,110,100,.10) !important; box-shadow: inset 0 1px 5px rgba(13,60,54,.18); }
+.ui-fragma-admin.admin-theme-light .ui-v3-seg button { color: #3f6560; }
+.ui-fragma-admin.admin-theme-light .ui-v3-statgrid > div {
+  border-color: var(--fragma-line) !important; background: var(--fragma-panel-2) !important;
+  box-shadow: 0 10px 24px rgba(13,60,54,.10); color: #12312e;
+}
+.ui-fragma-admin.admin-theme-light .ui-v3-shield {
+  border-color: rgba(13,148,136,.5) !important;
+  background: linear-gradient(150deg, rgba(204,251,241,.85), rgba(240,253,250,.9)) !important;
+  box-shadow: 0 10px 26px rgba(13,148,136,.16);
+}
+.ui-fragma-admin.admin-theme-light .ui-v3-shield p { color: #0f766e !important; }
+.ui-fragma-admin.admin-theme-light .text-red-600,
+.ui-fragma-admin.admin-theme-light .text-red-700 { color: #b91c1c !important; }
+.ui-fragma-admin.admin-theme-light .text-emerald-700 { color: #047857 !important; }
+.ui-fragma-admin.admin-theme-light .text-sky-700,
+.ui-fragma-admin.admin-theme-light .text-sky-600 { color: #0369a1 !important; }
+.ui-fragma-admin.admin-theme-light .bg-red-50 { background: #fef2f2 !important; }
+.ui-fragma-admin.admin-theme-light .bg-emerald-50 { background: #ecfdf5 !important; }
+.ui-fragma-admin.admin-theme-light .bg-sky-50 { background: #f0f9ff !important; }
+.ui-fragma-admin.admin-theme-light .bg-amber-50 { background: #fffbeb !important; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-reject {
+  background: #fef2f2 !important; color: #b91c1c !important; border-color: rgba(220,38,38,.45);
+}
+.ui-fragma-admin.admin-theme-light .ui-fragma-reject:hover { background: #fee2e2 !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-radar-wrap { border-color: var(--fragma-line); box-shadow: 0 16px 36px rgba(13,60,54,.16); }
+.ui-fragma-admin.admin-theme-light .ui-v4-radar-map,
+.ui-fragma-admin.admin-theme-light .leaflet-container { background: #e8f1f0; }
+.ui-fragma-admin.admin-theme-light .leaflet-tile-pane {
+  filter: invert(0.92) hue-rotate(180deg) brightness(1.04) contrast(0.92) saturate(0.85);
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-radar-loading { background: rgba(255,255,255,.85); color: #3f6560; }
+.ui-fragma-admin.admin-theme-light .ui-v4-radar-legend {
+  background: rgba(255,255,255,.92); border-color: var(--fragma-line); color: #17423d;
+}
+.ui-fragma-admin.admin-theme-light .ui-v4-radar-empty { color: #17423d; text-shadow: 0 1px 8px rgba(255,255,255,.9); }
+.ui-fragma-admin.admin-theme-light .leaflet-control-attribution {
+  background: rgba(255,255,255,.85) !important; color: #44655f !important;
+}
+.ui-fragma-admin.admin-theme-light .leaflet-control-attribution a { color: #0369a1 !important; }
+.ui-fragma-admin.admin-theme-light .leaflet-tooltip {
+  background: rgba(255,255,255,.96); color: #12312e; border-color: var(--fragma-line);
+  box-shadow: 0 12px 26px rgba(13,60,54,.18);
+}
+.ui-fragma-admin.admin-theme-light .leaflet-tooltip-top::before { border-top-color: rgba(255,255,255,.96); }
+.ui-fragma-admin .ui-fragma-rail a, .ui-fragma-admin .ui-v4-ghost-btn {
+  transition: background-color .15s ease, border-color .15s ease !important;
+}
+
+/* Gop nut kinh nuoc + chu bot choi (21/12/2026): o theme sang, mau chu
+   toi cua quan tri thang mau trang nga cua ban toi o tren. */
+.ui-fragma-admin.admin-theme-light h1,
+.ui-fragma-admin.admin-theme-light h2,
+.ui-fragma-admin.admin-theme-light h3,
+.ui-fragma-admin.admin-theme-light .ui-fragma-topbar strong,
+.ui-fragma-admin.admin-theme-light .ui-v4-side-brand h1 { color: #0d2f2b !important; }
+.ui-fragma-admin.admin-theme-light .card,
+.ui-fragma-admin.admin-theme-light main li,
+.ui-fragma-admin.admin-theme-light .ui-v4-speech { color: #12312e !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-side-brand p,
+.ui-fragma-admin.admin-theme-light .ui-v4-stat span { color: #3f6560 !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat strong { color: #0d2f2b !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-orange strong { color: #c2410c !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-sky strong { color: #0369a1 !important; }
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-teal strong,
+.ui-fragma-admin.admin-theme-light .ui-v4-stat.tone-mint strong { color: #15803d !important; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-kicker { color: #4d7c0f !important; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-live {
+  color: #3f6212 !important; background: rgba(163,230,53,.18) !important;
+  border-color: rgba(101,163,13,.45) !important;
+}
+.ui-fragma-admin.admin-theme-light .ui-fragma-live i { background: #65a30d; }
+.ui-fragma-admin.admin-theme-light .ui-fragma-nav-icon { color: #0f766e; }
+.ui-fragma-admin.admin-theme-light .ui-v4-bar-row { color: #17423d; }
