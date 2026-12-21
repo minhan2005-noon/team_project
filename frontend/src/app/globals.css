@@ -6255,3 +6255,106 @@ body {
 .ui-fragma-map .chat-panel input::placeholder { color: #9db8b1 !important; }
 .ui-fragma-map .chat-panel button[type="submit"] { color: #f4f8f6 !important; transform: none !important; }
 .ui-fragma-map .chat-panel button[type="submit"]:active { transform: scale(.98) !important; }
+
+/* ==========================================================================
+   SUA DUT DIEM O NHAP AUTH + TAO TAI KHOAN (21/12/2026)
+   Nguyen nhan loi tren production:
+   1) .ui-v3-auth .auth-input:focus (3 class) dat nen trang #fff !important,
+      thang .ui-fragma-auth .auth-input (2 class) nen toi -> go chu trang nga
+      tren nen trang, tang hinh. Rule focus fragma cu khong khai background.
+   2) Chua co rule :-webkit-autofill nao -> trinh duyet tu dien bat nen sang.
+   3) .ui-fragma-auth .auth-field-icon { transform:none !important } pha
+      translateY(-50%) can giua -> icon thu/khoa lech thap.
+   Khoi nay o cuoi file, selector du manh dung pham vi auth/admin.
+   ========================================================================== */
+.ui-fragma-auth.ui-v3-auth .auth-input,
+.ui-fragma-auth.ui-v3-auth .auth-input:hover,
+.ui-fragma-auth.ui-v3-auth .auth-input:focus,
+.ui-fragma-auth.ui-v3-auth .auth-input:active {
+  background: rgba(2, 20, 19, .92) !important;
+  background-color: rgba(2, 20, 19, .92) !important;
+  color: #e8f0ec !important;
+  -webkit-text-fill-color: #e8f0ec !important;
+  caret-color: #a9c98a !important;
+  border-color: rgba(130, 199, 189, .35) !important;
+  transform: none !important;
+}
+.ui-fragma-auth.ui-v3-auth .auth-input:focus {
+  border-color: rgba(169, 201, 138, .75) !important;
+  box-shadow: 0 0 0 3px rgba(169, 201, 138, .18) !important;
+}
+.ui-fragma-auth.ui-v3-auth .auth-input::placeholder {
+  color: #93a8a2 !important;
+  -webkit-text-fill-color: #93a8a2 !important;
+  opacity: 1 !important;
+}
+.ui-fragma-auth.ui-v3-auth .auth-input:-webkit-autofill,
+.ui-fragma-auth.ui-v3-auth .auth-input:-webkit-autofill:hover,
+.ui-fragma-auth.ui-v3-auth .auth-input:-webkit-autofill:focus,
+.ui-fragma-auth.ui-v3-auth .auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #06201d inset !important;
+  box-shadow: 0 0 0 1000px #06201d inset !important;
+  -webkit-text-fill-color: #e8f0ec !important;
+  caret-color: #a9c98a !important;
+  border-color: rgba(130, 199, 189, .35) !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+/* Icon thu/khoa: khoi phuc can giua doc, dung yen ke ca khi focus */
+.ui-fragma-auth .auth-field .auth-field-icon,
+.ui-fragma-auth .auth-field:focus-within .auth-field-icon {
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  translate: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  pointer-events: none !important;
+  z-index: 2;
+}
+.ui-fragma-auth .auth-input-icon { padding-left: 42px !important; }
+
+/* Tao tai khoan quan tri (nen toi): thang rule focus nen trang cua ui-v3-admin */
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty,
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:hover,
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:focus,
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:active {
+  background: rgba(2, 20, 19, .92) !important;
+  background-color: rgba(2, 20, 19, .92) !important;
+  color: #e8f0ec !important;
+  -webkit-text-fill-color: #e8f0ec !important;
+  caret-color: #a9c98a !important;
+  border-color: rgba(130, 199, 189, .35) !important;
+  transform: none !important;
+}
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:focus {
+  border-color: rgba(169, 201, 138, .75) !important;
+  box-shadow: 0 0 0 3px rgba(169, 201, 138, .18) !important;
+}
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty::placeholder {
+  color: #93a8a2 !important;
+  -webkit-text-fill-color: #93a8a2 !important;
+  opacity: 1 !important;
+}
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:-webkit-autofill,
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:-webkit-autofill:hover,
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:-webkit-autofill:focus,
+.ui-fragma-admin.ui-v3-admin:not(.admin-theme-light) .input-pretty:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #06201d inset !important;
+  box-shadow: 0 0 0 1000px #06201d inset !important;
+  -webkit-text-fill-color: #e8f0ec !important;
+  caret-color: #a9c98a !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+/* Quan tri giao dien sang: autofill giu nen trang chu dam, khong tang hinh */
+.ui-fragma-admin.admin-theme-light .input-pretty:-webkit-autofill,
+.ui-fragma-admin.admin-theme-light .input-pretty:-webkit-autofill:hover,
+.ui-fragma-admin.admin-theme-light .input-pretty:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #12312e !important;
+  caret-color: #0d9488 !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
