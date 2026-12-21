@@ -58,7 +58,7 @@ function FeatureIcon({ kind }: { kind: string }) {
   );
 }
 
-export default function AuthWelcomePanel() {
+export default function AuthWelcomePanel({ showIntro = true }: { showIntro?: boolean }) {
   return (
     <div className="auth-welcome ui-v3-welcome flex flex-col justify-center gap-5 rounded-t-[22px] p-6 sm:rounded-l-[22px] sm:rounded-tr-none sm:p-8">
       <div className="intro-hero-mascot relative w-max">
@@ -69,9 +69,11 @@ export default function AuthWelcomePanel() {
           Bản đồ điểm ngập
         </p>
         <h2 className="mt-2 text-2xl font-extrabold leading-tight">Cùng nhau tránh đường ngập</h2>
-        <p className="mt-2 text-sm leading-relaxed text-sky-50">
-          Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem.
-        </p>
+        {showIntro ? (
+          <p className="mt-2 text-sm leading-relaxed text-sky-50">
+            Thấy đường ngập, báo lên bản đồ để người khác biết mà tránh. Bản đồ mở cho mọi người xem.
+          </p>
+        ) : null}
       </div>
       <ul className="ui-v3-welcome-bento relative hidden space-y-2.5 sm:block">
         {FEATURES.map((f) => (
