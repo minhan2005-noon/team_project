@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { authClient, signOut } from "@/lib/auth-client";
 import { normalizeEmailInput } from "@/lib/auth-email";
 import { fetchRainByDistrict, type DistrictRain } from "@/lib/rainForecast";
 import { useReports } from "@/lib/useReports";
+import AdminThemeDropToggle from "./AdminThemeDropToggle";
 import DropMascot from "./DropMascot";
 
 /* Ban do radar chi tai o trinh duyet (Leaflet can window). */
@@ -99,6 +100,31 @@ export default function AdminPanel({ userName }: { userName: string }) {
   const [formBusy, setFormBusy] = useState(false);
   /* Ban 4: ghim/the dang noi bat tren ban do radar (chi trinh bay). */
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /* Hien thi sang/toi cua rieng trang quan tri: mac dinh toi nhu hien tai,
+     lua chon luu localStorage de tai lai trang van giu. Chi giao dien. */
+  const savedTheme = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        return window.localStorage.getItem("admin-theme") === "light" ? "light" : "dark";
+      } catch {
+        return "dark";
+      }
+    },
+    () => "dark" as const,
+  );
+  const [themeOverride, setThemeOverride] = useState<"light" | "dark" | null>(null);
+  const adminTheme = themeOverride ?? savedTheme;
+
+  function toggleAdminTheme() {
+    const next = adminTheme === "dark" ? "light" : "dark";
+    setThemeOverride(next);
+    try {
+      window.localStorage.setItem("admin-theme", next);
+    } catch {
+      /* Khong luu duoc thi van chuyen hien thi trong phien nay. */
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -264,7 +290,7 @@ export default function AdminPanel({ userName }: { userName: string }) {
   }
 
   return (
-    <div className="bg-decor ui-v3-admin ui-v4-admin ui-fragma-admin min-h-dvh font-sans text-ink">
+    <div className={`bg-decor ui-v3-admin ui-v4-admin ui-fragma-admin admin-theme-${adminTheme} min-h-dvh font-sans text-ink`}>
       <div className="ui-v4-aurora" aria-hidden="true"><i /><i /><i /></div>
       <div className="ui-v4-shell">
         <aside className="ui-v4-side">
@@ -300,7 +326,10 @@ export default function AdminPanel({ userName }: { userName: string }) {
               <span className="ui-fragma-kicker">Trung tâm điều phối ngập</span>
               <strong>Quản trị điểm ngập</strong>
             </div>
-            <span className="ui-fragma-live"><i aria-hidden="true" />Đang trực tiếp · {pendingReports.length} chờ duyệt</span>
+            <div className="ui-fragma-topbar-actions">
+              <AdminThemeDropToggle theme={adminTheme} onToggle={toggleAdminTheme} />
+              <span className="ui-fragma-live"><i aria-hidden="true" />Đang trực tiếp · {pendingReports.length} chờ duyệt</span>
+            </div>
           </div>
           <section id="tong-quan" className="ui-v4-hero">
             <div className="ui-v4-stats" role="group" aria-label="Số liệu quản trị">
