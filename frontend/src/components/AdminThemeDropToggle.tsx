@@ -15,9 +15,9 @@ type Particle = {
 type Ripple = { px: number; r: number; max: number; life: number; warm: boolean };
 
 const TRACK_W = 156;
-const TRACK_H = 50;
-const KNOB = 40;
-const PAD = 5;
+const TRACK_H = 52;
+const KNOB = 38;
+const PAD = 7;
 const MAX_X = TRACK_W - KNOB - PAD * 2;
 
 const clamp = (n: number, a = 0, b = 1) => Math.max(a, Math.min(b, n));
@@ -241,11 +241,11 @@ export default function AdminThemeDropToggle({
       const knob = knobRef.current;
       if (knob) {
         const speed = Math.abs(s.v);
-        const stretch = Math.min(0.18, speed * 0.09);
+        const stretch = Math.min(0.07, speed * 0.04);
         knob.style.left = `${px}px`;
         knob.style.transform =
           `rotate(${clamp(s.v * 2.6, -6, 6)}deg) ` +
-          `scale(${1 + stretch + s.wob * 0.13}, ${1 - stretch * 0.42 - s.wob * 0.1})`;
+          `scale(${1 + stretch + clamp(s.wob, -0.5, 0.5) * 0.06}, ${1 - stretch * 0.42 - clamp(s.wob, -0.5, 0.5) * 0.05})`;
         knob.style.borderRadius =
           `${50 + s.wob * 12}% ${50 - s.wob * 12}% ${50 + s.wob * 7}% ${50 - s.wob * 7}% / ` +
           `${50 - s.wob * 9}% ${50 + s.wob * 9}% ${50 - s.wob * 9}% ${50 + s.wob * 9}%`;
