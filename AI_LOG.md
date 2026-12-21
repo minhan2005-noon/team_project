@@ -41,6 +41,8 @@ Phần tôi trực tiếp làm và chịu trách nhiệm: xác định yêu cầ
 
 Ngày 21/12/2026, AI hỗ trợ tăng animation bản 8 trên nhánh feature/giao-dien-3d-animation (PR #105) theo yêu cầu của tôi sau khi tôi phán bản 7 "chưa đã, tăng animation nữa": giữ nguyên bố cục/màu/phong cách, chỉ tăng hiệu ứng tương tác (vệt con trỏ, sóng lan khi bấm nền, thẻ nghiêng 3D sâu hơn, tiêu đề tách ký tự, ghim sóng lan lớn, radar sóng lan từ tâm, pháo giọt nước). Không đổi logic/API/auth/dữ liệu, chưa merge bản chính, chờ tôi xem trước.
 
+Ngày 21/12/2026, AI hỗ trợ tăng animation bản 9 trên nhánh feature/giao-dien-3d-animation (PR #105) theo yêu cầu của tôi sau khi tôi phán bản 8 "chưa đã, tăng animation nữa": giữ nguyên bố cục/màu/phong cách, chỉ tăng hiệu ứng tương tác và chuyển động nền thấy ngay cả khi không tương tác (nền sống sóng nước/aurora, hạt nhiều lớp, vệt sáng quét định kỳ, thẻ tự nảy so le, thẻ nghiêng 3D sâu hơn, ghim sóng lan lớn, radar sóng lan liên tục, pháo giọt nước). Không đổi logic/API/auth/dữ liệu, chưa merge bản chính, chờ tôi xem trước.
+
 Cách tôi kiểm soát AI: chia việc thành từng hạng mục nhỏ, mỗi hạng mục một nhánh và một pull request riêng, chỉ merge khi kiểm tra tự động xanh, sau merge kiểm tra lại trên production bằng đúng thao tác đã từng lỗi. Ví dụ lỗi AI gây ra mà tôi phát hiện qua kiểm tra thực tế: nút báo nhanh bị cắt hiển thị trên mobile do xung đột thuộc tính vị trí, và tọa độ xác nhận tại chỗ từng bị lưu trái với thiết kế, sau đó đã sửa và loại bỏ cột lưu tọa độ.
 
 Tôi không đưa mật khẩu, khóa bí mật hay dữ liệu cá nhân của người dùng vào AI để nộp bài. Các thông tin đăng nhập demo được nộp riêng theo yêu cầu môn học, không ghi trong mã nguồn.
