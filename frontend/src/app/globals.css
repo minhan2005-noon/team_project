@@ -5897,15 +5897,22 @@ body {
    ========================================================================== */
 .admin-drop-toggle {
   position: relative; flex: 0 0 auto; align-self: center; box-sizing: border-box;
-  width: 156px; height: 52px; min-width: 156px; max-width: 156px;
-  min-height: 52px; max-height: 52px; margin: 0; padding: 0; line-height: 0;
+  width: 160px; height: 54px; min-width: 160px; max-width: 160px;
+  min-height: 54px; max-height: 54px; margin: 0; padding: 0; line-height: 0;
   border-radius: 999px; overflow: hidden !important; cursor: pointer; isolation: isolate;
-  clip-path: inset(0 round 999px); contain: paint; transform: translateZ(0);
-  border: 1px solid rgba(255,255,255,.55);
-  box-shadow: inset 0 3px 9px rgba(15,23,42,.24), inset 0 -1px 2px rgba(255,255,255,.28);
+  transform: translateZ(0);
+  border: none;
+  box-shadow: inset 0 3px 9px rgba(15,23,42,.24);
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 .admin-drop-toggle:focus-visible { outline: 3px solid #38bdf8; outline-offset: -3px; }
+.admin-drop-toggle::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 6;
+  border: 2px solid rgba(255,255,255,.8); box-sizing: border-box; pointer-events: none;
+}
+.ui-fragma-admin.admin-theme-light .admin-drop-toggle::after {
+  border-color: rgba(10,74,84,.6);
+}
 .admin-drop-sky { position: absolute; inset: 0; pointer-events: none; }
 .admin-drop-sky-day { background: linear-gradient(180deg,#2ea8e8 0,#7dd3fc 45%,#bae6fd 78%,#fef3c7 100%); }
 .admin-drop-sky-sunset {
@@ -5936,18 +5943,18 @@ body {
 }
 .admin-drop-trail[data-dir="l"] { background: linear-gradient(90deg,rgba(2,132,199,.12),transparent); }
 .admin-drop-shadow {
-  position: absolute; bottom: 5px; width: 40px; height: 8px; border-radius: 50%;
+  position: absolute; bottom: 6px; width: 36px; height: 7px; border-radius: 50%;
   background: radial-gradient(ellipse at center,rgba(8,47,73,.4),rgba(8,47,73,.13) 55%,transparent 72%);
   filter: blur(2px); pointer-events: none;
 }
 .admin-drop-caustic {
-  position: absolute; bottom: 5px; width: 32px; height: 7px; border-radius: 50%;
+  position: absolute; bottom: 6px; width: 30px; height: 6px; border-radius: 50%;
   background: radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(186,230,253,.65) 45%,transparent 72%);
   filter: blur(1.5px); pointer-events: none; mix-blend-mode: screen;
 }
 .admin-drop-knob {
   --hx: 0px; --hy: 0px;
-  position: absolute; top: 7px; left: 7px; width: 38px; height: 38px; max-width: 38px; max-height: 38px; box-sizing: border-box; border-radius: 50%;
+  position: absolute; top: 10px; left: 9px; width: 34px; height: 34px; max-width: 34px; max-height: 34px; box-sizing: border-box; border-radius: 50%;
   border: 1px solid rgba(255,255,255,.95); overflow: hidden; display: grid; place-items: center;
   pointer-events: none; will-change: left, transform, border-radius;
   backdrop-filter: blur(.6px) saturate(2.2) brightness(1.16) contrast(1.05);
@@ -5957,7 +5964,7 @@ body {
     radial-gradient(circle at 74% 84%,rgba(2,132,199,.16),transparent 54%),
     radial-gradient(circle at 50% 55%,rgba(224,242,254,.09),rgba(125,211,252,.1) 58%,rgba(2,105,161,.18) 100%);
   box-shadow:
-    0 9px 15px rgba(8,47,73,.32), 0 3px 6px rgba(8,47,73,.22),
+    0 3px 7px rgba(8,47,73,.28),
     inset 0 2px 5px rgba(255,255,255,1),
     inset 6px 8px 12px rgba(255,255,255,.55),
     inset -7px -9px 13px rgba(2,80,130,.46),
@@ -5977,7 +5984,7 @@ body {
   filter: blur(1px); transform: translate(var(--hx),var(--hy));
 }
 .admin-drop-crescent {
-  position: absolute; left: 5px; right: 5px; bottom: 1px; height: 17px; border-radius: 50%;
+  position: absolute; left: 6px; right: 6px; bottom: 3px; height: 13px; border-radius: 50%;
   background: radial-gradient(ellipse at center,rgba(255,255,255,1),rgba(186,230,253,.46) 56%,transparent 74%);
   filter: blur(2px); pointer-events: none;
 }
@@ -6000,14 +6007,14 @@ body {
   transform: rotate(-24deg); filter: blur(1px); z-index: 3; pointer-events: none;
 }
 .admin-drop-icon {
-  width: 24px; height: 24px; position: relative; z-index: 2; opacity: .8; pointer-events: none;
+  width: 21px; height: 21px; position: relative; z-index: 2; opacity: .8; pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(8,47,73,.28)) saturate(1.3);
   transform: translate(calc(var(--hx)*.8),calc(var(--hy)*.8)) scale(1.12);
 }
 .admin-drop-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
 .ui-fragma-topbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 860px) {
-  .admin-drop-toggle { width: 156px; height: 52px; }
+  .admin-drop-toggle { width: 160px; height: 54px; }
   .ui-fragma-topbar-actions { width: 100%; justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) {
