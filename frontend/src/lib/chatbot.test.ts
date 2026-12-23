@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answerChat, detectIntent, parseRouteTo } from "./chatbot";
+import { answerChat, detectIntent, normalizeText, parseRouteTo } from "./chatbot";
 import type { ChatContext } from "./chatbot";
+import type { StoredReport } from "./reports";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -85,5 +86,113 @@ describe("chi go ten dia diem (vd 'quan 6 ?')", () => {
     expect(detectIntent("Quận 6 ?")).toBe("flood_area");
     expect(detectIntent("Quận 6")).toBe("flood_area");
     expect(detectIntent("chợ Bình Tây")).toBe("flood_area");
+  });
+});
+
+function makeReport(overrides: Partial<StoredReport> = {}): StoredReport {
+  return {
+    id: "r-1",
+    latitude: 10.7475,
+    longitude: 106.6413,
+    address: "Hậu Giang, Quận 6",
+    waterLevelCm: 35,
+    createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    authorName: "Người dân",
+    confirmCount: 3,
+    disputeCount: 0,
+    isOwner: false,
+    myVerdict: null,
+    hidden: false,
+    duplicatePhoto: false,
+    trustScore: 3.5,
+    ...overrides,
+  };
+}
+
+describe("chuan hoa tieng Viet & viet tat (normalizeText)", () => {
+  it.each([
+    ["Q6 có ngập ko, nc sâu bn?", "quan 6 co ngap khong nuoc sau bao nhieu"],
+    ["q12 đi đc ko?", "quan 12 di duoc khong"],
+    ["lụt lội ở SG", "ngap loi o sai gon"],
+    ["đường Hậu Giang ở TPHCM", "duong hau giang o tp hcm"],
+  ])("%s -> %s", (input, expected) => {
+    expect(normalizeText(input)).toBe(expected);
+  });
+});
+
+describe("hoi quy NLU 25 y dinh & tu viet tat", () => {
+  it.each<[string, string]>([
+    ["Xin chào bot", "greeting"],
+    ["Chào bạn nhé", "greeting"],
+    ["App này giúp được gì?", "help"],
+    ["Hướng dẫn sử dụng app", "help"],
+    ["Có bao nhiêu điểm ngập?", "flood_count"],
+    ["Tổng số điểm ngập nặng là bao nhiêu", "flood_count"],
+    ["Chỗ nào ngập nặng nhất?", "flood_worst"],
+    ["Điểm ngập sâu nhất ở đâu", "flood_worst"],
+    ["Hôm nay có điểm ngập mới nào?", "flood_latest"],
+    ["Liệt kê các điểm ngập", "flood_list"],
+    ["Danh sách điểm ngập hiện tại", "flood_list"],
+    ["Đi từ chợ Bình Tây đến cầu Rồng có ngập không?", "flood_route"],
+    ["Gần chợ Bình Tây có ngập không?", "flood_near"],
+    ["Đi qua chỗ ngập có an toàn không?", "flood_safety"],
+    ["Xe chết máy giữa chỗ ngập thì làm sao?", "flood_safety"],
+    ["Báo cáo của tôi thế nào?", "my_reports"],
+    ["Cách báo điểm ngập", "how_report"],
+    ["Làm sao xác minh báo cáo?", "how_verify"],
+    ["App này để làm gì?", "how_app"],
+    ["Mua áo mưa ở đâu?", "shop"],
+    ["Cảm ơn bạn nhiều", "thanks"],
+    ["Vùng nào ngập nhiều nhất?", "flood_hotspot"],
+    ["Quận 6 ngập chỗ nào?", "flood_area"],
+    ["q6 có ngập ko?", "flood_area"],
+    ["Đi bộ hay đi xe từ chợ Bình Tây đến cầu Rồng?", "route_compare"],
+    ["Quán ăn gần chợ Bình Tây?", "eatery_near"],
+    ["Mực nước ở chợ Bình Tây bao nhiêu?", "flood_water"],
+    ["nc ở chợ Bình Tây sâu bn?", "flood_water"],
+    ["Mai có ngập không?", "flood_forecast"],
+    ["Bao lâu thì nước rút?", "drain_estimate"],
+    ["Mấy tiếng nữa hết ngập?", "drain_estimate"],
+    ["Xác nhận tại chỗ là gì?", "how_onsite"],
+    ["Báo nhanh 1 chạm ở đâu?", "how_onsite"],
+    ["Cách báo ngập bằng giọng nói?", "how_onsite"],
+  ])("'%s' -> %s", (question, expectedIntent) => {
+    expect(detectIntent(question)).toBe(expectedIntent);
+  });
+});
+
+describe("tinh nang moi: hang doi duyet, du bao rut nuoc & hoi thoai nhieu luot", () => {
+  it("FAQ_REPORT nhac dung hang doi cho duyet admin (PENDING)", async () => {
+    const reply = await answerChat("Cách báo điểm ngập", ctx, {});
+    expect(reply.text).toContain("hàng đợi");
+    expect(reply.text).toContain("quản trị viên duyệt");
+  });
+
+  it("how_onsite giai thich xac nhan tai cho, bao nhanh va giong noi", async () => {
+    const reply = await answerChat("Xác nhận tại chỗ là gì?", ctx, {});
+    expect(reply.text).toContain("200 m");
+    expect(reply.text).toContain("Báo nhanh");
+    expect(reply.text).toContain("giọng nói");
+  });
+
+  it("drain_estimate tra uoc tinh that khi co estimatedClearInHours", async () => {
+    const r = makeReport({ estimatedClearInHours: 2.5 });
+    const reply = await answerChat("Bao lâu thì nước rút?", { reports: [r], visibleReports: [r] }, {});
+    expect(reply.text).toContain("2.5 giờ");
+    expect(reply.action?.focusId).toBe("r-1");
+  });
+
+  it("drain_estimate noi thang khi chua du lich su (null)", async () => {
+    const r = makeReport({ estimatedClearInHours: null });
+    const reply = await answerChat("Bao lâu thì nước rút?", { reports: [r], visibleReports: [r] }, {});
+    expect(reply.text).toContain("chưa đủ lịch sử rút nước thực tế");
+  });
+
+  it("nho ngu canh ChatMemory cho cau hoi tiep 'chỗ đó sâu bao nhiêu'", async () => {
+    const r = makeReport({ waterLevelCm: 45 });
+    const first = await answerChat("Chỗ nào ngập nặng nhất?", { reports: [r], visibleReports: [r] }, {});
+    expect(first.memory?.lastReportId).toBe("r-1");
+    const follow = await answerChat("chỗ đó sâu bao nhiêu", { reports: [r], visibleReports: [r] }, first.memory);
+    expect(follow.text).toContain("45cm");
   });
 });
