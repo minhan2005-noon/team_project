@@ -194,7 +194,6 @@ describe("tinh nang moi: hang doi duyet, du bao rut nuoc & hoi thoai nhieu luot"
     expect(first.memory?.lastReportId).toBe("r-1");
     const follow = await answerChat("chỗ đó sâu bao nhiêu", { reports: [r], visibleReports: [r] }, first.memory);
     expect(follow.text).toContain("45cm");
-=======
 describe("LLM grounding & chong goi lap /api/chat", () => {
   it("chi goi /api/chat dung 1 lan khi gap 401/503 cho out_of_scope va fallback", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }));
@@ -241,6 +240,5 @@ describe("LLM grounding & chong goi lap /api/chat", () => {
     expect(text).toContain("co=ONSITE_CONFIRMED");
     expect(text).toContain("taiCho=2");
     expect(text).toContain("rutDuKien=1.5h");
->>>>>>> feature/Tuan-Nguyen/chatbot-llm-grounding-fix
   });
 });
