@@ -1317,14 +1317,24 @@ function needsLLM(intent: ChatIntent, norm: string): boolean {
   return LLM_QUESTION_HINTS.some((h) => norm.includes(h));
 }
 
-function buildLLMContext(ctx: ChatContext): string {
+export function buildLLMContext(ctx: ChatContext): string {
   const top = [...ctx.visibleReports]
     .sort((a, b) => b.waterLevelCm - a.waterLevelCm)
     .slice(0, 8);
-  const lines = top.map(
-    (r) =>
-      `- ${r.address}: ${r.waterLevelCm}cm, ${r.confirmCount} xac nhan dung / ${r.disputeCount} phan doi, ${timeAgo(r.createdAt)}`,
-  );
+  const lines = top.map((r) => {
+    const extras: string[] = [];
+    if (r.confidenceLevel) extras.push(`tinCay=${r.confidenceLevel}`);
+    if (Number.isFinite(r.trustScore)) extras.push(`diem=${r.trustScore}`);
+    if (r.riskFlags?.length) extras.push(`co=${r.riskFlags.join(",")}`);
+    if (typeof r.onsiteConfirmCount === "number" && r.onsiteConfirmCount > 0) {
+      extras.push(`taiCho=${r.onsiteConfirmCount}`);
+    }
+    if (typeof r.estimatedClearInHours === "number") {
+      extras.push(`rutDuKien=${r.estimatedClearInHours}h`);
+    }
+    const extraStr = extras.length ? ` [${extras.join("; ")}]` : "";
+    return `- ${r.address}: ${r.waterLevelCm}cm, ${r.confirmCount} xac nhan dung / ${r.disputeCount} phan doi, ${timeAgo(r.createdAt)}${extraStr}`;
+  });
   return [`Tong diem dang hien: ${ctx.visibleReports.length} (tong bao cao: ${ctx.reports.length}).`, ...lines].join("\n");
 }
 
@@ -1391,7 +1401,9 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
   }
   const intent = detectIntent(trimmed);
   mem.lastIntent = intent;
+  let triedLLM = false;
   if (needsLLM(intent, norm)) {
+    triedLLM = true;
     const llmText = await askLLM(trimmed, intent, ctx);
     if (llmText) return { text: llmText, memory: mem, source: "llm" };
     /* LLM khong tra loi duoc (chua co key / het han muc / loi mang):
@@ -1473,8 +1485,8 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
       };
       break;
     default: {
-      /* Bot local khong hieu cau nay: hoi Groq thay vi tra cau mau co san. */
-      const llmText = await askLLM(trimmed, intent, ctx);
+      /* Bot local khong hieu cau nay: hoi Groq (neu chua thu o tren) thay vi tra cau mau co san. */
+      const llmText = triedLLM ? null : await askLLM(trimmed, intent, ctx);
       reply = llmText ? { text: llmText, source: "llm" } : { text: FALLBACK };
       break;
     }
