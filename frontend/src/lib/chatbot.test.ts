@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answerChat, detectIntent, parseRouteTo } from "./chatbot";
+import { answerChat, buildLLMContext, detectIntent, parseRouteTo } from "./chatbot";
 import type { ChatContext } from "./chatbot";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -85,5 +85,54 @@ describe("chi go ten dia diem (vd 'quan 6 ?')", () => {
     expect(detectIntent("Quận 6 ?")).toBe("flood_area");
     expect(detectIntent("Quận 6")).toBe("flood_area");
     expect(detectIntent("chợ Bình Tây")).toBe("flood_area");
+  });
+});
+
+describe("LLM grounding & chong goi lap /api/chat", () => {
+  it("chi goi /api/chat dung 1 lan khi gap 401/503 cho out_of_scope va fallback", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const r1 = await answerChat("Hôm nay trời mưa không?", ctx, {});
+    expect(r1.source).toBe("local");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    fetchMock.mockClear();
+    const r2 = await answerChat("???", ctx, {});
+    expect(r2.source).toBe("local");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("buildLLMContext dua duoc do tin cay, riskFlags, taiCho va rutDuKien", () => {
+    const text = buildLLMContext({
+      reports: [],
+      visibleReports: [
+        {
+          id: "r1",
+          latitude: 10.75,
+          longitude: 106.64,
+          address: "Hậu Giang",
+          waterLevelCm: 40,
+          createdAt: new Date().toISOString(),
+          authorName: "Người dân",
+          confirmCount: 3,
+          disputeCount: 0,
+          isOwner: false,
+          myVerdict: null,
+          hidden: false,
+          duplicatePhoto: false,
+          trustScore: 3.8,
+          confidenceLevel: "HIGH",
+          riskFlags: ["ONSITE_CONFIRMED"],
+          onsiteConfirmCount: 2,
+          estimatedClearInHours: 1.5,
+        },
+      ],
+    });
+    expect(text).toContain("tinCay=HIGH");
+    expect(text).toContain("diem=3.8");
+    expect(text).toContain("co=ONSITE_CONFIRMED");
+    expect(text).toContain("taiCho=2");
+    expect(text).toContain("rutDuKien=1.5h");
   });
 });
