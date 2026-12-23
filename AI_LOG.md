@@ -74,3 +74,18 @@ Cách tôi kiểm soát AI: chia việc thành từng hạng mục nhỏ, mỗi 
 Tôi không đưa mật khẩu, khóa bí mật hay dữ liệu cá nhân của người dùng vào AI để nộp bài. Các thông tin đăng nhập demo được nộp riêng theo yêu cầu môn học, không ghi trong mã nguồn.
 
 Tôi hiểu và giải thích được phần frontend mình phụ trách, gồm luồng yêu cầu từ trình duyệt qua router và proxy tới backend và cơ sở dữ liệu, cơ chế phân quyền, và các giới hạn hiện tại của hệ thống. Tôi chịu trách nhiệm về tính đúng đắn của phần việc mang tên mình.
+
+## Khai báo cá nhân — Nguyễn Ngọc Tuấn (23137021)
+
+Tôi là Nguyễn Ngọc Tuấn, MSSV 23137021 (Thành viên 4), phụ trách **AI mô hình + Chatbot** trong đồ án Bản đồ điểm ngập. Tôi khai báo trung thực việc sử dụng AI ở Mức 4 (hỗ trợ có kiểm soát) cho các nhánh đóng góp bên ngoài `dev`/`main`:
+
+| Nhánh | Phạm vi đóng góp |
+| --- | --- |
+| `feature/Tuan-Nguyen/ai-scoring-onsite-explain` | Đồng bộ tín hiệu xác nhận tại chỗ GPS (`onsiteConfirmCount`, `onsiteClearedCount`) giữa `AI/scoring.py` và `backend/src/services.js`; bổ sung `scoreBreakdown` (đóng góp từng đặc trưng `w_j * z_j`) và gom cụm BFS liên thông trong `/insights`. |
+| `feature/Tuan-Nguyen/ai-retrain-eval-pipeline` | Sửa cổng thay model trong `AI/retrain.py` (stratified split + kiểm tra Accuracy/F1/Recall lớp `hidden` thay vì chỉ accuracy); bổ sung `AI/evaluate_model.py` (Stratified CV, ROC-AUC, Brier, ECE, Ablation Study). |
+| `feature/Tuan-Nguyen/chatbot-nlu-intents-vn` | Mở rộng chuẩn hóa viết tắt tiếng Việt (`q6`, `ko`, `dc`, `nc`, `bn`), thêm intent `drain_estimate`, `how_onsite`, `flood_route_to`, cập nhật `FAQ_REPORT` theo hàng đợi duyệt admin, train lại `chatbot-model.json` (139.027 mẫu, held-out `0.9956`), bổ sung `AI/analyze_chat_log.py` và 48 test hồi quy. |
+| `feature/Tuan-Nguyen/chatbot-llm-grounding-fix` | Sửa lỗi gọi lặp `/api/chat` 2 lần cho `out_of_scope`/`fallback`, làm giàu `buildLLMContext` với `trustScore`/`confidenceLevel`/`riskFlags`/`onsiteConfirmCount`/`estimatedClearInHours`, lọc thẻ `<think>` và chống prompt injection ở `/api/chat`, thêm `route.test.ts` (7 test). |
+| `feature/Tuan-Nguyen/voice-photo-data-quality` | Bổ sung `inspect_photo_bytes` (PNG/JPEG/WebP + SHA-256) và `assess_reported_water_level` trong `AI/water_estimator.py`, lọc trùng & thống kê phân bố nhãn trong `AI/build_photo_dataset.py`, nâng cấp `parseSpokenWaterLevelCm` & `extractVoiceFloodInfo` trong `frontend/src/lib/voice.ts` (33 test). |
+| `feature/Tuan-Nguyen/ai-contributions` | Nhánh tích hợp cả 5 nhánh trên, cập nhật số liệu thực nghiệm trong `AI/README.md` và khai báo trong `AI_LOG.md` (không sửa `AI/model.json`, không push lên `dev`/`main`). |
+
+Tôi đã tự rà soát, chạy kiểm thử đơn vị (AI unittest, Vitest frontend, `node --test` backend, `tsc --noEmit`, `eslint`) và hiểu rõ từng công thức, thuật toán cũng như giới hạn dữ liệu tổng hợp để trình bày khi vấn đáp.

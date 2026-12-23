@@ -78,6 +78,13 @@ Khi người dùng chọn ảnh trên máy, frontend gửi `photoData` dạng `d
 
 Trình duyệt đọc ảnh tại `GET /api/reports/{id}/photo` với cùng quyền xem như báo cáo. Nếu hai báo cáo có cùng SHA-256, cả hai nhận `duplicatePhoto: true`. Khi ảnh được thay hoặc báo cáo bị xóa, kết quả được tính lại ở lần đọc kế tiếp. Chỉ số này giúp người đọc đối chiếu, điểm tin cậy vẫn được tính từ các lượt xác minh và thời gian. Ảnh nén lại hoặc cắt xén có thể có mã khác. Dịch vụ chỉ đối chiếu tệp đã tải lên, các liên kết ảnh bên ngoài được giữ dưới dạng URL.
 
+## Đánh giá thực nghiệm (`evaluate_model.py`, dữ liệu tổng hợp từ luật v2 — không phải ground truth thực địa)
+
+Chạy `python3 evaluate_model.py --samples 1000 --valid-samples 300 --folds 3` trên `model.json` (v3):
+- **Held-out (300 mẫu, seed 999):** Credibility Accuracy `0.8967`, F1 `0.9146`, ROC-AUC `0.9685`, ECE `0.0274`; Hidden Accuracy `0.9833` (so với majority baseline `0.9333` ở tỉ lệ `hidden = 6.67%`), Precision `0.8571`, Recall `0.9000`, F1 `0.8780`, ROC-AUC `0.9970`, ECE `0.0225`.
+- **3-fold Stratified CV (1.000 mẫu):** Credibility F1 `0.9031 ± 0.0214`, AUC `0.9658 ± 0.0108`; Hidden F1 `0.8660 ± 0.0474`, Recall `0.8485 ± 0.0857`, AUC `0.9971 ± 0.0007`.
+- **Ablation Study:** bỏ nhóm phiếu (`votes`: `balance`, `log_confirm`, `log_dispute`) làm Credibility F1 giảm `0.1976` và Hidden F1 giảm `0.7142`; bỏ `freshness` làm Credibility F1 giảm `0.0711`.
+
 ## Giới hạn
 
 Điểm thể hiện mức đồng thuận và độ mới của tin do người dùng gửi. Đây là quy tắc xác định và chưa được hiệu chuẩn với số đo ngập thực địa. Các ví dụ và dữ liệu unit test đều là dữ liệu giả lập. Kho dự án hiện chưa có bộ ảnh gán nhãn để huấn luyện hoặc đánh giá việc đo độ sâu từ ảnh. Gợi ý mức nước từ ảnh nằm trong kế hoạch M3.
