@@ -200,10 +200,15 @@ def _ml_confidence(p_cred, *, confirm, dispute, duplicate_photo, water_level, in
 
 
 def _ml_reason(p_cred, trust, risk_flags, *, nearby_count, inconsistent,
-               water_level, nearby_median_water, reputation):
+               water_level, nearby_median_water, reputation,
+               onsite_confirm=0, onsite_cleared=0):
     parts = [f"Model huấn luyện chấm độ tin cậy {p_cred:.0%} (điểm {trust})"]
     if nearby_count >= 2:
         parts.append(f"có {nearby_count} báo cáo độc lập khác cùng khu vực củng cố")
+    if "ONSITE_CONFIRMED" in risk_flags:
+        parts.append(f"có {onsite_confirm} lượt xác nhận đang ngập tại chỗ (GPS <= 200 m)")
+    if "ONSITE_CLEARED_SIGNAL" in risk_flags:
+        parts.append(f"có {onsite_cleared} lượt báo đã rút nước tại chỗ")
     if inconsistent:
         parts.append(
             f"mức nước lệch {abs(water_level - nearby_median_water):.0f} cm "
@@ -216,6 +221,52 @@ def _ml_reason(p_cred, trust, risk_flags, *, nearby_count, inconsistent,
     elif reputation == "UNRELIABLE":
         parts.append("tác giả có lịch sử báo cáo bị phản đối nhiều")
     return "; ".join(parts)
+
+
+def _onsite_adjustment(onsite_confirm, onsite_cleared):
+    """Trust adjustment from GPS-verified onsite confirmations (<= 200 m)."""
+    bonus = 0.5 if onsite_confirm >= 1 else 0.0
+    penalty = 0.5 if (onsite_cleared >= 2 and onsite_cleared > onsite_confirm) else 0.0
+    return bonus - penalty
+
+
+def ml_explain(parsed, index, now):
+    """Feature-level contribution breakdown for the credibility logistic head."""
+    model = load_model()
+    if model is None:
+        raise RuntimeError("trained model is not available")
+    feats = ml_features(parsed, index, now)
+
+    def _prob(head):
+        z = head["bias"]
+        for weight, mean, std, value in zip(head["weights"], model["mean"], model["std"], feats):
+            z += weight * ((value - mean) / std if std else 0.0)
+        if z >= 0:
+            return 1.0 / (1.0 + math.exp(-z))
+        exp_z = math.exp(z)
+        return exp_z / (1.0 + exp_z)
+
+    p_cred = _prob(model["credibility"])
+    p_hid = _prob(model["hidden"])
+    contributions = []
+    for name, weight, mean, std, value in zip(
+        ML_FEATURES, model["credibility"]["weights"], model["mean"], model["std"], feats
+    ):
+        z_val = (value - mean) / std if std else 0.0
+        contributions.append({
+            "feature": name,
+            "value": round(value, 4),
+            "contribution": round(weight * z_val, 4),
+        })
+    top_factors = sorted(contributions, key=lambda item: abs(item["contribution"]), reverse=True)[:3]
+    return {
+        "engine": "ml",
+        "credibilityProbability": round(p_cred, 4),
+        "hiddenProbability": round(p_hid, 4),
+        "bias": round(model["credibility"]["bias"], 4),
+        "contributions": contributions,
+        "topFactors": top_factors,
+    }
 
 
 def vote_count(report, field):
@@ -343,7 +394,8 @@ def nearby_stats(parsed, index):
 
 def assess_credibility(confirm, dispute, freshness, *, duplicate_photo=False, water_level=None,
                        status="ACTIVE", nearby_count=0, burst_count=0, nearby_median_water=None,
-                       reputation="NEW", reputation_bonus=0.0, balance=None):
+                       reputation="NEW", reputation_bonus=0.0, balance=None,
+                       onsite_confirm=0, onsite_cleared=0):
     if balance is None:
         balance = confirm - dispute
     hidden = is_hidden(balance, nearby_count)
@@ -363,6 +415,10 @@ def assess_credibility(confirm, dispute, freshness, *, duplicate_photo=False, wa
         risk_flags.append("RESOLVED")
     if nearby_count >= 2:
         risk_flags.append("CORROBORATED")
+    if onsite_confirm >= 1:
+        risk_flags.append("ONSITE_CONFIRMED")
+    if onsite_cleared >= 2 and onsite_cleared > onsite_confirm:
+        risk_flags.append("ONSITE_CLEARED_SIGNAL")
     if inconsistent:
         risk_flags.append("INCONSISTENT_WATER_LEVEL")
     if reputation == "UNRELIABLE":
@@ -400,6 +456,10 @@ def assess_credibility(confirm, dispute, freshness, *, duplicate_photo=False, wa
         reasons.append(f"mức nước báo cao bất thường ({water_level} cm)")
     if nearby_count >= 2:
         reasons.append(f"có {nearby_count} báo cáo độc lập khác cùng khu vực củng cố")
+    if onsite_confirm >= 1:
+        reasons.append(f"có {onsite_confirm} lượt xác nhận đang ngập tại chỗ (GPS <= 200 m)")
+    if onsite_cleared >= 2 and onsite_cleared > onsite_confirm:
+        reasons.append(f"có {onsite_cleared} lượt báo đã rút nước tại chỗ")
     if inconsistent:
         reasons.append(
             f"mức nước lệch {abs(water_level - nearby_median_water):.0f} cm so với trung vị khu vực "
@@ -436,6 +496,8 @@ def _parse_report(report, index, *, require_location=False):
         raise ValueError(f"reports[{index}].latitude/longitude are required")
     prior_confirm = optional_vote_count(report, "authorPriorConfirm", 0)
     prior_dispute = optional_vote_count(report, "authorPriorDispute", 0)
+    onsite_confirm = optional_vote_count(report, "onsiteConfirmCount", 0)
+    onsite_cleared = optional_vote_count(report, "onsiteClearedCount", 0)
     return {
         "id": report_id,
         "confirm": confirm,
@@ -450,6 +512,8 @@ def _parse_report(report, index, *, require_location=False):
         "longitude": longitude,
         "prior_confirm": prior_confirm,
         "prior_dispute": prior_dispute,
+        "onsite_confirm": onsite_confirm,
+        "onsite_cleared": onsite_cleared,
         "address": str(report.get("address") or "")[:120],
     }
 
@@ -480,7 +544,9 @@ def score_reports(payload, *, now=None):
             and abs(report["water_level"] - nearby_median_water) > WATER_DEVIATION_CM
         )
         corroboration_bonus = (0.5 if nearby_count >= 2 else 0.0) + (0.5 if burst_count >= 2 else 0.0)
-        trust = balance + freshness + corroboration_bonus + reputation_bonus - (0.5 if inconsistent else 0.0)
+        onsite_bonus = _onsite_adjustment(report["onsite_confirm"], report["onsite_cleared"])
+        inconsistency_penalty = -0.5 if inconsistent else 0.0
+        trust = balance + freshness + corroboration_bonus + reputation_bonus + onsite_bonus + inconsistency_penalty
 
         confidence, risk_flags, ai_reason = assess_credibility(
             report["confirm"],
@@ -495,6 +561,8 @@ def score_reports(payload, *, now=None):
             reputation=reputation,
             reputation_bonus=reputation_bonus,
             balance=balance,
+            onsite_confirm=report["onsite_confirm"],
+            onsite_cleared=report["onsite_cleared"],
         )
 
         results.append(
@@ -507,6 +575,15 @@ def score_reports(payload, *, now=None):
                 "aiReason": ai_reason,
                 "nearbyCount": nearby_count,
                 "authorReputation": reputation,
+                "scoreBreakdown": {
+                    "engine": "rules",
+                    "weightedBalance": round(balance, 3),
+                    "freshness": round(freshness, 3),
+                    "corroborationBonus": corroboration_bonus,
+                    "reputationBonus": reputation_bonus,
+                    "onsiteBonus": onsite_bonus,
+                    "inconsistencyPenalty": inconsistency_penalty,
+                },
             }
         )
     return {"results": results}
@@ -547,6 +624,11 @@ def score_reports_ml(payload, *, now=None):
             and abs(report["water_level"] - nearby_median_water) > WATER_DEVIATION_CM
         )
         p_cred, _p_hid, trust, hidden = ml_predict(parsed, index, now)
+        onsite_bonus = _onsite_adjustment(report["onsite_confirm"], report["onsite_cleared"])
+        if onsite_bonus != 0.0:
+            trust = round(max(-5.0, min(5.0, trust + onsite_bonus)), 3)
+        breakdown = ml_explain(parsed, index, now)
+        breakdown["onsiteBonus"] = onsite_bonus
         _confidence_v2, risk_flags, _reason_v2 = assess_credibility(
             report["confirm"],
             report["dispute"],
@@ -560,6 +642,8 @@ def score_reports_ml(payload, *, now=None):
             reputation=reputation,
             reputation_bonus=reputation_bonus,
             balance=balance,
+            onsite_confirm=report["onsite_confirm"],
+            onsite_cleared=report["onsite_cleared"],
         )
         confidence = _ml_confidence(
             p_cred,
@@ -576,6 +660,8 @@ def score_reports_ml(payload, *, now=None):
             water_level=report["water_level"],
             nearby_median_water=nearby_median_water,
             reputation=reputation,
+            onsite_confirm=report["onsite_confirm"],
+            onsite_cleared=report["onsite_cleared"],
         )
         results.append(
             {
@@ -587,6 +673,7 @@ def score_reports_ml(payload, *, now=None):
                 "aiReason": ai_reason,
                 "nearbyCount": nearby_count,
                 "authorReputation": reputation,
+                "scoreBreakdown": breakdown,
             }
         )
     return {"results": results}
@@ -655,21 +742,26 @@ def analyze_insights(payload, *, now=None):
             }
         )
 
-    # Greedy spatial clustering to detect flood hotspot zones within CLUSTER_RADIUS_M.
+    # Deterministic BFS connected-components clustering within CLUSTER_RADIUS_M
+    # so hotspot membership does not depend on input report ordering.
     visited = set()
     hotspots = []
-    for i, seed in enumerate(active_points):
+    for i in range(len(active_points)):
         if i in visited:
             continue
-        cluster = [seed]
+        queue = [i]
         visited.add(i)
-        for j in range(i + 1, len(active_points)):
-            if j in visited:
-                continue
-            cand = active_points[j]
-            if haversine_m(seed["lat"], seed["lng"], cand["lat"], cand["lng"]) <= CLUSTER_RADIUS_M:
-                cluster.append(cand)
-                visited.add(j)
+        cluster = []
+        while queue:
+            cur = queue.pop(0)
+            cur_pt = active_points[cur]
+            cluster.append(cur_pt)
+            for j, cand in enumerate(active_points):
+                if j in visited:
+                    continue
+                if haversine_m(cur_pt["lat"], cur_pt["lng"], cand["lat"], cand["lng"]) <= CLUSTER_RADIUS_M:
+                    visited.add(j)
+                    queue.append(j)
         if len(cluster) >= 2:
             c_lat = sum(p["lat"] for p in cluster) / len(cluster)
             c_lng = sum(p["lng"] for p in cluster) / len(cluster)

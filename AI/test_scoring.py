@@ -327,6 +327,49 @@ class MLTests(unittest.TestCase):
         finally:
             scoring._MODEL_CACHE, scoring._MODEL_TRIED = saved_cache, saved_tried
 
+    def test_onsite_confirm_and_cleared_signals_in_v2_and_v3(self):
+        base_v2 = score_reports({"reports": [REPORT]}, now=NOW)["results"][0]
+        onsite_v2 = score_reports({"reports": [{**REPORT, "onsiteConfirmCount": 2}]}, now=NOW)["results"][0]
+        self.assertEqual(onsite_v2["trustScore"], round(base_v2["trustScore"] + 0.5, 3))
+        self.assertIn("ONSITE_CONFIRMED", onsite_v2["riskFlags"])
+        self.assertEqual(onsite_v2["scoreBreakdown"]["onsiteBonus"], 0.5)
+
+        cleared_v2 = score_reports({"reports": [{**REPORT, "onsiteClearedCount": 3, "onsiteConfirmCount": 1}]}, now=NOW)["results"][0]
+        self.assertIn("ONSITE_CONFIRMED", cleared_v2["riskFlags"])
+        self.assertIn("ONSITE_CLEARED_SIGNAL", cleared_v2["riskFlags"])
+        self.assertEqual(cleared_v2["scoreBreakdown"]["onsiteBonus"], 0.0)
+
+        base_ml = self.score_ml()
+        onsite_ml = self.score_ml(onsiteConfirmCount=1)
+        self.assertIn("ONSITE_CONFIRMED", onsite_ml["riskFlags"])
+        self.assertEqual(onsite_ml["scoreBreakdown"]["onsiteBonus"], 0.5)
+        self.assertGreaterEqual(onsite_ml["trustScore"], base_ml["trustScore"])
+
+    def test_ml_explain_mathematical_consistency(self):
+        import math
+        res = self.score_ml(confirmCount=4, disputeCount=1)
+        bd = res["scoreBreakdown"]
+        self.assertEqual(bd["engine"], "ml")
+        self.assertEqual(len(bd["contributions"]), 10)
+        self.assertEqual(len(bd["topFactors"]), 3)
+        z = bd["bias"] + sum(item["contribution"] for item in bd["contributions"])
+        p_reconstructed = 1.0 / (1.0 + math.exp(-z))
+        self.assertAlmostEqual(p_reconstructed, bd["credibilityProbability"], places=3)
+        sorted_top = sorted(bd["contributions"], key=lambda item: abs(item["contribution"]), reverse=True)[:3]
+        self.assertEqual([x["feature"] for x in bd["topFactors"]], [x["feature"] for x in sorted_top])
+
+    def test_insights_bfs_clustering_order_independent(self):
+        # Chain A - B - C where A-B = 400m, B-C = 400m, A-C = 800m (> 650m).
+        a = {"id": "a", "latitude": 10.7475, "longitude": 106.6413, "waterLevelCm": 35, "confirmCount": 2, "disputeCount": 0, "createdAt": "2026-11-26T11:30:00Z"}
+        b = {"id": "b", "latitude": 10.7511, "longitude": 106.6413, "waterLevelCm": 40, "confirmCount": 2, "disputeCount": 0, "createdAt": "2026-11-26T11:35:00Z"}
+        c = {"id": "c", "latitude": 10.7547, "longitude": 106.6413, "waterLevelCm": 25, "confirmCount": 2, "disputeCount": 0, "createdAt": "2026-11-26T11:40:00Z"}
+        res1 = analyze_insights({"reports": [a, b, c]}, now=NOW)
+        res2 = analyze_insights({"reports": [c, a, b]}, now=NOW)
+        self.assertEqual(len(res1["hotspots"]), 1)
+        self.assertEqual(res1["hotspots"][0]["reportCount"], 3)
+        self.assertEqual(len(res2["hotspots"]), 1)
+        self.assertEqual(res2["hotspots"][0]["reportCount"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

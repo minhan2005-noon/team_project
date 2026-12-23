@@ -9,6 +9,8 @@ Phần AI của hệ thống bản đồ ngập xếp hạng độ tin cậy c�
 - **Củng cố lân cận:** báo cáo khác trong bán kính 650 m, tạo cách nhau tối đa 24 giờ, cộng 0,5 điểm; nếu có từ 2 báo cáo lân cận trở lên tạo trong cùng 3 giờ thì cộng thêm 0,5. Báo cáo được củng cố cần phe phản đối mạnh hơn mới bị ẩn (chênh lệch −5 thay vì −3).
 - **Nhất quán mức nước:** mức nước lệch quá 25 cm so với trung vị các báo cáo lân cận bị gắn cờ `INCONSISTENT_WATER_LEVEL` và trừ 0,5 điểm.
 - **Uy tín tác giả:** từ lịch sử phiếu của các báo cáo trước của cùng tác giả — `TRUSTED` (từ 5 lượt đúng, 0 lượt sai) cộng 0,5; `UNRELIABLE` (từ 3 lượt sai và sai nhiều hơn đúng) trừ 0,5 và gắn cờ; dưới 3 lượt lịch sử là `NEW`, trung tính.
+- **Xác nhận tại chỗ (GPS <= 200 m):** `onsiteConfirmCount >= 1` cộng 0,5 và gắn cờ `ONSITE_CONFIRMED`; `onsiteClearedCount >= 2` và lớn hơn lượt xác nhận ngập trừ 0,5 và gắn cờ `ONSITE_CLEARED_SIGNAL`, đồng bộ giữa AI thật (`/score`) và fallback (`localScoreReports`).
+- **Giải thích điểm (`scoreBreakdown`) & gom cụm BFS:** `/score` trả thêm `scoreBreakdown` (đóng góp từng đặc trưng `w_j * z_j` của mô hình logistic hoặc từng thành phần luật v2); `/insights` dùng gom cụm BFS liên thông trong bán kính 650 m để kết quả không phụ thuộc thứ tự mảng đầu vào.
 - Kết quả mỗi báo cáo có thêm `nearbyCount` và `authorReputation`. Các trường mới đều tuỳ chọn: caller cũ chỉ gửi phiếu + thời gian vẫn nhận đúng kết quả v1.
 
 Dịch vụ ẩn báo cáo khi chênh lệch phiếu (có trọng số) xuống dưới ngưỡng ẩn, bất kể tuổi báo cáo. Nếu người dùng đổi hoặc thu hồi lượt xác minh, backend gửi tổng lượt mới. Khi chênh lệch tăng trở lại trên ngưỡng, báo cáo có thể xuất hiện lại.

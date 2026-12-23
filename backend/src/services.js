@@ -108,7 +108,8 @@ function localScoreReports(reports) {
     // (<= 200 m, GPS chung minh) xac nhan dang ngap thi cong them 0,5 —
     // nang nhu bonus corroboration vi kho bia hon vote tu xa.
     const onsiteConfirm = Number(report.onsiteConfirmCount ?? 0);
-    const onsiteBonus = onsiteConfirm >= 1 ? 0.5 : 0;
+    const onsiteCleared = Number(report.onsiteClearedCount ?? 0);
+    const onsiteBonus = (onsiteConfirm >= 1 ? 0.5 : 0) - (onsiteCleared >= 2 && onsiteCleared > onsiteConfirm ? 0.5 : 0);
     const riskFlags = [];
     if (report.duplicatePhoto) riskFlags.push("DUPLICATE_PHOTO");
     if ((report.waterLevelCm ?? 0) >= 80) riskFlags.push("EXTREME_WATER_LEVEL");
@@ -116,6 +117,7 @@ function localScoreReports(reports) {
     if (report.status === "RESOLVED") riskFlags.push("RESOLVED");
     if (nearbyCount >= 2) riskFlags.push("CORROBORATED");
     if (onsiteConfirm >= 1) riskFlags.push("ONSITE_CONFIRMED");
+    if (onsiteCleared >= 2 && onsiteCleared > onsiteConfirm) riskFlags.push("ONSITE_CLEARED_SIGNAL");
     if (inconsistent) riskFlags.push("INCONSISTENT_WATER_LEVEL");
     if (reputation === "UNRELIABLE") riskFlags.push("UNRELIABLE_AUTHOR");
     const hidden = wBalance <= (nearbyCount >= 2 ? -5 : -3);
@@ -147,7 +149,7 @@ export async function withScores(aiUrl, reports, internalSecret = "", { allowFal
       method: "POST",
       headers: aiHeaders(internalSecret),
       body: JSON.stringify({
-        reports: reports.map(({ id, confirmCount, disputeCount, createdAt, waterLevelCm, duplicatePhoto, status, latitude, longitude, authorPriorConfirm, authorPriorDispute, confirmRecent, disputeRecent }) => ({
+        reports: reports.map(({ id, confirmCount, disputeCount, createdAt, waterLevelCm, duplicatePhoto, status, latitude, longitude, authorPriorConfirm, authorPriorDispute, confirmRecent, disputeRecent, onsiteConfirmCount, onsiteClearedCount }) => ({
           id,
           confirmCount,
           disputeCount,
@@ -161,6 +163,8 @@ export async function withScores(aiUrl, reports, internalSecret = "", { allowFal
           authorPriorDispute,
           confirmRecent,
           disputeRecent,
+          onsiteConfirmCount,
+          onsiteClearedCount,
         })),
       }),
       redirect: "error",
@@ -183,6 +187,7 @@ export async function withScores(aiUrl, reports, internalSecret = "", { allowFal
         aiReason: typeof score.aiReason === "string" ? score.aiReason : "",
         nearbyCount: Number.isFinite(score.nearbyCount) ? score.nearbyCount : 0,
         authorReputation: typeof score.authorReputation === "string" ? score.authorReputation : "NEW",
+        ...(score.scoreBreakdown && typeof score.scoreBreakdown === "object" ? { scoreBreakdown: score.scoreBreakdown } : {}),
         aiFallback: false,
       };
     });
