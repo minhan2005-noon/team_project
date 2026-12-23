@@ -57,19 +57,48 @@ def load_labels(export_path):
 
 
 def build_dataset(export_path, out_path):
-    """Gom nhan thanh tap train, ghi manifest JSON, tra ve ban tom tat."""
-    exported_at, samples = load_labels(export_path)
-    ready = len(samples) >= MIN_LABELLED_PHOTOS_TO_TRAIN
+    """Gom nhan thanh tap train, loc trung (reportId, photoId), ghi manifest JSON."""
+    exported_at, raw_samples = load_labels(export_path)
+    deduped = {}
+    duplicate_count = 0
+    for s in raw_samples:
+        key = (s["reportId"], s["photoId"])
+        if key in deduped:
+            duplicate_count += 1
+            prev_ts = deduped[key].get("createdAt") or ""
+            cur_ts = s.get("createdAt") or ""
+            if cur_ts >= prev_ts:
+                deduped[key] = s
+        else:
+            deduped[key] = s
+    samples = list(deduped.values())
+
+    dist = {"nhe": 0, "vua": 0, "nang": 0}
+    for s in samples:
+        cm = s["reportedWaterLevelCm"]
+        if cm < 15:
+            dist["nhe"] += 1
+        elif cm <= 30:
+            dist["vua"] += 1
+        else:
+            dist["nang"] += 1
+    total = len(samples)
+    imbalance_warning = total > 0 and any(count == 0 or (count / total) < 0.10 for count in dist.values())
+
+    ready = total >= MIN_LABELLED_PHOTOS_TO_TRAIN
     manifest = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "exportedAt": exported_at,
-        "sampleCount": len(samples),
+        "sampleCount": total,
+        "duplicateCount": duplicate_count,
+        "distribution": dist,
+        "imbalanceWarning": imbalance_warning,
         "minSamplesToTrain": MIN_LABELLED_PHOTOS_TO_TRAIN,
         "readyToTrain": ready,
         "note": (
             "Du anh co nhan de train mo hinh uoc luong muc nuoc."
             if ready else
-            f"Chua du anh co nhan de train: moi co {len(samples)} mau, "
+            f"Chua du anh co nhan de train: moi co {total} mau, "
             f"can toi thieu {MIN_LABELLED_PHOTOS_TO_TRAIN} mau. "
             "Hien tai chi co anh mau; can thu thap them anh kem muc nuoc "
             "do nguoi bao truoc khi train mo hinh that."

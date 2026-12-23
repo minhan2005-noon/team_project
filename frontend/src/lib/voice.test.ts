@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getSpeechRecognitionConstructor, parseWaterLevelCm } from "./voice";
+import {
+  extractVoiceFloodInfo,
+  getSpeechRecognitionConstructor,
+  parseSpokenWaterLevelCm,
+  parseWaterLevelCm,
+} from "./voice";
 
 describe("parseWaterLevelCm", () => {
   it.each([
@@ -31,5 +36,46 @@ describe("parseWaterLevelCm", () => {
 describe("getSpeechRecognitionConstructor", () => {
   it("trả null khi không có window (Node)", () => {
     expect(getSpeechRecognitionConstructor()).toBeNull();
+  });
+});
+
+describe("parseSpokenWaterLevelCm & extractVoiceFloodInfo", () => {
+  it.each<[string, number | null]>([
+    ["ngập sâu 30 cm", 30],
+    ["ngập 30 phân", 30],
+    ["nước ngập nửa mét", 50],
+    ["ngập 0,5 m", 50],
+    ["ngập 0.5 mét", 50],
+    ["ngập 1 mét", 100],
+    ["ngập 1 mét rưỡi", 150],
+    ["ngập ba mươi cm", 30],
+    ["ngập hai mươi lăm phân", 25],
+    ["ngập bốn lăm cm", 45],
+    ["ngập một trăm cm", 100],
+    ["ngập mười lăm cm", 15],
+    ["đoạn đường dài 2 m", null],
+    ["cách ngã tư 100 m", null],
+    ["ngập 3 mét", null],
+    ["ngập tới đầu gối", null],
+  ])("'%s' -> %s", (input, expected) => {
+    expect(parseSpokenWaterLevelCm(input)).toBe(expected);
+  });
+
+  it("trich xuat dung unitMatched va severityHint khong bia cm", () => {
+    expect(extractVoiceFloodInfo("ngập tới đầu gối")).toEqual({
+      waterLevelCm: null,
+      unitMatched: null,
+      severityHint: "nang",
+    });
+    expect(extractVoiceFloodInfo("ngập nửa mét, lút bánh xe")).toEqual({
+      waterLevelCm: 50,
+      unitMatched: "mét",
+      severityHint: "nang",
+    });
+    expect(extractVoiceFloodInfo("nước xâm xấp mắt cá")).toEqual({
+      waterLevelCm: null,
+      unitMatched: null,
+      severityHint: "vua",
+    });
   });
 });

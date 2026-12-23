@@ -29,8 +29,10 @@ from retrain import (
 )
 from water_estimator import (
     ESTIMATOR_AVAILABLE,
+    assess_reported_water_level,
     estimate_from_photo,
     estimate_water_level,
+    inspect_photo_bytes,
 )
 
 EXPORTED_AT = "2026-11-27T10:00:00Z"
@@ -267,6 +269,31 @@ class EstimatorTests(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             estimate_from_photo(b"fake-bytes")
 
+    def test_inspect_photo_bytes_png_and_low_res_and_invalid(self):
+        import struct
+        png_ok = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 640, 480) + b"\x08\x02\x00\x00\x00"
+        res_ok = inspect_photo_bytes(png_ok)
+        self.assertTrue(res_ok["valid"])
+        self.assertEqual(res_ok["format"], "png")
+        self.assertEqual((res_ok["width"], res_ok["height"]), (640, 480))
+
+        png_small = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 120, 120) + b"\x08\x02\x00\x00\x00"
+        res_small = inspect_photo_bytes(png_small)
+        self.assertFalse(res_small["valid"])
+        self.assertIn("LOW_RESOLUTION", res_small["issues"])
+
+        res_bad = inspect_photo_bytes(b"not-an-image")
+        self.assertFalse(res_bad["valid"])
+        self.assertIn("UNSUPPORTED_FORMAT", res_bad["issues"])
+
+    def test_assess_reported_water_level_outlier(self):
+        consistent = assess_reported_water_level(35, [30, 35, 40])
+        self.assertFalse(consistent["outlier"])
+        self.assertEqual(consistent["method"], "user_reported")
+        outlier = assess_reported_water_level(95, [30, 35, 40])
+        self.assertTrue(outlier["outlier"])
+        self.assertEqual(outlier["deviationCm"], 60)
+
 
 class PhotoDatasetTests(unittest.TestCase):
     def test_sample_export_has_three_labels_not_enough(self):
@@ -290,6 +317,28 @@ class PhotoDatasetTests(unittest.TestCase):
                 manifest = build_dataset(path, os.path.join(tmp, "ds.json"))
                 self.assertEqual(manifest["sampleCount"], 0)
                 self.assertFalse(manifest["readyToTrain"])
+        finally:
+            os.unlink(path)
+
+    def test_dedup_and_distribution(self):
+        export = {
+            "exportedAt": EXPORTED_AT,
+            "reports": [],
+            "votes": [],
+            "labels": [
+                {"reportId": "r1", "photoId": "p1", "reportedWaterLevelCm": 10, "createdAt": "2026-11-27T08:00:00Z"},
+                {"reportId": "r1", "photoId": "p1", "reportedWaterLevelCm": 25, "createdAt": "2026-11-27T09:00:00Z"},
+                {"reportId": "r2", "photoId": "p2", "reportedWaterLevelCm": 45, "createdAt": "2026-11-27T09:00:00Z"},
+            ],
+        }
+        path = _write_tmp(export)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                manifest = build_dataset(path, os.path.join(tmp, "ds.json"))
+                self.assertEqual(manifest["sampleCount"], 2)
+                self.assertEqual(manifest["duplicateCount"], 1)
+                self.assertEqual(manifest["distribution"], {"nhe": 0, "vua": 1, "nang": 1})
+                self.assertTrue(manifest["imbalanceWarning"])
         finally:
             os.unlink(path)
 
