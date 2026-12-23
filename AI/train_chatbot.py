@@ -35,7 +35,21 @@ from collections import Counter, defaultdict
 # Normalisation — must match chatbot.ts normalizeText exactly.
 # ---------------------------------------------------------------------------
 
-SYNONYMS = {"lut": "ngap", "lutloi": "ngap"}
+SYNONYMS = {
+    "lut": "ngap",
+    "lutloi": "ngap",
+    "ko": "khong",
+    "k": "khong",
+    "khg": "khong",
+    "kg": "khong",
+    "dc": "duoc",
+    "dk": "duoc",
+    "nc": "nuoc",
+    "bn": "bao nhieu",
+    "dg": "duong",
+    "tphcm": "tp hcm",
+    "sg": "sai gon",
+}
 
 
 def normalize(text):
@@ -44,8 +58,9 @@ def normalize(text):
     base = "".join(c for c in base if unicodedata.category(c) != "Mn")
     base = base.replace("đ", "d")
     base = re.sub(r"[^a-z0-9\s]", " ", base)
+    base = re.sub(r"\bq\s*([1-9]|1[0-2])\b", r"quan \1", base)
     base = re.sub(r"\s+", " ", base).strip()
-    return " ".join(SYNONYMS.get(w, w) for w in base.split(" "))
+    return " ".join(SYNONYMS.get(w, w) for w in base.split(" ") if w)
 
 
 def features(norm_text):
@@ -418,6 +433,34 @@ TEMPLATES = {
         "vì sao chỗ này hay ngập",
         "do đâu mà ngập hoài vậy",
     ],
+    "flood_route_to": [
+        "chỉ đường tránh ngập tới {place}",
+        "chỉ đường tới {place}",
+        "chỉ đường đến {place}",
+        "đường tránh ngập tới {place}",
+        "đi tới {place}",
+        "đến {place} đi đường nào tránh ngập",
+        "dẫn đường tới {place}",
+    ],
+    "drain_estimate": [
+        "bao lâu thì nước rút",
+        "mấy tiếng nữa hết ngập",
+        "khi nào {place} đi được",
+        "nước ở {place} chừng nào rút",
+        "bao lâu nữa {place} hết ngập",
+        "dự báo nước rút ở {place}",
+        "mấy giờ nước rút",
+        "chừng nào hết ngập vậy",
+    ],
+    "how_onsite": [
+        "xác nhận tại chỗ là gì",
+        "làm sao xác nhận tại chỗ bằng gps",
+        "báo nhanh 1 chạm ở đâu",
+        "cách báo ngập bằng giọng nói",
+        "xác nhận tại chỗ có cần đăng nhập không",
+        "nút báo nhanh dùng thế nào",
+        "giữ để nói báo ngập là sao",
+    ],
 }
 
 # Extra verbatim examples: the suggestion chips users actually tap.
@@ -437,6 +480,9 @@ SUGGESTION_EXAMPLES = {
     "flood_water": ["Mực nước ở chợ Bình Tây bao nhiêu?"],
     "flood_forecast": ["Mai có ngập không?"],
     "out_of_scope": ["Hôm nay trời mưa không?", "Mấy giờ rồi?", "Kẹt xe không?"],
+    "flood_route_to": ["Chỉ đường tránh ngập tới chợ Bình Tây"],
+    "drain_estimate": ["Bao lâu thì nước rút?", "Khi nào chợ Bình Tây đi được?"],
+    "how_onsite": ["Xác nhận tại chỗ là gì?", "Báo nhanh 1 chạm ở đâu?"],
 }
 
 # Per-intent training targets (slot-heavy intents get more).
@@ -448,6 +494,7 @@ TARGETS = {
     "thanks": 2500, "flood_hotspot": 6000, "flood_area": 8000,
     "route_compare": 7000, "eatery_near": 7000, "flood_water": 7000,
     "flood_forecast": 4000, "out_of_scope": 5000,
+    "flood_route_to": 4000, "drain_estimate": 4000, "how_onsite": 3000,
 }
 
 

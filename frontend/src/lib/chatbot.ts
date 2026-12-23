@@ -119,6 +119,8 @@ export type ChatIntent =
   | "eatery_near"
   | "flood_water"
   | "flood_forecast"
+  | "drain_estimate"
+  | "how_onsite"
   | "out_of_scope"
   | "fallback";
 
@@ -415,6 +417,29 @@ const INTENTS: { intent: ChatIntent; keywords: { text: string; weight: number }[
     examples: ["mai co ngap khong", "ngay mai co ngap khong", "tuan sau co ngap khong"],
   },
   {
+    intent: "drain_estimate",
+    keywords: [
+      { text: "nuoc rut", weight: 3 },
+      { text: "het ngap", weight: 3 },
+      { text: "bao lau", weight: 2 },
+      { text: "may tieng", weight: 2 },
+      { text: "chung nao", weight: 2 },
+      { text: "khi nao di duoc", weight: 3 },
+    ],
+    examples: ["bao lau thi nuoc rut", "may tieng nua het ngap", "khi nao cho Binh Tay di duoc"],
+  },
+  {
+    intent: "how_onsite",
+    keywords: [
+      { text: "xac nhan tai cho", weight: 3 },
+      { text: "bao nhanh", weight: 3 },
+      { text: "giong noi", weight: 3 },
+      { text: "giu de noi", weight: 3 },
+      { text: "1 cham", weight: 2 },
+    ],
+    examples: ["xac nhan tai cho la gi", "bao nhanh 1 cham o dau", "cach bao ngap bang giong noi"],
+  },
+  {
     intent: "out_of_scope",
     keywords: [
       { text: "thoi tiet", weight: 3 },
@@ -453,7 +478,10 @@ const FALLBACK =
   "Mình chưa hiểu câu này. Bạn thử hỏi: \"chỗ nào ngập nặng nhất\", \"quận 6 ngập chỗ nào\" hoặc \"đi từ A đến B có ngập không\" nhé.";
 
 const FAQ_REPORT =
-  "Để báo điểm ngập:\n1) Bấm nút \"+ Báo điểm ngập\" ở góc dưới phải bản đồ.\n2) Bấm vào vị trí ngập trên bản đồ (ghim đỏ sẽ rơi đúng chỗ).\n3) Nhập mực nước ước lượng (cm), mô tả, kèm ảnh nếu có.\n4) Bấm Gửi. Báo cáo của bạn sẽ hiện lên bản đồ cho mọi người cùng thấy.";
+  "Để báo điểm ngập (không cần đăng nhập):\n1) Bấm nút \"+ Báo điểm ngập\" ở góc dưới phải bản đồ (hoặc \"Báo nhanh\" 1 chạm).\n2) Bấm vào vị trí ngập trên bản đồ, nhập mực nước ước lượng (cm) hoặc giữ nút micro để nói.\n3) Bấm Gửi. Báo cáo sẽ vào hàng đợi để quản trị viên duyệt rồi mới hiển thị công khai trên bản đồ.";
+
+const FAQ_ONSITE =
+  "Tính năng hỗ trợ ngoài hiện trường:\n- Xác nhận tại chỗ (GPS <= 200 m): đứng gần điểm ngập, bấm \"Đúng, đang ngập ở đây\" hoặc \"Đã rút rồi\" (ẩn danh, không cần đăng nhập).\n- Báo nhanh 1 chạm: tự lấy GPS, mức nước mặc định 15 cm để gửi nhanh khi đang mưa.\n- Báo bằng giọng nói: giữ nút micro và nói tên đường + mức nước (vd: \"Hậu Giang ngập 30 cm\").";
 
 const FAQ_VERIFY =
   "Mỗi báo cáo đều có nút xác minh: bấm ĐÚNG nếu bạn thấy chỗ đó ngập thật, bấm SAI nếu không ngập hoặc sai vị trí. Mỗi người chỉ được 1 phiếu cho 1 báo cáo, đổi phiếu lúc nào cũng được. Điểm nào bị nhiều phiếu SAI sẽ tự động ẩn và gắn cờ cảnh báo. Tác giả không tự xác minh báo cáo của mình được.";
@@ -470,6 +498,17 @@ const FAQ_SAFETY =
 const SYNONYMS: Record<string, string> = {
   lut: "ngap",
   lutloi: "ngap",
+  ko: "khong",
+  k: "khong",
+  khg: "khong",
+  kg: "khong",
+  dc: "duoc",
+  dk: "duoc",
+  nc: "nuoc",
+  bn: "bao nhieu",
+  dg: "duong",
+  tphcm: "tp hcm",
+  sg: "sai gon",
 };
 
 export function normalizeText(text: string): string {
@@ -479,10 +518,12 @@ export function normalizeText(text: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\bq\s*([1-9]|1[0-2])\b/g, "quan $1")
     .replace(/\s+/g, " ")
     .trim();
   return base
     .split(" ")
+    .filter(Boolean)
     .map((w) => SYNONYMS[w] ?? w)
     .join(" ");
 }
@@ -552,6 +593,14 @@ export function detectIntent(text: string): ChatIntent {
   const byModel = classifyWithModel(text);
   const kw = scoreKeywords(text);
   if (byModel) {
+    if (
+      byModel.intent === "flood_forecast" &&
+      findKnownPlace(barePlace) &&
+      !containsPhrase(barePlace, "mai") &&
+      !containsPhrase(barePlace, "tuan sau")
+    ) {
+      return "flood_area";
+    }
     if (kw.score >= 5 && kw.intent !== byModel.intent && byModel.confidence < 0.9) {
       return kw.intent;
     }
@@ -970,6 +1019,58 @@ async function answerEatery(text: string, ctx: ChatContext): Promise<ChatReply> 
   return { text: `Quán ăn gần ${label} nhất:\n${lines.join("\n")}` };
 }
 
+async function answerDrainEstimate(text: string, ctx: ChatContext, mem: ChatMemory): Promise<ChatReply> {
+  const norm = normalizeText(text);
+  const place = findKnownPlace(norm);
+  if (place || mem.lastPlaceLatLng) {
+    let lat = mem.lastPlaceLatLng?.[0] ?? null;
+    let lng = mem.lastPlaceLatLng?.[1] ?? null;
+    let label = mem.lastPlace ?? place ?? "khu vực này";
+    if (place) {
+      try {
+        const res = await geocode(place);
+        if (res[0]) {
+          lat = res[0].lat;
+          lng = res[0].lng;
+          label = shortLabel(res[0].label);
+        }
+      } catch {
+        lat = null;
+      }
+    }
+    if (lat != null && lng != null) {
+      const near = ctx.visibleReports
+        .map((r) => ({ r, d: haversineM(lat as number, lng as number, r.latitude, r.longitude) }))
+        .sort((a, b) => a.d - b.d)[0];
+      if (!near) return { text: "Hiện chưa có điểm ngập nào đang hoạt động." };
+      const r = near.r;
+      if (typeof r.estimatedClearInHours === "number") {
+        return {
+          text: `Tại ${r.address} (gần ${label}), ước tính khoảng ${r.estimatedClearInHours} giờ nữa nước rút, dựa trên lịch sử rút nước thực tế.`,
+          action: { focusId: r.id, focusLatLng: [r.latitude, r.longitude] },
+        };
+      }
+      return {
+        text: `Điểm ${r.address} (gần ${label}) hiện chưa đủ lịch sử rút nước thực tế để ước lượng thời gian hết ngập.`,
+        action: { focusId: r.id, focusLatLng: [r.latitude, r.longitude] },
+      };
+    }
+  }
+  const withEst = ctx.visibleReports.filter((r) => typeof r.estimatedClearInHours === "number");
+  if (!withEst.length) {
+    return {
+      text: "Hiện chưa đủ lịch sử rút nước thực tế để ước lượng thời gian hết ngập cho các điểm đang hoạt động.",
+    };
+  }
+  const lines = withEst
+    .slice(0, 3)
+    .map((r) => `- ${r.address}: ước tính khoảng ${r.estimatedClearInHours} giờ nữa nước rút`);
+  return {
+    text: `Dự báo rút nước từ lịch sử thực tế:\n${lines.join("\n")}`,
+    action: { focusId: withEst[0].id, focusLatLng: [withEst[0].latitude, withEst[0].longitude] },
+  };
+}
+
 function answerSafety(): ChatReply {
   return { text: FAQ_SAFETY };
 }
@@ -1347,6 +1448,12 @@ export async function answerChat(text: string, ctx: ChatContext, memory: ChatMem
       break;
     case "how_report":
       reply = { text: FAQ_REPORT };
+      break;
+    case "how_onsite":
+      reply = { text: FAQ_ONSITE };
+      break;
+    case "drain_estimate":
+      reply = await answerDrainEstimate(trimmed, ctx, mem);
       break;
     case "how_verify":
       reply = { text: FAQ_VERIFY };
