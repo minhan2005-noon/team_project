@@ -19,7 +19,14 @@ import urllib.error
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 from build_photo_dataset import build_dataset
-from retrain import build_real_dataset
+from evaluate_model import run_evaluation
+from retrain import (
+    binary_metrics,
+    build_real_dataset,
+    expected_calibration_error,
+    roc_auc,
+    stratified_split,
+)
 from water_estimator import (
     ESTIMATOR_AVAILABLE,
     estimate_from_photo,
@@ -174,6 +181,73 @@ class RetrainTests(unittest.TestCase):
                 build_real_dataset(path)
         finally:
             os.unlink(path)
+
+    def test_stratified_split_and_metrics_on_imbalanced_data(self):
+        rows = [([float(i), 0.0], 1, 0) for i in range(92)] + [([float(i), 1.0], 0, 1) for i in range(8)]
+        tr, va = stratified_split(rows, train_ratio=0.8, seed=42)
+        self.assertEqual(len(tr) + len(va), 100)
+        self.assertGreater(sum(rows[i][2] for i in va), 0)
+        self.assertGreater(sum(rows[i][2] for i in tr), 0)
+
+        m = binary_metrics([0.9, 0.2, 0.8, 0.1], [1, 0, 1, 0], 0.5)
+        self.assertEqual(m["accuracy"], 1.0)
+        self.assertEqual(m["f1"], 1.0)
+        self.assertEqual(roc_auc([0.9, 0.2, 0.8, 0.1], [1, 0, 1, 0]), 1.0)
+        self.assertLessEqual(expected_calibration_error([0.9, 0.1], [1, 0]), 0.15)
+
+    def test_retrain_gate_rejects_degenerate_all_zero_hidden_predictor(self):
+        """Even if hidden_accuracy >= 0.70 (majority class), F1/recall=0 must KEEP old model."""
+        export = _make_export(105, lambda i: (3, 0) if i < 95 else (0, 4))
+        path = _write_tmp(export)
+        model_path = os.path.join(HERE, "model.json")
+        with open(model_path, "rb") as handle:
+            before = hashlib.sha256(handle.read()).hexdigest()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                report_path = os.path.join(tmp, "retrain_report.json")
+                # Force train_on_rows to return a degenerate 0-recall hidden head
+                import retrain as retrain_mod
+                orig_train = retrain_mod.train_on_rows
+                def fake_train(_rows, seed=123):
+                    return (
+                        {"version": "bad"},
+                        {
+                            "credibility_accuracy": 0.90,
+                            "credibility_f1": 0.92,
+                            "hidden_accuracy": 0.90,
+                            "hidden_precision": 0.0,
+                            "hidden_recall": 0.0,
+                            "hidden_f1": 0.0,
+                            "hidden_threshold": 0.9,
+                        },
+                        84,
+                        21,
+                    )
+                retrain_mod.train_on_rows = fake_train
+                try:
+                    sys_argv_bak = sys.argv
+                    sys.argv = ["retrain.py", path, "--model", model_path, "--report", report_path]
+                    retrain_mod.main()
+                    sys.argv = sys_argv_bak
+                finally:
+                    retrain_mod.train_on_rows = orig_train
+                with open(report_path, encoding="utf-8") as handle:
+                    rep = json.load(handle)
+                self.assertEqual(rep["decision"], "KEEP")
+                self.assertTrue(rep["modelKept"])
+                with open(model_path, "rb") as handle:
+                    after = hashlib.sha256(handle.read()).hexdigest()
+                self.assertEqual(before, after)
+        finally:
+            os.unlink(path)
+
+    def test_evaluate_model_smoke(self):
+        rep = run_evaluation(samples=160, valid_samples=40, folds=3)
+        self.assertEqual(rep["modelVersion"], "v3")
+        self.assertIn("heldOut", rep)
+        self.assertIn("crossValidation", rep)
+        self.assertIn("ablation", rep)
+        self.assertEqual(len(rep["ablation"]["groups"]), 6)
 
 
 class EstimatorTests(unittest.TestCase):

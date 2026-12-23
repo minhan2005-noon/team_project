@@ -67,7 +67,113 @@ from train_model import (
 
 MIN_REAL_SAMPLES = 100
 MIN_HELD_OUT_ACCURACY = 0.70
+MIN_HELD_OUT_F1 = 0.65
+MIN_HIDDEN_RECALL = 0.60
 RECENT_VOTE_SECONDS = 6 * 60 * 60
+
+
+def binary_metrics(probs, labels, threshold=0.5):
+    """Compute accuracy, precision, recall, F1, confusion counts and Brier score."""
+    tp = fp = tn = fn = 0
+    brier = 0.0
+    for p, y in zip(probs, labels):
+        pred = p >= threshold
+        if pred and y:
+            tp += 1
+        elif pred and not y:
+            fp += 1
+        elif not pred and y:
+            fn += 1
+        else:
+            tn += 1
+        brier += (p - y) ** 2
+    n = len(labels)
+    acc = (tp + tn) / n if n else 0.0
+    prec = tp / (tp + fp) if tp + fp else 0.0
+    rec = tp / (tp + fn) if tp + fn else 0.0
+    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+    return {
+        "accuracy": round(acc, 4),
+        "precision": round(prec, 4),
+        "recall": round(rec, 4),
+        "f1": round(f1, 4),
+        "brier_score": round(brier / n, 4) if n else 0.0,
+        "tp": tp,
+        "fp": fp,
+        "tn": tn,
+        "fn": fn,
+    }
+
+
+def roc_auc(probs, labels):
+    """Exact ROC-AUC via rank averaging (pure Python). Returns None if single class."""
+    n_pos = sum(1 for y in labels if y == 1)
+    n_neg = len(labels) - n_pos
+    if n_pos == 0 or n_neg == 0:
+        return None
+    paired = sorted(zip(probs, labels), key=lambda item: item[0])
+    rank_sum = 0.0
+    i = 0
+    n = len(paired)
+    while i < n:
+        j = i + 1
+        while j < n and paired[j][0] == paired[i][0]:
+            j += 1
+        avg_rank = (i + 1 + j) / 2.0
+        for k in range(i, j):
+            if paired[k][1] == 1:
+                rank_sum += avg_rank
+        i = j
+    auc = (rank_sum - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg)
+    return round(auc, 4)
+
+
+def expected_calibration_error(probs, labels, bins=10):
+    """Expected Calibration Error (ECE) over equal-width probability bins."""
+    n = len(labels)
+    if n == 0:
+        return 0.0
+    ece = 0.0
+    for b in range(bins):
+        low = b / bins
+        high = (b + 1) / bins
+        bucket = [
+            (p, y) for p, y in zip(probs, labels)
+            if (low <= p < high) or (b == bins - 1 and p == 1.0)
+        ]
+        if not bucket:
+            continue
+        avg_p = sum(p for p, _ in bucket) / len(bucket)
+        avg_y = sum(y for _, y in bucket) / len(bucket)
+        ece += (len(bucket) / n) * abs(avg_p - avg_y)
+    return round(ece, 4)
+
+
+def stratified_split(rows, train_ratio=0.8, seed=123):
+    """Stratified train/validation index split preserving rare hidden=1 cases."""
+    rng = random.Random(seed)
+    strata = {}
+    for idx, (_feats, cred, hid) in enumerate(rows):
+        strata.setdefault((cred, hid), []).append(idx)
+    # Merge any singleton stratum into its hidden-class group so both splits see it.
+    merged = {}
+    for key, idxs in strata.items():
+        if len(idxs) < 2:
+            merged.setdefault(("hid", key[1]), []).extend(idxs)
+        else:
+            merged.setdefault(key, []).extend(idxs)
+    train_idx, valid_idx = [], []
+    for idxs in merged.values():
+        rng.shuffle(idxs)
+        if len(idxs) == 1:
+            train_idx.extend(idxs)
+            continue
+        cut = max(1, min(len(idxs) - 1, int(round(train_ratio * len(idxs)))))
+        train_idx.extend(idxs[:cut])
+        valid_idx.extend(idxs[cut:])
+    rng.shuffle(train_idx)
+    rng.shuffle(valid_idx)
+    return train_idx, valid_idx
 
 
 def _parse_time(value, field):
@@ -231,12 +337,8 @@ def build_real_dataset(export_path):
 
 
 def train_on_rows(rows, *, seed=123):
-    """Train 2 dau logistic giong train_model.py, tra ve (model, metrics)."""
-    rng = random.Random(seed)
-    indices = list(range(len(rows)))
-    rng.shuffle(indices)
-    cut = int(0.8 * len(rows))
-    train_idx, valid_idx = indices[:cut], indices[cut:]
+    """Train 2 dau logistic giong train_model.py, tra ve (model, metrics, n_train, n_valid)."""
+    train_idx, valid_idx = stratified_split(rows, train_ratio=0.8, seed=seed)
     if not train_idx or not valid_idx:
         raise ValueError("not enough samples to split train/held-out")
 
@@ -263,9 +365,20 @@ def train_on_rows(rows, *, seed=123):
     )
     cred_valid = _predict_proba(x_valid, cred_w, cred_b)
     hid_valid = _predict_proba(x_valid, hid_w, hid_b)
+    cred_m = binary_metrics(cred_valid, y_cred_valid, 0.5)
+    hid_m = binary_metrics(hid_valid, y_hid_valid, hid_threshold)
     metrics = {
-        "credibility_accuracy": round(_accuracy(cred_valid, y_cred_valid), 4),
-        "hidden_accuracy": round(_accuracy(hid_valid, y_hid_valid, hid_threshold), 4),
+        "credibility_accuracy": cred_m["accuracy"],
+        "credibility_f1": cred_m["f1"],
+        "credibility_auc": roc_auc(cred_valid, y_cred_valid),
+        "credibility_brier": cred_m["brier_score"],
+        "hidden_accuracy": hid_m["accuracy"],
+        "hidden_precision": hid_m["precision"],
+        "hidden_recall": hid_m["recall"],
+        "hidden_f1": hid_m["f1"],
+        "hidden_auc": roc_auc(hid_valid, y_hid_valid),
+        "hidden_brier": hid_m["brier_score"],
+        "hidden_ece": expected_calibration_error(hid_valid, y_hid_valid),
         "hidden_f1_train": round(hid_f1_train, 4),
         "hidden_rate_train": round(sum(y_hid_train) / len(y_hid_train), 4),
         "hidden_threshold": hid_threshold,
@@ -343,26 +456,35 @@ def main():
             report["trainSamples"] = n_train
             report["heldOutSamples"] = n_valid
             report["heldOutAccuracy"] = metrics["credibility_accuracy"]
+            report["heldOutF1"] = metrics["credibility_f1"]
             report["hiddenAccuracy"] = metrics["hidden_accuracy"]
+            report["hiddenPrecision"] = metrics["hidden_precision"]
+            report["hiddenRecall"] = metrics["hidden_recall"]
+            report["hiddenF1"] = metrics["hidden_f1"]
             report["hiddenThreshold"] = metrics["hidden_threshold"]
-            if (metrics["credibility_accuracy"] >= MIN_HELD_OUT_ACCURACY
-                    and metrics["hidden_accuracy"] >= MIN_HELD_OUT_ACCURACY):
+            if (
+                metrics["credibility_accuracy"] >= MIN_HELD_OUT_ACCURACY
+                and metrics["credibility_f1"] >= MIN_HELD_OUT_F1
+                and metrics["hidden_accuracy"] >= MIN_HELD_OUT_ACCURACY
+                and metrics["hidden_f1"] >= MIN_HELD_OUT_F1
+                and metrics["hidden_recall"] >= MIN_HIDDEN_RECALL
+            ):
                 report["decision"] = "REPLACE"
                 report["modelKept"] = False
                 report["reason"] = (
-                    f"Du {stats['labelled_samples']} mau that; do chinh xac held-out "
-                    f"credibility {metrics['credibility_accuracy']} va hidden "
-                    f"{metrics['hidden_accuracy']} deu dat nguong "
-                    f"{MIN_HELD_OUT_ACCURACY}. Da ghi model moi vao {model_path}."
+                    f"Du {stats['labelled_samples']} mau that; held-out "
+                    f"credibility acc={metrics['credibility_accuracy']} f1={metrics['credibility_f1']}, "
+                    f"hidden acc={metrics['hidden_accuracy']} f1={metrics['hidden_f1']} recall={metrics['hidden_recall']} "
+                    f"deu dat nguong. Da ghi model moi vao {model_path}."
                 )
                 with open(model_path, "w", encoding="utf-8") as handle:
                     json.dump(model, handle, ensure_ascii=False, indent=2)
             else:
                 report["reason"] = (
-                    f"Du {stats['labelled_samples']} mau that nhung do chinh xac held-out "
-                    f"credibility {metrics['credibility_accuracy']} / hidden "
-                    f"{metrics['hidden_accuracy']} chua dat nguong "
-                    f"{MIN_HELD_OUT_ACCURACY}. Giu nguyen model cu; chua ghi de model.json."
+                    f"Du {stats['labelled_samples']} mau that nhung held-out "
+                    f"credibility (acc={metrics['credibility_accuracy']}, f1={metrics['credibility_f1']}) / "
+                    f"hidden (acc={metrics['hidden_accuracy']}, f1={metrics['hidden_f1']}, recall={metrics['hidden_recall']}) "
+                    f"chua dat nguong an toan. Giu nguyen model cu; chua ghi de model.json."
                 )
 
     with open(report_path, "w", encoding="utf-8") as handle:
