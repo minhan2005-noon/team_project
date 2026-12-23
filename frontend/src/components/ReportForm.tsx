@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 
 import type { ReportInput, StoredReport } from "@/lib/reports";
 import { isValidVietnamesePhone } from "@/lib/phone";
-import { parseWaterLevelCm } from "@/lib/voice";
+import { parseSpokenWaterLevelCm } from "@/lib/voice";
 import VoiceReportButton from "./VoiceReportButton";
 import { compressImageFile, imageExceedsLimit, shouldCompressImage } from "@/lib/image";
 
@@ -61,7 +61,7 @@ export default function ReportForm({
   /* Giọng nói: câu nói được chép thành chữ, số cm (nếu có) điền vào mức nước,
      toàn bộ câu nói thêm vào mô tả để người gửi xem lại trước khi gửi. */
   function handleVoiceTranscript(text: string) {
-    const cm = parseWaterLevelCm(text);
+    const cm = parseSpokenWaterLevelCm(text);
     if (cm !== null) setLevel(Math.min(cm, Math.max(80, existing?.waterLevelCm ?? 0)));
     setDescription((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
     setVoiceStatus(
