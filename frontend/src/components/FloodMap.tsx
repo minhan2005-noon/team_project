@@ -19,7 +19,7 @@ import { floodBufferM, type AreaDetail, type GeoPoint } from "@/lib/routing";
 import { searchPlaces, normalizeVi, type PlaceSuggestion } from "@/lib/placeSearch";
 import { EATERY_LABEL, type Eatery } from "@/lib/eateries";
 import { SHOP_PRODUCTS, type PickupPoint } from "@/lib/shop";
-import { MAP_CENTER, MAP_ZOOM, VIETNAM_BOUNDS } from "@/lib/mapConfig";
+import { MAP_CENTER, MAP_ZOOM } from "@/lib/mapConfig";
 import { ageOpacity, displayAddress, drainEstimateLine, floodAdvice, formatDateVn, pinSeverityColor, severityOf, timeAgo } from "@/lib/flood";
 import type { FloodHotspot, FloodZone, OnsiteVerdict, StoredReport, Verdict } from "@/lib/reports";
 import VerifyButtons from "./VerifyButtons";
@@ -43,6 +43,7 @@ interface FloodMapProps {
   onRoutePick: (lat: number, lng: number) => void;
   eateries: Eatery[];
   onBoundsChange: (bounds: [[number, number], [number, number]]) => void;
+  onZoomChange?: (zoom: number) => void;
   onRouteToEatery: (eatery: Eatery) => void;
   pickupPoints: PickupPoint[];
   showPickupPoints: boolean;
@@ -177,18 +178,23 @@ function MapClickHandler({
    đó) — lúc mở bản đồ và mỗi lần kéo/zoom xong. */
 function MapBoundsReporter({
   onBoundsChange,
+  onZoomChange,
 }: {
   onBoundsChange: (bounds: [[number, number], [number, number]]) => void;
+  onZoomChange?: (zoom: number) => void;
 }) {
   const map = useMap();
   const cbRef = useRef(onBoundsChange);
   useEffect(() => { cbRef.current = onBoundsChange; }, [onBoundsChange]);
+  const zoomRef = useRef(onZoomChange);
+  useEffect(() => { zoomRef.current = onZoomChange; }, [onZoomChange]);
   const report = () => {
     const b = map.getBounds();
     cbRef.current([
       [b.getSouth(), b.getWest()],
       [b.getNorth(), b.getEast()],
     ]);
+    zoomRef.current?.(map.getZoom());
   };
   useEffect(() => {
     report();
@@ -313,6 +319,7 @@ export default function FloodMap({
   onRoutePick,
   eateries,
   onBoundsChange,
+  onZoomChange,
   onRouteToEatery,
   pickupPoints,
   showPickupPoints,
@@ -615,7 +622,6 @@ export default function FloodMap({
         ref={mapRef}
         center={MAP_CENTER}
         zoom={MAP_ZOOM}
-        bounds={VIETNAM_BOUNDS}
         scrollWheelZoom
         zoomControl={false}
         attributionControl={false}
@@ -641,7 +647,7 @@ export default function FloodMap({
       <MapFocus focus={focus} />
       <RouteZoom geometry={routeGeometry} navigating={navigating} />
       <NavFollow position={navPosition} navigating={navigating} />
-      <MapBoundsReporter onBoundsChange={onBoundsChange} />
+      <MapBoundsReporter onBoundsChange={onBoundsChange} onZoomChange={onZoomChange} />
       <MapSizeFixer />
       <MapClickHandler picking={picking} onPick={onPick} routePicking={routePicking} onRoutePick={onRoutePick} />
       {eateries.map((e) => (

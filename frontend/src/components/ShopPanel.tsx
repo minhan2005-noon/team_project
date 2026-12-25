@@ -41,6 +41,7 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadCatalog = useCallback(async () => {
+    setLoading(true);
     try {
       setError("");
       const data = await fetchShopCatalog();
