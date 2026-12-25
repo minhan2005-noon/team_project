@@ -6379,3 +6379,131 @@ body {
   caret-color: #0d9488 !important;
   transition: background-color 9999s ease-in-out 0s;
 }
+
+/* ==========================================================================
+   CHUAN HOA TOKEN MAU + Z-INDEX + RESPONSIVE (25/12/2026)
+   Mot theme toi dong bo cho trang ban do: panel / the / modal / input /
+   preset muc nuoc / CTA dung chung token duoi day. Cap mau chu-nen:
+   text-primary tren bg-panel/card/modal/input > 12:1, text-muted tren
+   bg-card > 7:1, chu trang tren CTA cam dam (#c2410c) > 5:1 — deu
+   vuot nguong tuong phan 4.5:1.
+   Z-index co dinh theo tang: map 0 < header/sidebar/KPI/attribution 20
+   < bottom dock/float toggle 30 < drawer chatbot 50 < modal 70 < toast 90.
+   (Pane noi bo cua Leaflet 400-700 nam trong khung map z-0 isolate.)
+   ========================================================================== */
+.ui-fragma-map {
+  --bg-panel: #0a1f1d;
+  --bg-card: #102b28;
+  --bg-modal: #0d2422;
+  --bg-input: #071816;
+  --text-primary: #f2f7f5;
+  --text-muted: #b7cdc6;
+  --z-map: 0;
+  --z-chrome: 20;
+  --z-dock: 30;
+  --z-drawer: 50;
+  --z-modal: 70;
+  --z-toast: 90;
+}
+/* Tang 0: ban do */
+.ui-fragma-map .ui-v2-map { position: relative; z-index: var(--z-map); }
+.ui-fragma-map .leaflet-container { z-index: var(--z-map); }
+/* Tang 20: header / sidebar / KPI / attribution / tim kiem / dieu khien */
+.ui-fragma-map .ui-v2-topbar,
+.ui-fragma-map .ui-v3-bento { position: relative; z-index: var(--z-chrome); }
+.ui-fragma-map .ui-v3-sheet { z-index: var(--z-chrome); }
+.ui-fragma-map .ui-v2-search,
+.ui-fragma-map .ui-v2-controls { z-index: var(--z-chrome) !important; }
+.ui-fragma-map .leaflet-control-attribution {
+  z-index: var(--z-chrome);
+  background: rgba(9, 18, 28, 0.82) !important;
+  color: var(--text-muted) !important;
+}
+.ui-fragma-map .leaflet-control-attribution a { color: #7dd3fc !important; }
+/* Tang 30: bottom dock / float toggle / bao nhanh / vung hay ngap */
+.ui-fragma-map .ui-v3-dock { position: relative; z-index: var(--z-dock); }
+.ui-fragma-map .quick-report-wrap,
+.ui-fragma-map .ui-v2-zone { z-index: var(--z-dock) !important; }
+/* Tang 50: drawer chatbot + nut mo chat */
+.ui-fragma-map .chat-panel,
+.ui-fragma-map .chat-fab { z-index: var(--z-drawer) !important; }
+/* Tang 70: modal backdrop + dialog, nen mo dac hon */
+.modal-backdrop {
+  z-index: 70;
+  background: rgba(9, 18, 28, 0.96);
+}
+.modal-dialog {
+  background: #0d2422 !important;
+  color: #f2f7f5 !important;
+}
+.modal-dialog h2, .modal-dialog label { color: #f2f7f5 !important; }
+.modal-dialog .text-muted { color: #b7cdc6 !important; }
+.modal-dialog .input-pretty,
+.modal-dialog input[type="text"],
+.modal-dialog input[type="tel"],
+.modal-dialog textarea {
+  background: #071816 !important;
+  color: #f2f7f5 !important;
+  border-color: rgba(183, 205, 198, 0.35) !important;
+}
+.modal-dialog .input-pretty::placeholder,
+.modal-dialog textarea::placeholder { color: #93a8a2 !important; }
+/* Preset muc nuoc: cung token modal, trang thai chon nen xanh dam chu trang */
+.modal-dialog .level-preset {
+  background: #102b28 !important;
+  color: #f2f7f5 !important;
+  border-color: rgba(183, 205, 198, 0.4) !important;
+}
+.modal-dialog .level-preset[class*="from-sky"],
+.modal-dialog .level-preset.bg-brand {
+  background: #0369a1 !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+/* Tang 90: toast */
+.ui-fragma-map .toast-glow { z-index: var(--z-toast) !important; }
+/* The diem ngap + CTA dung token */
+.ui-fragma-map .ui-v2-detail {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+}
+.ui-fragma-map .btn-cta {
+  background: linear-gradient(135deg, #c2410c, #9a3412) !important;
+  color: #ffffff !important;
+}
+/* Form tim duong trong sidebar: o nhap dung token input */
+.ui-fragma-map .ui-v2-route-in-sidebar input {
+  background: var(--bg-input) !important;
+  color: var(--text-primary) !important;
+}
+.ui-fragma-map .ui-v2-route-in-sidebar input::placeholder { color: #93a8a2 !important; }
+
+/* Mobile <= 768px: KPI 2 cot, bo chieu cao co dinh cat phu de;
+   map/main inset 0 het khe den mep phai; attribution ghim goc duoi
+   tren bottom-sheet. */
+@media (max-width: 768px) {
+  .ui-fragma-map .ui-v3-bento {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    overflow: visible;
+  }
+  .ui-fragma-map .ui-v3-bento .ui-v3-bento-tile {
+    flex: none;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+  }
+  .ui-fragma-map .ui-v3-bento-sub { display: block; white-space: normal; }
+  .ui-fragma-map .ui-v2-map,
+  .ui-fragma-map main {
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .ui-fragma-map .leaflet-container { width: 100%; height: 100%; }
+  .ui-fragma-map .leaflet-bottom.leaflet-left {
+    left: 8px;
+    bottom: calc(204px + env(safe-area-inset-bottom, 0px));
+  }
+}

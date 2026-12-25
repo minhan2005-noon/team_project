@@ -142,12 +142,12 @@ export default function ReportForm({
 
   if (!visible) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+    <div className="modal-backdrop fixed inset-0 flex items-end justify-center p-4 sm:items-center">
       <form
         onSubmit={submit}
         aria-label={existing ? "Sửa báo cáo" : "Báo điểm ngập"}
         aria-busy={busy}
-        className="modal-pop card max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-pop"
+        className="modal-dialog modal-pop card max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 shadow-pop"
       >
         <div className="modal-band" aria-hidden="true" />
         <div className="flex items-start justify-between pt-4">
@@ -220,7 +220,7 @@ export default function ReportForm({
               key={p.cm}
               type="button"
               onClick={() => setLevel(p.cm)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium ${
+              className={`level-preset rounded-full border px-3 py-1 text-xs font-medium ${
                 level === p.cm
                   ? "border-transparent bg-gradient-to-r from-sky-500 to-sky-600 text-white shadow-md shadow-sky-500/30"
                   : "border-line bg-white text-ink hover:-translate-y-px hover:shadow-sm"

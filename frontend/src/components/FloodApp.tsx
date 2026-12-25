@@ -241,11 +241,11 @@ export default function FloodApp() {
       sheetTabEffectFirstRun.current = false;
       return;
     }
-    setSheetExpanded(sidebarTab !== "route");
+    setSheetExpanded(true);
   }, [sidebarTab]);
   function selectTab(tab: "list" | "route" | "shop") {
     setSidebarTab(tab);
-    setSheetExpanded(tab !== "route");
+    setSheetExpanded(true);
   }
 
   /* Keo tay cam cua tam chan duoi (mobile): keo len hon 60px thi mo,
@@ -276,6 +276,7 @@ export default function FloodApp() {
   const [showEateries, setShowEateries] = useState(false);
   const [eateries, setEateries] = useState<Eatery[]>([]);
   const [mapBounds, setMapBounds] = useState<[[number, number], [number, number]] | null>(null);
+  const [mapZoom, setMapZoom] = useState(13);
   const [reportAreas, setReportAreas] = useState<Record<string, AreaDetail>>({});
   const [pickedAddress, setPickedAddress] = useState<string | null>(null);
   const [liveToast, setLiveToast] = useState("");
@@ -293,6 +294,10 @@ export default function FloodApp() {
   const [pageEntering, setPageEntering] = useState(false);
   /* Khung chat "Hoi Giot Nho": mo tu muc o day sidebar (05/12/2026). */
   const [chatOpen, setChatOpen] = useState(false);
+  /* Mo modal/drawer nay thi dong panel chong truoc do (25/12/2026):
+     chatbot drawer, bao nhanh va form bao ngap khong xep chong nhau. */
+  function openChat() { setQuickOpen(false); setFormOpen(false); setChatOpen(true); }
+  function openQuick() { setChatOpen(false); setFormOpen(false); setQuickOpen(true); }
   /* Ten khu vuc dang xem (05/12/2026, theo mau): lay tu tam ban do hien
      tai qua reverse-geocode; chua biet thi "TP. Ho Chi Minh". */
   const [locationLabel, setLocationLabel] = useState("TP. Hồ Chí Minh");
@@ -340,14 +345,20 @@ export default function FloodApp() {
   /* Quán ăn: bật thì tải quán trong khung bản đồ đang hiện; kéo/zoom bản đồ
      thì tải lại sau 600ms (chống gọi dồn). Tắt thì xóa hết. */
   useEffect(() => {
+    /* Chi goi quan an khi zoom >= 13: zoom toan quoc khung qua rong,
+       server tra 400. Zoom nho thi xoa ghim va hien goi y phong to. */
     if (!showEateries || !mapBounds) return;
+    if (mapZoom < 13) {
+      setEateries([]);
+      return;
+    }
     const t = window.setTimeout(() => {
       void fetchEateries(mapBounds)
         .then(setEateries)
         .catch(() => setEateries([]));
     }, 600);
     return () => window.clearTimeout(t);
-  }, [showEateries, mapBounds]);
+  }, [showEateries, mapBounds, mapZoom]);
 
   /* Toast bao cao moi tu bien mat sau 5 giay. */
   useEffect(() => {
@@ -475,6 +486,14 @@ export default function FloodApp() {
      dang xem (loi 08/12/2026: xem Da Nang van hien bao cao o phia
      Nam). Loc rieng o day, khong loc `filtered` goc, vi ghim tren ban
      do + goi y bao cao trong o tim kiem ban do van can du lieu toan bo. */
+  /* Doi bo loc trang thai: bao cao dang chon khong con trong danh sach
+     loc thi xoa chon, tranh the chi tiet treo cua muc da bi loc ra. */
+  useEffect(() => {
+    if (!selectedId || reports.length === 0) return;
+    if (!filtered.some((r) => r.id === selectedId)) setSelectedId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter]);
+
   const areaFiltered = useMemo(
     () => filtered.filter((r) => inMapBounds(r, mapBounds, mapCenter)),
     [filtered, mapBounds, mapCenter],
@@ -597,6 +616,8 @@ export default function FloodApp() {
   }
 
   function startReport() {
+    setChatOpen(false);
+    setQuickOpen(false);
     ++pickRequest.current;
     setEditing(null);
     setFormOpen(false);
@@ -611,6 +632,8 @@ export default function FloodApp() {
     setEditing(report);
     setPicked({ lat: report.latitude, lng: report.longitude });
     setPickedAddress(null);
+    setChatOpen(false);
+    setQuickOpen(false);
     setFormOpen(true);
   }
 
@@ -682,6 +705,8 @@ export default function FloodApp() {
   function handlePick(lat: number, lng: number) {
     setPicked({ lat, lng });
     setPicking(false);
+    setChatOpen(false);
+    setQuickOpen(false);
     setFormOpen(true);
     setPickedAddress(null);
     const request = ++pickRequest.current;
@@ -1252,6 +1277,9 @@ export default function FloodApp() {
                 >
                   Quán ăn {showEateries ? "(" + eateries.length + ")" : ""}
                 </button>
+                {showEateries && mapZoom < 13 ? (
+                  <span className="text-xs font-semibold text-amber-700">Phóng to để xem quán ăn</span>
+                ) : null}
               </div>
 
           {selected ? (
@@ -1413,20 +1441,47 @@ export default function FloodApp() {
             </div>
             </>
           ) : sidebarTab === "route" ? (
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {/* Tim duong da chuyen len khung noi tren ban do (08/12/2026):
-                  tab nay chi de lai loi nhan, khong giu panel tim duong
-                  rieng duoi ban do nua. */}
-              <p className="text-sm leading-relaxed text-muted">
-                Nhập điểm đi và điểm đến ở khung trên bản đồ. Tuyến đường, quãng đường và điểm ngập trên tuyến sẽ hiện ngay trên bản đồ.
-              </p>
-              <button
-                type="button"
-                onClick={() => selectTab("list")}
-                className="mt-3 rounded-lg border border-line bg-white px-3 py-2 text-xs font-bold text-ink hover:bg-bg"
-              >
-                Về danh sách điểm ngập
-              </button>
+            <div className="ui-v2-route-in-sidebar min-h-0 flex-1 overflow-y-auto p-4">
+              {/* Form tim duong nam truc tiep trong cot sidebar trai
+                  (25/12/2026), khong bung card noi tren ban do nua.
+                  Logic tuyen OSRM + xep hang tranh ngap giu nguyen. */}
+              <div className="mb-1 flex items-center justify-between">
+                <h2 className="text-base font-bold text-ink">Tìm đường</h2>
+                <button
+                  type="button"
+                  onClick={() => selectTab("list")}
+                  aria-label="Đóng khung tìm đường"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EDF5F7] text-lg font-bold leading-none text-[#587286] hover:text-ink"
+                >
+                  ×
+                </button>
+              </div>
+              {(!lastSync || loadError) && <p className="mb-2 text-xs text-amber-700">Dữ liệu ngập chưa đồng bộ. Kiểm tra điều kiện thực tế trước khi đi.</p>}
+                <RoutePanel
+                from={routeFrom}
+                to={routeTo}
+                onFromChange={(p) => handleRouteEndpointChange("from", p)}
+                onToChange={(p) => handleRouteEndpointChange("to", p)}
+                picking={routePicking}
+                onPickRequest={(which) => setRoutePicking(which)}
+                onMyLocation={handleMyLocation}
+                routeModes={routeModes}
+                activeMode={activeRouteMode}
+                onSelectMode={setActiveRouteMode}
+                selectedIdxByMode={routeModeIdx}
+                onSelectRoute={(mode, i) => setRouteModeIdx((prev) => ({ ...prev, [mode]: i }))}
+                loading={routeLoading}
+                error={routeError}
+                onFindRoute={handleFindRoute}
+                onClear={handleClearRoute}
+                navigating={navActive}
+                onStartNav={startNavigation}
+                onStopNav={stopNavigation}
+                gpsState={gpsState}
+                onEnableGps={handleEnableGps}
+                searchCenter={mapCenter}
+                arrivalNote={arrivalNote}
+              />
             </div>
           ) : sidebarTab === "shop" ? (
             <ShopPanel
@@ -1452,7 +1507,7 @@ export default function FloodApp() {
             </button>
             <button
               type="button"
-              onClick={() => setChatOpen(true)}
+              onClick={openChat}
               className={
                 "ui-v2-chat mt-4 flex w-full items-center justify-between rounded-[16px] px-1 py-1 text-left transition hover:bg-[#F2FAF8]"
               }
@@ -1496,6 +1551,7 @@ export default function FloodApp() {
             onRoutePick={handleRoutePick}
             eateries={eateries}
             onBoundsChange={handleBoundsChange}
+            onZoomChange={setMapZoom}
             onRouteToEatery={handleRouteToEatery}
             pickupPoints={pickupPoints}
             showPickupPoints={sidebarTab === "shop"}
@@ -1514,60 +1570,12 @@ export default function FloodApp() {
               Bấm vào bản đồ để chọn vị trí ngập
             </div>
           ) : null}
-          {routePicking && sidebarTab !== "route" ? (
+          {routePicking ? (
             <div
               title={"Bấm vào bản đồ để chọn " + (routePicking === "from" ? "điểm đi" : "điểm đến")}
               className="absolute left-3 right-[84px] top-[76px] z-10 truncate rounded-full bg-brand px-4 py-2 text-center text-sm font-medium text-white shadow-lg lg:left-[464px] lg:right-[84px] lg:top-3"
             >
               Bấm vào bản đồ để chọn {routePicking === "from" ? "điểm đi" : "điểm đến"}
-            </div>
-          ) : null}
-          {/* Khung tim duong noi tren ban do (08/12/2026, kieu Google
-              Maps): o nhap diem di / diem den + ket qua tuyen + nut dan
-              duong nam ngay tren ban do, khong con panel tim duong rieng
-              duoi ban do. Logic tuyen OSRM + xep hang tranh ngap giu
-              nguyen — chi doi cach bo tri. */}
-          {sidebarTab === "route" ? (
-            <div className="ui-v2-route absolute left-3 right-3 top-3 z-[460] lg:left-3 lg:right-auto lg:w-[440px]">
-              <div className="glass max-h-[52dvh] overflow-y-auto rounded-[22px] p-4 lg:max-h-[calc(100dvh-240px)]">
-                <div className="mb-1 flex items-center justify-between">
-                  <h2 className="text-base font-bold text-ink">Tìm đường</h2>
-                  <button
-                    type="button"
-                    onClick={() => selectTab("list")}
-                    aria-label="Đóng khung tìm đường"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EDF5F7] text-lg font-bold leading-none text-[#587286] hover:text-ink"
-                  >
-                    ×
-                  </button>
-                </div>
-                {(!lastSync || loadError) && <p className="mb-2 text-xs text-amber-700">Dữ liệu ngập chưa đồng bộ. Kiểm tra điều kiện thực tế trước khi đi.</p>}
-                <RoutePanel
-                  from={routeFrom}
-                  to={routeTo}
-                  onFromChange={(p) => handleRouteEndpointChange("from", p)}
-                  onToChange={(p) => handleRouteEndpointChange("to", p)}
-                  picking={routePicking}
-                  onPickRequest={(which) => setRoutePicking(which)}
-                  onMyLocation={handleMyLocation}
-                  routeModes={routeModes}
-                  activeMode={activeRouteMode}
-                  onSelectMode={setActiveRouteMode}
-                  selectedIdxByMode={routeModeIdx}
-                  onSelectRoute={(mode, i) => setRouteModeIdx((prev) => ({ ...prev, [mode]: i }))}
-                  loading={routeLoading}
-                  error={routeError}
-                  onFindRoute={handleFindRoute}
-                  onClear={handleClearRoute}
-                  navigating={navActive}
-                  onStartNav={startNavigation}
-                  onStopNav={stopNavigation}
-                  gpsState={gpsState}
-                  onEnableGps={handleEnableGps}
-                  searchCenter={mapCenter}
-                  arrivalNote={arrivalNote}
-                />
-              </div>
             </div>
           ) : null}
           {/* Bao nhanh (theo mau): nut cam gradient noi goc duoi-phai ban
@@ -1584,7 +1592,7 @@ export default function FloodApp() {
               duoi — nut ben trong chi giu hieu ung vet sang. */}
           <div className="quick-report-wrap absolute bottom-6 right-6 z-10 max-lg:bottom-[290px]">
             <button
-              onClick={() => setQuickOpen(true)}
+              onClick={openQuick}
               className="btn-cta btn-sheen flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold text-white shadow-lg"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -1641,7 +1649,7 @@ export default function FloodApp() {
         visibleReports={visibleReports}
         loggedIn={!!session}
         open={chatOpen}
-        onOpenChange={setChatOpen}
+        onOpenChange={(v) => (v ? openChat() : setChatOpen(false))}
         onFocusReport={(id) => handleChatFocus(id)}
         onLoadRoute={handleChatRoute}
       />

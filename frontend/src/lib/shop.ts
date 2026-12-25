@@ -157,6 +157,7 @@ async function shopJson<T>(path: string, method = "GET", body?: unknown): Promis
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
+    signal: AbortSignal.timeout(12_000),
   });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
