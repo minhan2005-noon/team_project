@@ -48,6 +48,11 @@ export async function POST(request: NextRequest) {
     return error("Gửi quá nhanh, thử lại sau giây lát.", 429);
   }
 
+  /* Phong thu sau (29/12/2026): chan than yeu cau qua lon truoc khi
+     doc JSON, khop cap base64 2 MiB ben duoi cong phan khung JSON. */
+  if (Number(request.headers.get("content-length")) > 2 * 1024 * 1024 + 4096) {
+    return error("Đoạn ghi âm quá dài. Giữ nút nói dưới 30 giây rồi thử lại.", 413);
+  }
   let body: { audioBase64?: unknown; filename?: unknown };
   try {
     body = await request.json();

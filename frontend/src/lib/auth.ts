@@ -80,6 +80,15 @@ export const auth = betterAuth({
     enabled: true,
     window: 60,
     max: 60,
+    // Phong thu sau (29/12/2026): duong nhay cam chat hon mac dinh
+    // chung de chong do mat khau va spam email OTP. Gioi han tinh theo
+    // IP; dang nhap sai vai lan van vao duoc, do tu dong thi bi chan.
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/email-otp/request-password-reset": { window: 300, max: 3 },
+      "/email-otp/check-verification-otp": { window: 60, max: 10 },
+      "/email-otp/reset-password": { window: 60, max: 10 },
+    },
   },
   plugins: [
     // Plugin quản trị: tạo tài khoản + gán quyền, chỉ tài khoản ADMIN mới

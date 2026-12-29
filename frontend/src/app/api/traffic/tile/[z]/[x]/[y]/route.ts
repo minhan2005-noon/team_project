@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { requireAdmin } from "@/lib/requireAdmin";
 
 /* Proxy tile vector lớp kẹt xe Vietmap (.pbf).
  * Khóa Vietmap chỉ server biết — trình duyệt chỉ gọi đường dẫn nội bộ
@@ -8,9 +9,12 @@ import { NextResponse } from "next/server";
 const TILE_URL = "https://maps.vietmap.vn/maps/tiles/tf";
 
 export async function GET(
-  _req: Request,
+  request: NextRequest,
   ctx: { params: Promise<{ z: string; x: string; y: string }> },
 ) {
+  // Chi quan tri vien: tranh khach dot han muc khoa Vietmap.
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   const key = process.env.VIETMAP_API_KEY;
   if (!key) {
     return NextResponse.json({ error: "Chưa cấu hình khóa Vietmap." }, { status: 503 });

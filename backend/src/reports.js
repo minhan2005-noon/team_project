@@ -59,7 +59,14 @@ const canSee = (report, isAdmin = false) => isAdmin || !report.hidden || report.
 // Sdt nguoi bao chi quan tri vien moi thay; nguoi thuong (ke ca tac gia)
 // khong bao gio nhan duoc truong nay qua API.
 const stripReporterPhone = (report, isAdmin = false) => {
-  if (!isAdmin) delete report.reporterPhone;
+  if (!isAdmin) {
+    delete report.reporterPhone;
+    // Phong thu sau (29/12/2026): authorId chi dung noi bo de kiem tra
+    // quyen tac gia va loai tac gia khoi danh sach nhan canh bao khi
+    // quan tri vien duyet bao cao, khong tra cho khach/thanh vien
+    // thuong de khong lo dinh danh tai khoan cua nguoi bao.
+    delete report.authorId;
+  }
   return report;
 };
 const missing = () => new HttpError(404, "Không tìm thấy báo cáo này.");

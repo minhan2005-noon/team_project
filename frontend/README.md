@@ -401,3 +401,7 @@ Bản gọn trước vẫn bị phản hồi giọt thừa ra ngoài ở cả s�
 ## Cắt góc cảnh nút giọt theo khung viên thuốc (21/12/2026, nhánh feature/nut-giot-cat-goc)
 
 Ảnh cận cảnh thật cho thấy nền cảnh núi/hồ là hình chữ nhật góc vuông lòi ra ngoài khung viên thuốc bo tròn ở cả sáng và tối. Sửa chỉ giao diện nút: bọc toàn bộ cảnh (trời, núi, hồ, mặt trời, vệt sáng, bóng) vào lớp cảnh riêng tự cắt đúng hình viên thuốc bằng bo tròn + overflow + clip-path, hạt nước trên canvas cũng cắt cùng hình, viền quanh thanh vẫn liền mạch nằm trên cùng, giọt vẫn nằm trong thanh mọi trạng thái. Giữ giọt kính nước, trái sáng phải tối, lao đập tóe một đợt rồi dính đích, mặt trời đi xuống, lựa chọn lưu lại, mặc định tối. Chưa merge, chờ xem ảnh cận cảnh trước.
+
+## Phòng thủ sâu (29/12/2026, nhánh fix/phong-thu-sau)
+
+Rà mạnh toàn hệ thống và vá các điểm ít rủi ro trong một nhánh: giới hạn tần suất riêng cho đăng nhập (10 lần/phút/IP) và OTP quên mật khẩu (gửi mã 3 lần/5 phút/IP, kiểm mã và đặt lại mật khẩu 10 lần/phút/IP); proxy tile/style kẹt xe Vietmap chỉ quản trị viên gọi được để khách không đốt hạn mức khóa; `/health` của backend chỉ trả trạng thái sống và qua giới hạn tần suất, không lộ cấu hình bảo mật; API báo cáo không còn trả `authorId` ra ngoài; frontend không chuyển cookie phiên sang backend khi đã có khóa nội bộ (định danh đi qua header nội bộ); chatbot và chuyển giọng nói chặn thân yêu cầu quá lớn trước khi đọc JSON; thêm tiêu đề COOP/CORP và chặn cross-domain policy. Không đổi logic nghiệp vụ, đăng ký công khai vẫn đóng.
