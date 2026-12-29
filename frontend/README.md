@@ -405,3 +405,7 @@ Bản gọn trước vẫn bị phản hồi giọt thừa ra ngoài ở cả s�
 ## Phòng thủ sâu (29/12/2026, nhánh fix/phong-thu-sau)
 
 Rà mạnh toàn hệ thống và vá các điểm ít rủi ro trong một nhánh: giới hạn tần suất riêng cho đăng nhập (10 lần/phút/IP) và OTP quên mật khẩu (gửi mã 3 lần/5 phút/IP, kiểm mã và đặt lại mật khẩu 10 lần/phút/IP); proxy tile/style kẹt xe Vietmap chỉ quản trị viên gọi được để khách không đốt hạn mức khóa; `/health` của backend chỉ trả trạng thái sống và qua giới hạn tần suất, không lộ cấu hình bảo mật; API báo cáo không còn trả `authorId` ra ngoài; frontend không chuyển cookie phiên sang backend khi đã có khóa nội bộ (định danh đi qua header nội bộ); chatbot và chuyển giọng nói chặn thân yêu cầu quá lớn trước khi đọc JSON; thêm tiêu đề COOP/CORP và chặn cross-domain policy. Không đổi logic nghiệp vụ, đăng ký công khai vẫn đóng.
+
+## Nâng cấp thư viện gửi thư và phụ thuộc (29/12/2026, nhánh fix/nang-cap-nodemailer)
+
+Quét OSV toàn bộ cây phụ thuộc frontend (798 gói) thấy 28 cảnh báo, trong đó nodemailer 6.10.1 dùng gửi OTP quên mật khẩu chiếm 22. Nâng nodemailer lên 11.4.1 (bản đã kèm sẵn khai báo kiểu nên bỏ @types/nodemailer), cập nhật cross-spawn 7.1.2 và minimatch 11.0.30 trong khoảng phiên bản gói cha cho phép, và dùng overrides cùng dòng lớn 3.x cho effect 3.22.6 cùng mysql2 3.27.0 vì Prisma ghim phiên bản cũ. Quét lại OSV còn 0 cảnh báo trên 796 gói. Mã gửi thư giữ nguyên giao diện createTransport/sendMail, kiểm chứng bằng transport JSON nội bộ không gửi thư thật; test frontend 216/216 và typecheck đạt.
