@@ -96,6 +96,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, fallback: true, reason: "rate_limited" }, { status: 429 });
   }
 
+  // Phong thu sau (29/12/2026): chan than yeu cau qua lon truoc khi
+  // doc JSON (cau hoi toi da 500 ky tu + ngu canh 4000 ky tu).
+  if (Number(request.headers.get("content-length")) > 16 * 1024) {
+    return NextResponse.json({ ok: false, fallback: true }, { status: 413 });
+  }
   let body: { question?: unknown; intent?: unknown; context?: unknown };
   try {
     body = await request.json();
@@ -106,7 +111,7 @@ export async function POST(request: NextRequest) {
   if (!question || question.length > MAX_QUESTION_CHARS) {
     return NextResponse.json({ ok: false, fallback: true }, { status: 400 });
   }
-  const intent = typeof body.intent === "string" ? body.intent : "unknown";
+  const intent = typeof body.intent === "string" ? body.intent.slice(0, 64) : "unknown";
   const context =
     typeof body.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
 
