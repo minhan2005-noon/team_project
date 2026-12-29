@@ -226,7 +226,8 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
                       type="button"
                       disabled={p.stock < 1}
                       onClick={() => router.push("/login")}
-                      className="flex-1 rounded-full border border-brand bg-brand-light px-3 py-2 text-xs font-bold text-brand-dark hover:brightness-110 disabled:opacity-50"
+                      style={{ color: "#075985" }}
+                      className="flex-1 rounded-full border border-brand bg-brand-light px-3 py-2 text-xs font-bold hover:brightness-110 disabled:opacity-50"
                     >
                       {p.stock < 1 ? "Hết hàng" : "Đăng nhập để giữ hàng"}
                     </button>
@@ -235,7 +236,8 @@ export default function ShopPanel({ loggedIn, onRouteToPickup, onPickupPointsLoa
                       type="button"
                       disabled={isBusy || p.stock < 1}
                       onClick={() => void handleReserve(p.id)}
-                      className="flex-1 rounded-full border border-brand bg-brand-light px-3 py-2 text-xs font-bold text-brand-dark hover:brightness-110 disabled:opacity-50"
+                      style={{ color: "#075985" }}
+                      className="flex-1 rounded-full border border-brand bg-brand-light px-3 py-2 text-xs font-bold hover:brightness-110 disabled:opacity-50"
                     >
                       {isBusy ? "Đang giữ…" : p.stock < 1 ? "Hết hàng" : "Giữ hàng 30 phút"}
                     </button>
