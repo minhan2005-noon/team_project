@@ -41,15 +41,23 @@ export async function proxyToBackend(request: NextRequest, backendPath: string, 
   if (search) url.search = search;
 
   const headers: Record<string, string> = {
-    cookie: request.headers.get("cookie") || "",
     "content-type": "application/json",
     "x-request-id": request.headers.get("x-request-id") || randomUUID(),
     "user-agent": request.headers.get("user-agent") || "",
   };
+  if (!process.env.INTERNAL_API_SECRET) {
+    // Chay local khong khoa noi bo: backend doc phien truc tiep tu
+    // cookie nhu truoc (duong du phong cho Docker local).
+    headers.cookie = request.headers.get("cookie") || "";
+  }
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) headers["x-forwarded-for"] = forwarded;
   if (process.env.INTERNAL_API_SECRET) {
     headers["x-internal-auth"] = process.env.INTERNAL_API_SECRET;
+    // Phong thu sau (29/12/2026): khong chuyen cookie phien sang
+    // backend khi da co khoa noi bo + dinh danh phien qua header
+    // x-authenticated-* ben duoi. Cookie phien chi o frontend, backend
+    // bi lo log/cau hinh cung khong cam duoc phien dang nhap.
     if (session?.user?.id) {
       headers["x-authenticated-user-id"] = session.user.id;
       // Chuyển vai trò sang backend để backend kiểm tra quyền phía server.

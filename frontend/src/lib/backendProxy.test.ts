@@ -7,8 +7,9 @@ import { proxyToBackend } from "./backendProxy";
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("proxy API cho mobile", () => {
-  it("chuyển yêu cầu native có cookie đến backend", async () => {
+  it("yêu cầu native: gửi định danh qua header nội bộ, không chuyển cookie phiên sang backend", async () => {
     vi.stubEnv("BETTER_AUTH_URL", "https://app.example");
+    vi.stubEnv("INTERNAL_API_SECRET", "test-secret");
     const fetchMock = vi.fn(async (_url: URL, _options: RequestInit) => new Response(JSON.stringify({ ok: true }), { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
     const response = await proxyToBackend(new NextRequest("https://app.example/api/reports", {
@@ -17,8 +18,9 @@ describe("proxy API cho mobile", () => {
     expect(response.status).toBe(201);
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({
-      headers: expect.objectContaining({ cookie: "better-auth.session_token=abc" }),
+      headers: expect.objectContaining({ "x-authenticated-user-id": "user-1", "x-authenticated-user-role": "MEMBER" }),
     }));
+    expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("cookie");
   });
 
   it("vẫn từ chối yêu cầu web khác origin", async () => {

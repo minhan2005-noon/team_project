@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { requireAdmin } from "@/lib/requireAdmin";
 
 /* Proxy style lớp kẹt xe Vietmap (vector).
  * Khóa Vietmap nằm ở biến môi trường VIETMAP_API_KEY, chỉ server biết.
@@ -21,7 +22,10 @@ interface TrafficStyleJson {
   sprite?: string;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // Chi quan tri vien: tranh khach dot han muc khoa Vietmap.
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
   const key = process.env.VIETMAP_API_KEY;
   if (!key) {
     return NextResponse.json({ error: "Chưa cấu hình khóa Vietmap." }, { status: 503 });

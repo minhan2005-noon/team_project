@@ -99,16 +99,18 @@ export function createApi({
 
       if (url.pathname === "/health") {
         if (method !== "GET") methodNotAllowed(res, "GET");
+        // Phong thu sau (29/12/2026): /health mo cho healthcheck cua
+        // Docker/Railway nen khong tra thong tin cau hinh bao mat ra
+        // ngoai, va van qua gioi han tan suat theo IP de khong bi dung
+        // lam duong go DB lien tuc. Chi tiet bao mat xem o /api/audit
+        // (chi quan tri vien).
+        const healthRate = limiter.consume("ipPreAuth", ctx.ipAddress || "unknown");
+        if (!healthRate.allowed) {
+          res.setHeader("Retry-After", String(healthRate.resetSeconds));
+          throw new HttpError(429, "Quá nhiều yêu cầu từ địa chỉ này. Vui lòng thử lại sau ít giây.");
+        }
         await pool.query("SELECT 1");
-        return json(res, 200, {
-          status: "ok",
-          security: {
-            internalAuth: Boolean(internalSecret),
-            failClosed: !allowEmptyInternalSecret,
-            rateLimiter: true,
-            auditLog: true,
-          },
-        });
+        return json(res, 200, { status: "ok" });
       }
 
       // 1. Pre-auth IP rate limiting before calling auth service to prevent auth DoS amplification.
